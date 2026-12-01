@@ -1,0 +1,21 @@
+services:
+  database:
+    image: postgres:16-alpine
+    container_name: ratio-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ratio_db
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: "1234"
+    ports:
+      - "5432:5432"
+    volumes:
+      - ratio_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d ratio_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ratio_postgres_data:

@@ -1,0 +1,91 @@
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+context: |
+  RATIO es una Academic Intelligence Platform multi-IES orientada a gestionar de
+  extremo a extremo el ciclo académico: diseño curricular, programas analíticos y
+  planes de curso, planeación de sesiones, generación de materiales con IA,
+  evaluación de Resultados de Aprendizaje (RA) y analítica para aseguramiento de
+  la calidad. Debe alinearse con los lineamientos del MEN de Colombia y permitir
+  que cada institución adapte su nomenclatura, estructura, formatos y flujos de
+  aprobación.
+
+  Estado y stack actual:
+  - MVP web en Next.js 15 con App Router y Turbopack, React 19, TypeScript estricto,
+    Server Components, Client Components, Server Actions y CSS global; Tailwind CSS
+    4 está configurado mediante PostCSS.
+  - PostgreSQL 16 es la base de datos; Prisma 7 gestiona el esquema, migraciones y
+    acceso mediante el adaptador pg.
+  - Auth.js 5 beta implementa registro e inicio de sesión con credenciales y GitHub
+    opcional. Las sesiones usan JWT y las contraseñas se almacenan con scrypt, salt
+    aleatorio y comparación de tiempo constante.
+  - El código actual implementa landing, autenticación y un dashboard docente de
+    demostración. Los módulos académicos, multi-tenancy, roles, permisos, auditoría
+    e integración con IA son arquitectura objetivo y aún no deben asumirse como
+    funcionalidades implementadas.
+
+  Arquitectura objetivo:
+  - Monolito web modular organizado por los dominios CurricIA, SyllabIA, PlaneaIA,
+    GeneraIA, EvalIA y AnalytIA, con una identidad de usuario única y persistencia
+    compartida.
+  - Multi-tenancy de base de datos y esquema compartidos. Cada IES es un tenant y
+    toda entidad de negocio debe pertenecer a una institución mediante
+    institution_id, además de registrar created_by, created_at y updated_at.
+  - Toda operación de negocio se ejecuta bajo una institución activa y filtra por
+    ella. Se prohíbe el acceso global o entre instituciones salvo autorización
+    explícita y auditable.
+  - Autorización por pertenencia usuario-institución, roles y permisos, aplicando
+    mínimo privilegio; el modelo previsto combina RBAC y ABAC.
+
+  Reglas de negocio principales:
+  - La jerarquía académica es IES > facultad > programa académico > curso; los
+    cursos pueden asociarse a varios programas y deben conservar código, nivel,
+    modalidad, créditos, intensidades, prerrequisitos y correquisitos.
+  - Los documentos curriculares siguen el flujo Borrador > En revisión > Aprobado
+    > Vigente, con versionamiento, responsables, fechas e historial de cambios.
+  - Competencias, objetivos, contenidos, actividades, evaluaciones y sesiones
+    deben mantener trazabilidad hacia los RA. Las calificaciones deben permitir
+    medir el logro de cada RA, no solo una nota global.
+  - Las horas de acompañamiento y trabajo independiente deben corresponder con los
+    créditos; cortes y estrategias evaluativas conservan porcentajes, instrumentos,
+    evidencias, criterios y rúbricas.
+  - La IA recibe únicamente el contexto académico autorizado. Sus resultados son
+    borradores editables que un docente debe revisar, versionar y aprobar antes de
+    compartir. Prompts e historial personal son privados; no se envían datos
+    personales, credenciales ni secretos a proveedores externos sin autorización.
+  - Toda acción relevante (creación, edición, eliminación, acceso, exportación,
+    aprobación, rechazo y cambios de rol o permiso) debe ser auditable con usuario,
+    institución, fecha, resultado e información técnica pertinente.
+  - Aplicar Security/Privacy by Design, minimización y finalidad de datos. Los datos
+    personales pertenecen al titular, los académicos a la IES y la telemetría a
+    RATIO; nunca se exponen datos personales o institucionales entre tenants.
+  - Los artefactos funcionales y la interfaz se redactan en español.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing

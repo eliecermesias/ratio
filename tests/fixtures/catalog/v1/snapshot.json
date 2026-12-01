@@ -1,0 +1,46 @@
+{
+  "metadata": {
+    "source": "fixture-v1",
+    "version": "2026-01",
+    "publishedAt": "2026-01-02T00:00:00.000Z",
+    "fetchedAt": "2026-01-02T12:00:00.000Z",
+    "complete": true
+  },
+  "institutions": [
+    {
+      "sourceRecordId": "ies-1000",
+      "sniesCode": "1000",
+      "nit": "900000000-1",
+      "officialName": "UNIVERSIDAD DE PRUEBA",
+      "campusType": "PRINCIPAL",
+      "sector": "PRIVADO",
+      "academicCharacter": "UNIVERSIDAD",
+      "legalNature": "Corporación",
+      "officialStatus": "ACTIVE",
+      "departmentCode": "11",
+      "departmentName": "Bogotá, D.C.",
+      "municipalityCode": "11001",
+      "municipalityName": "Bogotá, D.C."
+    }
+  ],
+  "programs": [
+    {
+      "sourceRecordId": "program-2000",
+      "institutionSniesCode": "1000",
+      "sniesCode": "2000",
+      "officialName": "INGENIERÍA DE PRUEBA",
+      "officialStatus": "ACTIVE",
+      "academicLevel": "Pregrado",
+      "educationLevel": "Universitaria",
+      "modality": "Presencial",
+      "offerings": [
+        {
+          "departmentCode": "11",
+          "departmentName": "Bogotá, D.C.",
+          "municipalityCode": "11001",
+          "municipalityName": "Bogotá, D.C."
+        }
+      ]
+    }
+  ]
+}

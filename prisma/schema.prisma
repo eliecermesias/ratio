@@ -1,0 +1,541 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                      String                         @id @default(cuid())
+  name                    String?
+  email                   String?                        @unique
+  emailVerified           DateTime?                      @map("email_verified")
+  image                   String?
+  passwordHash            String?                        @map("password_hash")
+  accounts                Account[]
+  sessions                Session[]
+  globalRoles             UserGlobalRole[]
+  institutionMemberships  UserInstitution[]
+  activeContext           UserActiveContext?
+  createdInstitutions     Institution[]                  @relation("InstitutionCreatedBy")
+  updatedInstitutions     Institution[]                  @relation("InstitutionUpdatedBy")
+  createdPrograms         AcademicProgramCatalogEntry[]  @relation("ProgramCreatedBy")
+  updatedPrograms         AcademicProgramCatalogEntry[]  @relation("ProgramUpdatedBy")
+  createdAccreditations   InstitutionalAccreditation[]   @relation("AccreditationCreatedBy")
+  updatedAccreditations   InstitutionalAccreditation[]   @relation("AccreditationUpdatedBy")
+  requestedSyncRuns       CatalogSyncRun[]               @relation("SyncRequestedBy")
+  missingProgramRequests  CatalogMissingProgramRequest[] @relation("MissingRequestCreatedBy")
+  assignedProgramRequests CatalogMissingProgramRequest[] @relation("MissingRequestAssignedTo")
+  resolvedProgramRequests CatalogMissingProgramRequest[] @relation("MissingRequestResolvedBy")
+  auditEvents             AuditEvent[]                   @relation("AuditActor")
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+enum CatalogSourceKind {
+  OFFICIAL_SYNC
+  MANUAL_VERIFIED
+}
+
+enum InstitutionCampusType {
+  PRINCIPAL
+  SECCIONAL
+}
+
+enum InstitutionSector {
+  OFICIAL
+  PRIVADO
+  REGIMEN_ESPECIAL
+}
+
+enum AcademicCharacter {
+  UNIVERSIDAD
+  INSTITUCION_UNIVERSITARIA
+  INSTITUCION_TECNOLOGICA
+  INSTITUCION_TECNICA_PROFESIONAL
+}
+
+enum OfficialRecordStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AccreditationType {
+  MULTICAMPUS
+  PLACE_BASED
+  INSTITUTIONAL
+}
+
+enum AccreditationRecordStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  INACTIVE
+}
+
+enum UserInstitutionRole {
+  DOCENTE
+}
+
+enum MembershipOrigin {
+  SELF_DECLARED
+}
+
+enum CatalogSyncTrigger {
+  AUTOMATIC
+  MANUAL
+}
+
+enum CatalogSyncStatus {
+  RUNNING
+  SUCCEEDED
+  PARTIAL
+  FAILED
+}
+
+enum CatalogSyncIssueStatus {
+  OPEN
+  RESOLVED
+  IGNORED
+}
+
+enum MissingProgramRequestStatus {
+  PENDING
+  IN_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum AuditResult {
+  SUCCESS
+  DENIED
+  ERROR
+}
+
+model Institution {
+  id                   String                         @id @default(cuid())
+  sniesCode            String                         @unique @map("snies_code")
+  nit                  String?
+  nitCheckDigit        String?                        @map("nit_check_digit")
+  officialName         String                         @map("official_name")
+  normalizedName       String                         @map("normalized_name")
+  shortName            String?                        @map("short_name")
+  localNameOverride    String?                        @map("local_name_override")
+  correctionEvidence   String?                        @map("correction_evidence") @db.Text
+  parentInstitutionId  String?                        @map("parent_institution_id")
+  campusType           InstitutionCampusType          @map("campus_type")
+  sector               InstitutionSector
+  academicCharacter    AcademicCharacter              @map("academic_character")
+  legalNature          String                         @map("legal_nature")
+  officialStatus       OfficialRecordStatus           @map("official_status")
+  countryCode          String                         @default("CO") @map("country_code")
+  departmentCode       String?                        @map("department_code")
+  departmentName       String                         @map("department_name")
+  municipalityCode     String?                        @map("municipality_code")
+  municipalityName     String                         @map("municipality_name")
+  address              String?
+  websiteUrl           String?                        @map("website_url")
+  legalActType         String?                        @map("legal_act_type")
+  legalActNumber       String?                        @map("legal_act_number")
+  legalActDate         DateTime?                      @map("legal_act_date") @db.Date
+  sourceKind           CatalogSourceKind              @map("source_kind")
+  sourceRecordId       String?                        @map("source_record_id")
+  sourceUpdatedAt      DateTime?                      @map("source_updated_at")
+  lastSyncedAt         DateTime?                      @map("last_synced_at")
+  sourceHash           String?                        @map("source_hash")
+  verificationEvidence String?                        @map("verification_evidence") @db.Text
+  isEnabled            Boolean                        @default(true) @map("is_enabled")
+  version              Int                            @default(1)
+  createdById          String?                        @map("created_by")
+  updatedById          String?                        @map("updated_by")
+  createdAt            DateTime                       @default(now()) @map("created_at")
+  updatedAt            DateTime                       @updatedAt @map("updated_at")
+  parent               Institution?                   @relation("InstitutionHierarchy", fields: [parentInstitutionId], references: [id], onDelete: Restrict)
+  children             Institution[]                  @relation("InstitutionHierarchy")
+  createdBy            User?                          @relation("InstitutionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy            User?                          @relation("InstitutionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  programs             AcademicProgramCatalogEntry[]
+  accreditations       InstitutionalAccreditation[]
+  memberships          UserInstitution[]
+  activeContexts       UserActiveContext[]
+  missingRequests      CatalogMissingProgramRequest[]
+  auditEvents          AuditEvent[]
+
+  @@index([normalizedName])
+  @@index([nit])
+  @@index([officialStatus, isEnabled])
+  @@index([sector, academicCharacter])
+  @@index([departmentCode, municipalityCode])
+  @@index([parentInstitutionId])
+  @@map("institutions")
+}
+
+model AcademicProgramCatalogEntry {
+  id                   String                         @id @default(cuid())
+  institutionId        String                         @map("institution_id")
+  sniesCode            String                         @map("snies_code")
+  uniqueRegistration   String?                        @map("unique_registration")
+  officialName         String                         @map("official_name")
+  localNameOverride    String?                        @map("local_name_override")
+  correctionEvidence   String?                        @map("correction_evidence") @db.Text
+  normalizedName       String                         @map("normalized_name")
+  officialStatus       OfficialRecordStatus           @map("official_status")
+  academicLevel        String                         @map("academic_level")
+  educationLevel       String                         @map("education_level")
+  modality             String
+  menRecognition       String?                        @map("men_recognition")
+  cineBroadField       String?                        @map("cine_broad_field")
+  cineNarrowField      String?                        @map("cine_narrow_field")
+  cineDetailedField    String?                        @map("cine_detailed_field")
+  sourceKind           CatalogSourceKind              @map("source_kind")
+  sourceRecordId       String?                        @map("source_record_id")
+  sourceUpdatedAt      DateTime?                      @map("source_updated_at")
+  lastSyncedAt         DateTime?                      @map("last_synced_at")
+  sourceHash           String?                        @map("source_hash")
+  verificationEvidence String?                        @map("verification_evidence") @db.Text
+  isEnabled            Boolean                        @default(true) @map("is_enabled")
+  version              Int                            @default(1)
+  createdById          String?                        @map("created_by")
+  updatedById          String?                        @map("updated_by")
+  createdAt            DateTime                       @default(now()) @map("created_at")
+  updatedAt            DateTime                       @updatedAt @map("updated_at")
+  institution          Institution                    @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  createdBy            User?                          @relation("ProgramCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy            User?                          @relation("ProgramUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  offeringLocations    ProgramOfferingLocation[]
+  userSelections       UserProgram[]
+  resolvedRequests     CatalogMissingProgramRequest[]
+
+  @@unique([institutionId, sniesCode])
+  @@index([normalizedName])
+  @@index([officialStatus, isEnabled])
+  @@index([institutionId, modality])
+  @@map("academic_program_catalog")
+}
+
+model ProgramOfferingLocation {
+  id               String                      @id @default(cuid())
+  programId        String                      @map("program_id")
+  departmentCode   String?                     @map("department_code")
+  departmentName   String                      @map("department_name")
+  municipalityCode String?                     @map("municipality_code")
+  municipalityName String                      @map("municipality_name")
+  address          String?
+  createdAt        DateTime                    @default(now()) @map("created_at")
+  program          AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, departmentName, municipalityName])
+  @@index([departmentCode, municipalityCode])
+  @@map("program_offering_locations")
+}
+
+model InstitutionalAccreditation {
+  id               String                      @id @default(cuid())
+  institutionId    String                      @map("institution_id")
+  type             AccreditationType
+  status           AccreditationRecordStatus
+  resolutionNumber String                      @map("resolution_number")
+  issuedAt         DateTime                    @map("issued_at") @db.Date
+  startsAt         DateTime                    @map("starts_at") @db.Date
+  expiresAt        DateTime                    @map("expires_at") @db.Date
+  validityYears    Int                         @map("validity_years")
+  notes            String?                     @db.Text
+  sourceKind       CatalogSourceKind           @default(MANUAL_VERIFIED) @map("source_kind")
+  sourceRecordId   String?                     @map("source_record_id")
+  sourceHash       String?                     @map("source_hash")
+  version          Int                         @default(1)
+  createdById      String?                     @map("created_by")
+  updatedById      String?                     @map("updated_by")
+  createdAt        DateTime                    @default(now()) @map("created_at")
+  updatedAt        DateTime                    @updatedAt @map("updated_at")
+  institution      Institution                 @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  createdBy        User?                       @relation("AccreditationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy        User?                       @relation("AccreditationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  coveredPlaces    AccreditationCoveredPlace[]
+
+  @@unique([institutionId, resolutionNumber])
+  @@index([institutionId, expiresAt])
+  @@map("institutional_accreditations")
+}
+
+model AccreditationCoveredPlace {
+  id               String                     @id @default(cuid())
+  accreditationId  String                     @map("accreditation_id")
+  departmentCode   String?                    @map("department_code")
+  departmentName   String                     @map("department_name")
+  municipalityCode String?                    @map("municipality_code")
+  municipalityName String                     @map("municipality_name")
+  accreditation    InstitutionalAccreditation @relation(fields: [accreditationId], references: [id], onDelete: Cascade)
+
+  @@unique([accreditationId, departmentName, municipalityName])
+  @@map("accreditation_covered_places")
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  description String
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model GlobalRole {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  name        String
+  description String?
+  permissions RolePermission[]
+  users       UserGlobalRole[]
+
+  @@map("global_roles")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id")
+  permissionId String     @map("permission_id")
+  role         GlobalRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserGlobalRole {
+  userId    String     @map("user_id")
+  roleId    String     @map("role_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      GlobalRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_global_roles")
+}
+
+model UserInstitution {
+  id            String              @id @default(cuid())
+  userId        String              @map("user_id")
+  institutionId String              @map("institution_id")
+  role          UserInstitutionRole @default(DOCENTE)
+  origin        MembershipOrigin    @default(SELF_DECLARED)
+  isActive      Boolean             @default(true) @map("is_active")
+  isArchived    Boolean             @default(false) @map("is_archived")
+  startsAt      DateTime            @default(now()) @map("starts_at")
+  endsAt        DateTime?           @map("ends_at")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institution   Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  programs      UserProgram[]
+
+  @@unique([userId, institutionId])
+  @@index([institutionId, isActive])
+  @@index([userId, isArchived])
+  @@map("user_institutions")
+}
+
+model UserProgram {
+  userInstitutionId String                      @map("user_institution_id")
+  programId         String                      @map("program_id")
+  isActive          Boolean                     @default(true) @map("is_active")
+  isArchived        Boolean                     @default(false) @map("is_archived")
+  disabledByInstitution Boolean                  @default(false) @map("disabled_by_institution")
+  endsAt            DateTime?                   @map("ends_at")
+  createdAt         DateTime                    @default(now()) @map("created_at")
+  userInstitution   UserInstitution             @relation(fields: [userInstitutionId], references: [id], onDelete: Cascade)
+  program           AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Restrict)
+
+  @@id([userInstitutionId, programId])
+  @@index([programId])
+  @@index([userInstitutionId, isActive])
+  @@index([userInstitutionId, isArchived])
+  @@index([userInstitutionId, disabledByInstitution])
+  @@map("user_programs")
+}
+
+model UserActiveContext {
+  userId              String      @id @map("user_id")
+  activeInstitutionId String      @map("active_institution_id")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+  user                User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeInstitution   Institution @relation(fields: [activeInstitutionId], references: [id], onDelete: Restrict)
+
+  @@index([activeInstitutionId])
+  @@map("user_active_contexts")
+}
+
+model CatalogSyncRun {
+  id                String             @id @default(cuid())
+  source            String
+  trigger           CatalogSyncTrigger
+  status            CatalogSyncStatus  @default(RUNNING)
+  sourceVersion     String?            @map("source_version")
+  sourceHash        String?            @map("source_hash")
+  periodKey         String?            @map("period_key")
+  requestedById     String?            @map("requested_by")
+  startedAt         DateTime           @default(now()) @map("started_at")
+  finishedAt        DateTime?          @map("finished_at")
+  createdCount      Int                @default(0) @map("created_count")
+  updatedCount      Int                @default(0) @map("updated_count")
+  inactiveCount     Int                @default(0) @map("inactive_count")
+  unchangedCount    Int                @default(0) @map("unchanged_count")
+  inconsistentCount Int                @default(0) @map("inconsistent_count")
+  failedCount       Int                @default(0) @map("failed_count")
+  institutionCount  Int                @default(0) @map("institution_count")
+  programCount      Int                @default(0) @map("program_count")
+  errorMessage      String?            @map("error_message") @db.Text
+  requestedBy       User?              @relation("SyncRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  issues            CatalogSyncIssue[]
+
+  @@unique([source, periodKey])
+  @@index([status, startedAt])
+  @@map("catalog_sync_runs")
+}
+
+model CatalogSyncIssue {
+  id           String                 @id @default(cuid())
+  syncRunId    String                 @map("sync_run_id")
+  status       CatalogSyncIssueStatus @default(OPEN)
+  resourceType String                 @map("resource_type")
+  externalKey  String?                @map("external_key")
+  code         String
+  message      String                 @db.Text
+  payload      Json?
+  createdAt    DateTime               @default(now()) @map("created_at")
+  resolvedAt   DateTime?              @map("resolved_at")
+  syncRun      CatalogSyncRun         @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@index([syncRunId, status])
+  @@map("catalog_sync_issues")
+}
+
+model CatalogSyncSchedule {
+  id         String   @id @default("default")
+  januaryDay Int      @default(2) @map("january_day")
+  julyDay    Int      @default(2) @map("july_day")
+  timezone   String   @default("America/Bogota")
+  enabled    Boolean  @default(true)
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("catalog_sync_schedules")
+}
+
+model CatalogSyncLease {
+  id        String   @id @default("catalog")
+  ownerId   String   @map("owner_id")
+  acquiredAt DateTime @default(now()) @map("acquired_at")
+
+  @@map("catalog_sync_leases")
+}
+
+model CatalogMissingProgramRequest {
+  id                String                       @id @default(cuid())
+  createdById       String                       @map("created_by")
+  institutionId     String                       @map("institution_id")
+  assignedToId      String?                      @map("assigned_to")
+  resolvedById      String?                      @map("resolved_by")
+  resolvedProgramId String?                      @map("resolved_program_id")
+  status            MissingProgramRequestStatus  @default(PENDING)
+  programName       String                       @map("program_name")
+  sniesCode         String?                      @map("snies_code")
+  location          String?
+  comment           String?                      @db.Text
+  resolutionNote    String?                      @map("resolution_note") @db.Text
+  createdAt         DateTime                     @default(now()) @map("created_at")
+  updatedAt         DateTime                     @updatedAt @map("updated_at")
+  resolvedAt        DateTime?                    @map("resolved_at")
+  createdBy         User                         @relation("MissingRequestCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  institution       Institution                  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  assignedTo        User?                        @relation("MissingRequestAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  resolvedBy        User?                        @relation("MissingRequestResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedProgram   AcademicProgramCatalogEntry? @relation(fields: [resolvedProgramId], references: [id], onDelete: SetNull)
+
+  @@index([createdById, status])
+  @@index([institutionId, status])
+  @@map("catalog_missing_program_requests")
+}
+
+model OutboxEvent {
+  id            String       @id @default(cuid())
+  topic         String
+  recipient     String
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime?    @map("next_attempt_at")
+  lastError     String?      @map("last_error") @db.Text
+  createdAt     DateTime     @default(now()) @map("created_at")
+  processedAt   DateTime?    @map("processed_at")
+
+  @@index([status, nextAttemptAt])
+  @@map("outbox_events")
+}
+
+model AuditEvent {
+  id            String       @id @default(cuid())
+  actorId       String?      @map("actor_id")
+  institutionId String?      @map("institution_id")
+  action        String
+  resourceType  String       @map("resource_type")
+  resourceId    String?      @map("resource_id")
+  result        AuditResult
+  changes       Json?
+  technicalData Json?        @map("technical_data")
+  occurredAt    DateTime     @default(now()) @map("occurred_at")
+  actor         User?        @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, occurredAt])
+  @@index([institutionId, occurredAt])
+  @@index([resourceType, resourceId])
+  @@map("audit_events")
+}

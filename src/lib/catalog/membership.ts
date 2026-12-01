@@ -1,0 +1,4 @@
+import { prisma } from "@/lib/prisma";
+import { requireUser } from "./access";
+import { mayUseInstitution } from "./context-policy";
+export async function requireActiveInstitution(){const userId=await requireUser();const context=await prisma.userActiveContext.findUnique({where:{userId},include:{activeInstitution:true}});if(!context||!mayUseInstitution(true,context.activeInstitution.isEnabled,context.activeInstitution.officialStatus==="ACTIVE"))throw new Error("Selecciona una institución activa vinculada a tu perfil.");const membership=await prisma.userInstitution.findFirst({where:{userId,institutionId:context.activeInstitutionId,isActive:true,programs:{some:{isActive:true,program:{isEnabled:true,officialStatus:"ACTIVE"}}}},select:{id:true}});if(!membership)throw new Error("Tu vínculo con la institución ya no está activo.");return {userId,institutionId:context.activeInstitutionId,membershipId:membership.id};}

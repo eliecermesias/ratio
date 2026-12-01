@@ -1,0 +1,2 @@
+import assert from "node:assert/strict";import test from "node:test";import {mayUseInstitution} from "../../src/lib/catalog/context-policy.ts";
+test("solo vínculos activos y con institución disponible habilitan contexto",()=>{assert.equal(mayUseInstitution(true,true,true),true);assert.equal(mayUseInstitution(false,true,true),false);assert.equal(mayUseInstitution(true,false,true),false);assert.equal(mayUseInstitution(true,true,false),false);});
