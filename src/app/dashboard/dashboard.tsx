@@ -8,7 +8,7 @@ import { academicModules } from "@/lib/academic-modules";
 type IconName =
   | "home" | "book" | "document" | "calendar" | "sparkles"
   | "clipboard" | "chart" | "building" | "search" | "bell"
-  | "plus" | "location" | "settings" | "reports" | "arrow";
+  | "plus" | "location" | "settings" | "reports" | "arrow" | "user" | "eye" | "shield";
 
 const iconPaths: Record<IconName, string> = {
   home: "M3 11.5 12 4l9 7.5M5.5 10.5V20h13v-9.5M9 20v-6h6v6",
@@ -26,6 +26,9 @@ const iconPaths: Record<IconName, string> = {
   settings: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.4-3.5 2-1.5-2-3.5-2.5 1a8 8 0 0 0-2-1.2L14.5 4h-5L9 6.8A8 8 0 0 0 7 8L4.5 7l-2 3.5 2 1.5a8 8 0 0 0 0 2l-2 1.5 2 3.5L7 18a8 8 0 0 0 2 1.2l.5 2.8h5l.5-2.8a8 8 0 0 0 2-1.2l2.5 1 2-3.5-2-1.5a8 8 0 0 0 0-2Z",
   reports: "M4 20h16M7 17v-5m5 5V5m5 12V9",
   arrow: "M5 12h14m-5-5 5 5-5 5",
+  user: "M20 21a8 8 0 0 0-16 0m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
+  eye: "M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Zm9.5 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  shield: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-3-11 2 2 4-4",
 };
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
@@ -67,6 +70,7 @@ export function DashboardLayout({
   const initials = userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   const institutionsActive = activePath.startsWith("/instituciones");
   const adminActive = activePath.startsWith("/admin/instituciones");
+  const configurationActive = activePath.startsWith("/configuracion");
   const activeModule = academicModules.find(module => activePath === `/modulos/${module.slug}`);
 
   return (
@@ -81,9 +85,14 @@ export function DashboardLayout({
           })}
           <span className="nav-divider" />
           <a href="#"><Icon name="reports" size={18} /> Reportes</a>
-          <details className="sidebar-submenu" open={institutionsActive || adminActive}>
+          <details className="sidebar-submenu" open={institutionsActive || adminActive || configurationActive}>
             <summary><Icon name="settings" size={18} /> Configuración</summary>
             <div className="sidebar-submenu-links">
+              <Link href="/configuracion#perfil-docente"><Icon name="user" size={16} /> Perfil Docente</Link>
+              <Link href="/configuracion#preferencias"><Icon name="settings" size={16} /> Preferencias</Link>
+              <Link href="/configuracion#notificaciones"><Icon name="bell" size={16} /> Notificaciones</Link>
+              <Link href="/configuracion#accesibilidad"><Icon name="eye" size={16} /> Accesibilidad</Link>
+              <Link href="/configuracion#cuenta"><Icon name="shield" size={16} /> Cuenta</Link>
               <Link className={institutionsActive ? "active" : ""} href="/instituciones" aria-current={institutionsActive ? "page" : undefined}><Icon name="building" size={16} /> Instituciones</Link>
               {isAdmin && <Link className={adminActive ? "active" : ""} href="/admin/instituciones" aria-current={adminActive ? "page" : undefined}><Icon name="settings" size={16} /> Gestión MEN / CNA</Link>}
             </div>
