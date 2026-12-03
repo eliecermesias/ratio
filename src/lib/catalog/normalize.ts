@@ -1,7 +1,7 @@
 import type { CatalogSourceSnapshot, InstitutionSourceRecord, ProgramSourceRecord } from "./source";
 
 export type NormalizedInstitution = Omit<InstitutionSourceRecord, "nit"> & { nit: string | null; parentSniesCode?: string };
-export type ValidatedSnapshot = { metadata: CatalogSourceSnapshot["metadata"]; institutions: NormalizedInstitution[]; programs: ProgramSourceRecord[]; hash: string };
+export type ValidatedSnapshot = { metadata: CatalogSourceSnapshot["metadata"]; institutions: NormalizedInstitution[]; programs: ProgramSourceRecord[]; institutionalContactEmails?: NonNullable<CatalogSourceSnapshot["institutionalContactEmails"]>; hash: string };
 
 const values = {
   campus: { PRINCIPAL: "PRINCIPAL", SECCIONAL: "SECCIONAL", PRINCIPAL_: "PRINCIPAL" },
@@ -70,5 +70,14 @@ export function validateCatalogSnapshot(snapshot: CatalogSourceSnapshot): Valida
   // Normalize parent codes and ensure identity hashes ignore source ordering.
   const canonical = JSON.stringify({ institutions: [...institutions].sort((a,b)=>a.sniesCode.localeCompare(b.sniesCode)), programs: [...programs].map(p=>({...p,offerings:[...p.offerings].sort((a,b)=>`${a.departmentCode}:${a.municipalityCode}`.localeCompare(`${b.departmentCode}:${b.municipalityCode}`))})).sort((a,b)=>`${a.institutionSniesCode}:${a.sniesCode}`.localeCompare(`${b.institutionSniesCode}:${b.sniesCode}`)) });
   let hash = 2166136261; for (let i=0;i<canonical.length;i++) hash = Math.imul(hash ^ canonical.charCodeAt(i),16777619);
-  return { metadata: snapshot.metadata, institutions, programs, hash: (hash>>>0).toString(16).padStart(8,"0") };
+  const institutionCodes = new Set(institutions.map((institution) => institution.sniesCode));
+  const institutionalContactEmails = snapshot.institutionalContactEmails?.map((contact) => {
+    const institutionSniesCode = text(contact.institutionSniesCode, "IES del correo institucional");
+    const email = text(contact.email, "Correo institucional");
+    const sourceId = text(contact.sourceId, "Fuente del correo institucional");
+    if (!institutionCodes.has(institutionSniesCode)) throw new TypeError(`Correo institucional huérfano: IES ${institutionSniesCode} inexistente`);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new TypeError(`Correo institucional inválido para IES ${institutionSniesCode}`);
+    return { institutionSniesCode, email, sourceId, sourceVersion: contact.sourceVersion };
+  });
+  return { metadata: snapshot.metadata, institutions, programs, institutionalContactEmails, hash: (hash>>>0).toString(16).padStart(8,"0") };
 }

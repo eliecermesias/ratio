@@ -8,6 +8,7 @@ import { isCatalogProgramName } from "@/lib/catalog/program-quality";
 import { AssociatedInstitutionsContext } from "./associated-institutions-context";
 import { InstitutionCatalogGrid } from "./institution-catalog-grid";
 import { MissingProgramRequest } from "./missing-program-request";
+import { MembershipSettings } from "@/app/configuracion/instituciones/membership-settings";
 
 type InstitutionSearch = {
   q?: string;
@@ -20,11 +21,40 @@ export default async function InstitutionsPage({
 }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/auth");
-  const userId = session.user.id;
+  const userId = Number(session.user.id);
+  const [account, isAdmin] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { accountMode: true, corporateInstitutionId: true, activeContext: { select: { activeInstitutionId: true } }, corporateInstitution: { select: { officialName: true, isEnabled: true, officialStatus: true } }, institutionMemberships: { select: { id: true, institutionId: true, isActive: true, isArchived: true, institution: { select: { officialName: true } } } } } }),
+    isSuperadmin(userId),
+  ]);
+  if (account?.accountMode === "CORPORATE") {
+    const corporateMemberships = (account.institutionMemberships ?? [])
+      .filter((membership) => membership.institutionId === account.corporateInstitutionId)
+      .map((membership) => ({ id: membership.id, institutionId: membership.institutionId, officialName: membership.institution.officialName, isActive: membership.isActive, isArchived: membership.isArchived }));
+    if (account.corporateInstitutionId && !corporateMemberships.length && account.corporateInstitution) {
+      corporateMemberships.push({
+        id: account.corporateInstitutionId,
+        institutionId: account.corporateInstitutionId,
+        officialName: account.corporateInstitution.officialName,
+        isActive: account.corporateInstitution.isEnabled && account.corporateInstitution.officialStatus === "ACTIVE",
+        isArchived: false,
+      });
+    }
+    return (
+      <DashboardLayout userName={session.user.name ?? session.user.email ?? "Docente"} activePath="/instituciones" isAdmin={isAdmin}>
+        <section className="settings-index settings-section-page">
+          <header className="settings-index-heading">
+            <h1>Instituciones</h1>
+            <p>Consulta tu institución corporativa y selecciona el contexto activo.</p>
+          </header>
+          <div className="settings-panel"><MembershipSettings mode="CORPORATE" memberships={corporateMemberships} activeInstitutionId={account.activeContext?.activeInstitutionId ?? undefined} /></div>
+        </section>
+      </DashboardLayout>
+    );
+  }
   const params = await searchParams;
   const query = params.q?.trim() ?? "";
   const now = new Date();
-  const [institutions, memberships, context, requests, isAdmin, archivedMemberships, archivedProgramLinks] = await Promise.all([
+  const [institutions, memberships, context, requests, archivedMemberships, archivedProgramLinks] = await Promise.all([
     prisma.institution.findMany({
       where: { isEnabled: true, officialStatus: "ACTIVE" },
       orderBy: [{ officialName: "asc" }, { sniesCode: "asc" }],
@@ -51,7 +81,6 @@ export default async function InstitutionsPage({
     }),
     prisma.userActiveContext.findUnique({ where: { userId }, include: { activeInstitution: { select: { officialName: true } } } }),
     prisma.catalogMissingProgramRequest.findMany({ where: { createdById: userId }, orderBy: { createdAt: "desc" }, take: 10 }),
-    isSuperadmin(userId),
     prisma.userInstitution.findMany({where:{userId,isActive:false},include:{institution:{select:{id:true,sniesCode:true,officialName:true,localNameOverride:true}},programs:{where:{isActive:false},include:{program:{select:{id:true,sniesCode:true,officialName:true}}}}},orderBy:{endsAt:"desc"}}),
     prisma.userProgram.findMany({where:{isActive:false,userInstitution:{userId,isActive:true}},include:{program:{select:{id:true,sniesCode:true,officialName:true}},userInstitution:{select:{institutionId:true,institution:{select:{officialName:true,localNameOverride:true}}}}},orderBy:{endsAt:"desc"}}),
   ]);
@@ -65,7 +94,7 @@ export default async function InstitutionsPage({
   const validAssociatedProgramIds = new Set(validAssociatedPrograms.map(program=>program.id));
   const linkedProgramIdsByInstitution = new Map(memberships.map(membership=>[membership.institutionId,membership.programs.map(link=>link.programId).filter(id=>validAssociatedProgramIds.has(id))]));
   const linkedPrograms = new Set([...linkedProgramIdsByInstitution.values()].flat());
-  const associatedProgramsByInstitution = new Map<string,typeof validAssociatedPrograms>();
+  const associatedProgramsByInstitution = new Map<number,typeof validAssociatedPrograms>();
   for(const program of validAssociatedPrograms)associatedProgramsByInstitution.set(program.institutionId,[...(associatedProgramsByInstitution.get(program.institutionId)??[]),program]);
 
   return (
@@ -73,7 +102,6 @@ export default async function InstitutionsPage({
       <div className="institution-workspace">
         <header className="institution-page-heading">
           <div>
-            <p className="eyebrow">Espacio docente</p>
             <h1>Instituciones</h1>
             <p>Busca tu institución y marca las IES y programas en los que trabajas.</p>
           </div>
@@ -87,9 +115,10 @@ export default async function InstitutionsPage({
           </section>
         )}
 
+
         <AssociatedInstitutionsContext
         institutions={memberships.map(membership=>({
-            institutionId: membership.institutionId,
+            institutionId: String(membership.institutionId),
             officialName: membership.institution.localNameOverride??membership.institution.officialName,
             shortName: membership.institution.shortName,
             sniesCode: membership.institution.sniesCode,
@@ -97,23 +126,23 @@ export default async function InstitutionsPage({
             parentName: membership.institution.parent?.officialName??null,
             municipalityName: membership.institution.municipalityName,
             departmentName: membership.institution.departmentName,
-            programs:associatedProgramsByInstitution.get(membership.institutionId)??[],
+            programs:(associatedProgramsByInstitution.get(membership.institutionId)??[]).map(program=>({...program,id:String(program.id)})),
           }))}
-          activeInstitutionId={context?.activeInstitutionId??null}
-          catalogInstitutionIds={[...new Set([...institutions.map(institution=>institution.id),...memberships.map(membership=>membership.institutionId)])]}
-          initiallySelectedProgramIds={[...linkedPrograms]}
-          archivedInstitutions={archivedMemberships.map(membership=>({institutionId:membership.institutionId,officialName:membership.institution.localNameOverride??membership.institution.officialName,sniesCode:membership.institution.sniesCode,programs:membership.programs.map(link=>({id:link.program.id,officialName:link.program.officialName,sniesCode:link.program.sniesCode}))}))}
-          archivedPrograms={archivedProgramLinks.map(link=>({institutionId:link.userInstitution.institutionId,institutionName:link.userInstitution.institution.localNameOverride??link.userInstitution.institution.officialName,id:link.program.id,officialName:link.program.officialName,sniesCode:link.program.sniesCode}))}
+          activeInstitutionId={context?.activeInstitutionId?String(context.activeInstitutionId):null}
+          catalogInstitutionIds={[...new Set([...institutions.map(institution=>String(institution.id)),...memberships.map(membership=>String(membership.institutionId))])]}
+          initiallySelectedProgramIds={[...linkedPrograms].map(String)}
+          archivedInstitutions={archivedMemberships.map(membership=>({institutionId:String(membership.institutionId),officialName:membership.institution.localNameOverride??membership.institution.officialName,sniesCode:membership.institution.sniesCode,programs:membership.programs.map(link=>({id:String(link.program.id),officialName:link.program.officialName,sniesCode:link.program.sniesCode}))}))}
+          archivedPrograms={archivedProgramLinks.map(link=>({institutionId:String(link.userInstitution.institutionId),institutionName:link.userInstitution.institution.localNameOverride??link.userInstitution.institution.officialName,id:String(link.program.id),officialName:link.program.officialName,sniesCode:link.program.sniesCode}))}
         />
 
         <InstitutionCatalogGrid
             institutions={institutions.map(institution => ({
-              id: institution.id,
+              id: String(institution.id),
               sniesCode: institution.sniesCode,
               officialName: institution.officialName,
               shortName: institution.shortName,
               localNameOverride: institution.localNameOverride,
-              parentInstitutionId: institution.parentInstitutionId,
+              parentInstitutionId: institution.parentInstitutionId?String(institution.parentInstitutionId):null,
               parentName: institution.parent?.officialName ?? null,
               campusType: institution.campusType,
               departmentName: institution.departmentName,
@@ -121,15 +150,15 @@ export default async function InstitutionsPage({
               sourceKind: institution.sourceKind,
               academicCharacter: institution.academicCharacter,
               accredited: institution.accreditations.length > 0,
-              programIds: linkedProgramIdsByInstitution.get(institution.id)??[],
+              programIds: (linkedProgramIdsByInstitution.get(institution.id)??[]).map(String),
             }))}
-            initiallySelectedInstitutions={memberships.map(membership => membership.institutionId)}
-            initiallySelectedPrograms={linkedPrograms.size ? [...linkedPrograms] : []}
+            initiallySelectedInstitutions={memberships.map(membership => String(membership.institutionId))}
+            initiallySelectedPrograms={linkedPrograms.size ? [...linkedPrograms].map(String) : []}
             initialQuery={query}
-            activeInstitutionId={context?.activeInstitutionId??null}
+            activeInstitutionId={context?.activeInstitutionId == null ? null : String(context.activeInstitutionId)}
         />
 
-        <MissingProgramRequest institutions={memberships.map(membership=>({id:membership.institutionId,name:membership.institution.localNameOverride??membership.institution.officialName}))} />
+        <MissingProgramRequest institutions={memberships.map(membership=>({id:String(membership.institutionId),name:membership.institution.localNameOverride??membership.institution.officialName}))} />
 
         {requests.length > 0 && <section className="request-history-panel"><h2>Mis solicitudes recientes</h2>{requests.map((request) => <p key={request.id}>{request.programName}<span>{request.status.replace("_", " ")}</span></p>)}</section>}
       </div>

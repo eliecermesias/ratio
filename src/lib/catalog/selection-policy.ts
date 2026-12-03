@@ -1,5 +1,5 @@
-type AvailableProgram={id:string;institutionId:string;isEnabled:boolean;officialStatus:string};
-export function validateProgramSelection(institutionIds:string[],selectedProgramIds:string[],programs:AvailableProgram[]){
+type AvailableProgram={id:number;institutionId:number;isEnabled:boolean;officialStatus:string};
+export function validateProgramSelection(institutionIds:number[],selectedProgramIds:number[],programs:AvailableProgram[]){
  if(!selectedProgramIds.length)return [];
  if(!institutionIds.length)throw new Error("Selecciona al menos una institución para asociar programas.");
  if(new Set(selectedProgramIds).size!==selectedProgramIds.length)throw new Error("No repitas programas en la selección.");

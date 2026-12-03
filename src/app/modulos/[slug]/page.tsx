@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { DashboardLayout } from "@/app/dashboard/dashboard";
@@ -74,13 +73,14 @@ export default async function AcademicModulePage({ params }: { params: Promise<{
 
   const session = await auth();
   if (!session?.user?.id) redirect("/auth");
-  const [membership, isAdmin] = await Promise.all([
-    prisma.userInstitution.findFirst({
-      where: { userId: session.user.id, isActive: true, programs: { some: { isActive: true, program: { isEnabled: true, officialStatus: "ACTIVE" } } } },
-      select: { id: true },
-    }),
-    isSuperadmin(session.user.id),
+  const [account, isAdmin] = await Promise.all([
+    prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { accountMode: true, corporateInstitutionId: true } }),
+    isSuperadmin(Number(session.user.id)),
   ]);
+  const membership = await prisma.userInstitution.findFirst({
+      where: { userId: Number(session.user.id), isActive: true, ...(account?.accountMode === "CORPORATE" ? { institutionId: account.corporateInstitutionId ?? -1 } : {}), programs: { some: { isActive: true, program: { isEnabled: true, officialStatus: "ACTIVE" } } } },
+      select: { id: true },
+    });
   if (!membership) redirect("/dashboard");
 
   return <DashboardLayout userName={session.user.name ?? session.user.email ?? "Docente"} activePath={`/modulos/${academicModule.slug}`} isAdmin={isAdmin}>
@@ -94,7 +94,6 @@ export default async function AcademicModulePage({ params }: { params: Promise<{
             <p>{workspace.welcome}</p>
           </div>
         </div>
-        <Link className="module-back-link" href="/dashboard">← Volver al dashboard general</Link>
       </section>
 
       <nav className="module-tool-menu" aria-label={`Herramientas de ${academicModule.name}`}>

@@ -4,7 +4,7 @@ import type { Prisma } from "../../src/generated/prisma/client.ts";
 import { deleteAcademicData, hasAcademicData, type AcademicModuleHandler } from "../../src/lib/catalog/academic-data-presence.ts";
 
 const transaction = {} as Prisma.TransactionClient;
-const scope = { userId: "teacher-1", institutionId: "institution-1", programId: "program-1" };
+const scope = { userId: 1, institutionId: 2, programId: 3 };
 
 test("no registered module checkers means the association has no module data yet", async () => {
   assert.equal(await hasAcademicData(transaction, scope, []), false);

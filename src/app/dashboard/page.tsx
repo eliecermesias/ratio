@@ -13,16 +13,17 @@ export default async function DashboardPage() {
     redirect("/auth");
   }
 
-  const [memberships, isAdmin] = await Promise.all([
-    prisma.userInstitution.findMany({
-      where: { userId: session.user.id, isActive: true, programs: { some: { isActive: true, program: { isEnabled: true, officialStatus: "ACTIVE" } } } },
+  const [account, isAdmin] = await Promise.all([
+    prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { accountMode: true, corporateInstitutionId: true } }),
+    isSuperadmin(Number(session.user.id)),
+  ]);
+  const memberships = await prisma.userInstitution.findMany({
+      where: { userId: Number(session.user.id), isActive: true, ...(account?.accountMode === "CORPORATE" ? { institutionId: account.corporateInstitutionId ?? -1 } : {}), programs: { some: { isActive: true, program: { isEnabled: true, officialStatus: "ACTIVE" } } } },
       select: {
         institution: { select: { officialName: true, localNameOverride: true, sniesCode: true } },
         programs: { where: { isActive: true, program: { isEnabled: true, officialStatus: "ACTIVE" } }, select: { program: { select: { officialName: true, localNameOverride: true } } } },
       },
-    }),
-    isSuperadmin(session.user.id),
-  ]);
+    });
   const academicInstitutions = memberships.map(membership => ({
     institutionName: membership.institution.localNameOverride ?? membership.institution.officialName,
     sniesCode: membership.institution.sniesCode,

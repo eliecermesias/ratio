@@ -2,14 +2,16 @@
   "name": "ratio",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "node scripts/session-build-id.mjs ensure && next dev",
+    "dev": "node scripts/dev.mjs",
     "build": "node scripts/session-build-id.mjs rotate && next build",
     "start": "next start",
+    "worker:catalog-sync": "node --env-file-if-exists=.env scripts/catalog-sync-worker.ts",
     "lint": "eslint",
     "test": "npm run test:unit && npm run test:integration && npm run test:interface",
     "test:unit": "node --test tests/unit/*.test.ts",
-    "test:integration": "node --test tests/integration/*.test.ts",
+    "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.ts",
     "test:interface": "node --test tests/interface/*.test.ts",
     "postinstall": "prisma generate",
     "db:start": "docker compose up -d database",
@@ -27,11 +29,13 @@
     "@prisma/client": "^7.10.1",
     "next": "15.5.29",
     "next-auth": "^5.0.0-beta.32",
+    "next-intl": "^4.16.2",
     "nodemailer": "^8.0.11",
     "pg": "^8.23.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "sweetalert2": "^11.26.26"
+    "sweetalert2": "^11.26.26",
+    "tldts": "^7.6.4"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

@@ -1,9 +1,9 @@
 import type { Prisma } from "@/generated/prisma/client";
 
 export type AcademicDataScope = {
-  userId: string;
-  institutionId: string;
-  programId?: string;
+  userId: number;
+  institutionId: number;
+  programId?: number;
 };
 
 export type AcademicModuleHandler = {

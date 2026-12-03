@@ -161,3 +161,18 @@ test("mapea una resolución oficial de acreditación institucional",async()=>{
 test("relaciona sedes seccionales con una principal que comparte el NIT",async()=>{
  const seccional={...institution,c_digo_instituci_n:"1001",principal_seccional:"Seccional"};const fetcher:typeof fetch=async input=>{const url=String(input);if(url.includes("/api/views/"))return jsonResponse(metadata);if(url.includes("n5yy-8nav"))return jsonResponse([seccional,institution]);return jsonResponse([program]);};const snapshot=await new SocrataCatalogSource({fetcher}).fetchSnapshot();assert.equal(snapshot.institutions.find(i=>i.sniesCode==="1001")?.parentSniesCode,"1000");
 });
+
+test("el directorio MEN concilia por SNIES y conserva correo y versión", async () => {
+  const fetcher: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("/api/views/contacts.json")) return jsonResponse({ rowsUpdatedAt: 1780000000 });
+    return jsonResponse([{ codigoinsitucion: "1000", correoelectronico: "contacto@ejemplo.edu.co" }, { codigoinsitucion: "1000", correoelectronico: "juridico@ejemplo.edu.co" }, { codigoinsitucion: "9999", correoelectronico: "contacto@desconocido.edu.co" }]);
+  };
+  const source = new SocrataCatalogSource({ baseUrl: "https://fixture.test", menDirectorsDatasetId: "contacts", fetcher });
+  const record = (sniesCode: string, officialName: string) => ({ sourceRecordId: sniesCode, sniesCode, officialName, campusType: "PRINCIPAL", sector: "PRIVADO", academicCharacter: "UNIVERSIDAD", legalNature: "Universidad", officialStatus: "ACTIVE", departmentName: "Bogotá", municipalityName: "Bogotá" });
+  const contacts = await source.fetchSupplementaryInstitutionalContacts([record("1000", "Universidad Ejemplo"), record("1001", "Nombre repetido")]);
+  assert.equal(contacts.length, 2);
+  assert.ok(contacts.every((contact) => contact.institutionSniesCode === "1000"));
+  assert.ok(contacts.every((contact) => contact.sourceId === "datos-gov-co-men:contacts"));
+  assert.equal(contacts[0]?.sourceVersion, "1780000000");
+});
