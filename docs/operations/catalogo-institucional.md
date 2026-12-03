@@ -8,7 +8,7 @@ El SNIES de IES identifica cada sede. El NIT normalizado conserva el dígito de 
 
 ## Ejecución manual
 
-En `/admin/instituciones`, una persona con `catalog.sync` puede iniciar una corrida manual. También puede invocarse el mismo servicio desde tareas operativas. Las credenciales se asignan mediante `INITIAL_SUPERADMIN_EMAIL` y `npm run db:seed`; no se publica un endpoint anónimo.
+En `/configuracion/instituciones/catalogo`, una persona con `catalog.sync` puede iniciar una corrida manual. También puede invocarse el mismo servicio desde tareas operativas. Las credenciales se asignan mediante `INITIAL_SUPERADMIN_EMAIL` y `npm run db:seed`; no se publica un endpoint anónimo.
 
 ## Programación
 

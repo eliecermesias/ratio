@@ -1,1 +1,2 @@
 export function mayUseInstitution(membershipActive:boolean,institutionEnabled:boolean,officialActive:boolean){return membershipActive&&institutionEnabled&&officialActive;}
+export function mayUseInstitutionForAccount(accountMode:"INDIVIDUAL"|"CORPORATE",corporateInstitutionId:number|null,institutionId:number,membershipActive:boolean,institutionEnabled:boolean,officialActive:boolean){return mayUseInstitution(membershipActive,institutionEnabled,officialActive)&&(accountMode==="INDIVIDUAL"||corporateInstitutionId===institutionId);}

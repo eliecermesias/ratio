@@ -61,4 +61,4 @@ El componente cierra el menú antes de invocar `onSelect`. El panel flota sobre 
 
 ## Aplicación en Gestión de IES
 
-`/instituciones` compone estos controles en la tabla del catálogo personal, el selector del contexto activo, la lista colapsable de vínculos inactivos y la modal de programas. El menú de acciones contextualiza sus operaciones: consulta y selección de programas, desactivación y eliminación. Sus nombres y callbacks se mantienen en la pantalla de Instituciones.
+`/configuracion/instituciones` compone estos controles en la tabla del catálogo personal, el selector del contexto activo, la lista colapsable de vínculos inactivos y la modal de programas. El menú de acciones contextualiza sus operaciones: consulta y selección de programas, desactivación y eliminación. Sus nombres y callbacks se mantienen en la pantalla de Instituciones.

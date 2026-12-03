@@ -1,0 +1,13 @@
+-- CreateEnum
+CREATE TYPE "CatalogSyncStage" AS ENUM ('QUEUED', 'DOWNLOADING', 'VALIDATING', 'DOMAIN_DISCOVERY', 'APPLYING', 'COMPLETED', 'FAILED');
+
+-- AlterTable
+ALTER TABLE "catalog_sync_leases" ADD COLUMN     "heartbeat_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+-- AlterTable
+ALTER TABLE "catalog_sync_runs" ADD COLUMN     "heartbeat_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN     "processed_items" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "progress_percent" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "safe_message" TEXT,
+ADD COLUMN     "stage" "CatalogSyncStage" NOT NULL DEFAULT 'QUEUED',
+ADD COLUMN     "total_items" INTEGER NOT NULL DEFAULT 0;

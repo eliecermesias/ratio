@@ -111,6 +111,7 @@ export async function registerAction(
         email,
         name,
         passwordHash: hashPassword(password),
+        federatedOnboardingCompletedAt: new Date(),
       },
     });
   } catch (error) {
@@ -132,4 +133,12 @@ export async function registerAction(
 
 export async function githubLoginAction() {
   await signIn("github", { redirectTo: "/dashboard" });
+}
+
+export async function googleLoginAction() {
+  await signIn("google", { redirectTo: "/auth/federated/onboarding" });
+}
+
+export async function microsoftLoginAction() {
+  await signIn("microsoft-entra-id", { redirectTo: "/auth/federated/onboarding" });
 }

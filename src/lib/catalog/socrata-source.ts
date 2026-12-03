@@ -21,6 +21,7 @@ export type SocrataCatalogSourceOptions = {
   baseUrl?: string;
   institutionDatasetId?: string;
   programDatasetId?: string;
+  menDirectorsDatasetId?: string;
   pageSize?: number;
   retries?: number;
   timeoutMs?: number;
@@ -86,11 +87,13 @@ function assertRecordArray(value: unknown, label: string): UnknownRecord[] {
 }
 
 export class SocrataCatalogSource implements CatalogSource {
+  get domainEvidenceSourceIds() { return { website: this.id, contactEmails: `datos-gov-co-men:${this.menDirectorsDatasetId}` }; }
   readonly id = "datos-gov-co-men";
 
   private readonly baseUrl: string;
   private readonly institutionDatasetId: string;
   private readonly programDatasetId: string;
+  private readonly menDirectorsDatasetId: string;
   private readonly pageSize: number;
   private readonly retries: number;
   private readonly timeoutMs: number;
@@ -102,6 +105,7 @@ export class SocrataCatalogSource implements CatalogSource {
     this.institutionDatasetId =
       options.institutionDatasetId ?? DEFAULT_INSTITUTION_DATASET;
     this.programDatasetId = options.programDatasetId ?? DEFAULT_PROGRAM_DATASET;
+    this.menDirectorsDatasetId = options.menDirectorsDatasetId ?? "muyy-6yw9";
     this.pageSize = options.pageSize ?? 5_000;
     this.retries = options.retries ?? 2;
     this.timeoutMs = options.timeoutMs ?? 20_000;
@@ -114,8 +118,8 @@ export class SocrataCatalogSource implements CatalogSource {
       await Promise.all([
         this.fetchMetadata(this.institutionDatasetId, options.signal),
         this.fetchMetadata(this.programDatasetId, options.signal),
-        this.fetchAllRows(this.institutionDatasetId, "Instituciones", options.signal),
-        this.fetchAllRows(this.programDatasetId, "Programas", options.signal),
+        this.fetchAllRows(this.institutionDatasetId, "Instituciones", options),
+        this.fetchAllRows(this.programDatasetId, "Programas", options),
       ]);
 
     const institutions = institutionRows.map((row) =>
@@ -156,6 +160,37 @@ export class SocrataCatalogSource implements CatalogSource {
     };
   }
 
+  async fetchSupplementaryInstitutionalContacts(institutions: InstitutionSourceRecord[], options: CatalogFetchOptions = {}) {
+    const datasetId = this.menDirectorsDatasetId;
+    const [metadata, rows] = await Promise.all([
+      this.fetchJson(`${this.baseUrl}/api/views/${datasetId}.json`, options.signal),
+      this.fetchAllRows(datasetId, "Directorio de directivos MEN", options),
+    ]);
+    const bySniesCode = new Map<string, InstitutionSourceRecord[]>();
+    for (const institution of institutions) {
+      bySniesCode.set(institution.sniesCode, [...(bySniesCode.get(institution.sniesCode) ?? []), institution]);
+    }
+    const version = String((metadata as SocrataMetadata).rowsUpdatedAt ?? "unknown");
+    const contacts = new Map<string, { institutionSniesCode: string; email: string; sourceId: string; sourceVersion: string }>();
+    for (const raw of rows) {
+      const row = raw as UnknownRecord;
+      const sniesCode = stringValue(row.codigoinsitucion);
+      const matches = bySniesCode.get(sniesCode) ?? [];
+      if (matches.length !== 1) continue;
+      const emails = stringValue(row.correoelectronico).match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) ?? [];
+      for (const email of emails) {
+        const normalizedEmail = email.toLocaleLowerCase("en-US");
+        contacts.set(`${matches[0]!.sniesCode}:${normalizedEmail}`, {
+          institutionSniesCode: matches[0]!.sniesCode,
+          email: normalizedEmail,
+          sourceId: `datos-gov-co-men:${datasetId}`,
+          sourceVersion: version,
+        });
+      }
+    }
+    return [...contacts.values()];
+  }
+
   private async fetchMetadata(datasetId: string, signal?: AbortSignal) {
     const value = await this.fetchJson(
       `${this.baseUrl}/api/views/${datasetId}`,
@@ -170,10 +205,21 @@ export class SocrataCatalogSource implements CatalogSource {
   private async fetchAllRows(
     datasetId: string,
     label: string,
-    signal?: AbortSignal,
+    options: CatalogFetchOptions = {},
   ) {
     const rows: UnknownRecord[] = [];
     let offset = 0;
+    let totalRows: number | null = null;
+    if (options.onProgress) {
+      try {
+        const count = await this.fetchJson(`${this.baseUrl}/resource/${datasetId}.json?$select=count(*)%20as%20total`, options.signal);
+        const parsed = Number(Array.isArray(count) ? (count[0] as UnknownRecord | undefined)?.total : NaN);
+        if (Number.isFinite(parsed) && parsed >= 0) totalRows = parsed;
+      } catch {
+        totalRows = null;
+      }
+      await options.onProgress({ datasetId, rowsProcessed: 0, totalRows, isInitial: true });
+    }
 
     while (true) {
       const query = new URLSearchParams({
@@ -183,10 +229,11 @@ export class SocrataCatalogSource implements CatalogSource {
       });
       const value = await this.fetchJson(
         `${this.baseUrl}/resource/${datasetId}.json?${query}`,
-        signal,
+        options.signal,
       );
       const page = assertRecordArray(value, label);
       rows.push(...page);
+      if (options.onProgress) await options.onProgress({ datasetId, rowsProcessed: page.length, totalRows, isInitial: false });
       if (page.length < this.pageSize) break;
       offset += page.length;
     }

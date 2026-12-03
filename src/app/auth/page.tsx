@@ -24,6 +24,8 @@ export default async function AuthPage() {
   const githubEnabled = Boolean(
     process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET,
   );
+  const googleEnabled = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+  const microsoftEnabled = Boolean(process.env.AUTH_MICROSOFT_ENTRA_ID_ID && process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET);
 
   return (
     <main className="auth-page">
@@ -49,7 +51,7 @@ export default async function AuthPage() {
 
       <section className="auth-form-panel">
         <Link className="auth-back" href="/">← Volver al inicio</Link>
-        <AuthForm githubEnabled={githubEnabled} />
+        <AuthForm githubEnabled={githubEnabled} googleEnabled={googleEnabled} microsoftEnabled={microsoftEnabled} />
         <p className="auth-support">¿Necesitas ayuda? <a href="mailto:soporte@ratio.edu.co">Contacta a soporte</a></p>
       </section>
     </main>

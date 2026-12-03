@@ -61,15 +61,24 @@ export type CatalogSourceSnapshot = {
   metadata: SourceMetadata;
   institutions: InstitutionSourceRecord[];
   programs: ProgramSourceRecord[];
+  institutionalContactEmails?: Array<{
+    institutionSniesCode: string;
+    email: string;
+    sourceId: string;
+    sourceVersion?: string;
+  }>;
 };
 
 export type CatalogFetchOptions = {
   signal?: AbortSignal;
+  onProgress?: (event: { datasetId: string; rowsProcessed: number; totalRows: number | null; isInitial: boolean }) => void | Promise<void>;
 };
 
 export interface CatalogSource {
   readonly id: string;
+  readonly domainEvidenceSourceIds?: { website: string; contactEmails?: string };
   fetchSnapshot(options?: CatalogFetchOptions): Promise<CatalogSourceSnapshot>;
+  fetchSupplementaryInstitutionalContacts?(institutions: InstitutionSourceRecord[], options?: CatalogFetchOptions): Promise<NonNullable<CatalogSourceSnapshot["institutionalContactEmails"]>>;
 }
 
 export function assertCatalogSourceSnapshot(

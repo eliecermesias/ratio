@@ -1,1 +1,5 @@
-export { default } from "../instituciones/page";
+import { redirect } from "next/navigation";
+
+export default function LegacyInstitutionManagementPage() {
+  redirect("/configuracion/instituciones");
+}

@@ -1,14 +1,7 @@
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { DashboardLayout } from "@/app/dashboard/dashboard";
-import { isSuperadmin } from "@/lib/catalog/access";
-import { prisma } from "@/lib/prisma";
-import { accreditationState } from "@/lib/catalog/accreditation";
-import { programCodeLabel } from "@/lib/catalog/labels";
+import { redirect } from "next/navigation";
 
-export default async function InstitutionProfile({params}:{params:Promise<{id:string}>}){
- const session=await auth();if(!session?.user?.id)redirect("/auth");const isAdmin=await isSuperadmin(session.user.id);const {id}=await params;const institution=await prisma.institution.findUnique({where:{id},include:{parent:{select:{id:true,officialName:true}},children:{select:{id:true,sniesCode:true,officialName:true,localNameOverride:true}},programs:{where:{isEnabled:true},orderBy:{officialName:"asc"},include:{offeringLocations:true}},accreditations:{orderBy:{expiresAt:"desc"},include:{coveredPlaces:true}}}});if(!institution)notFound();
- await prisma.auditEvent.create({data:{actorId:session.user.id,institutionId:id,action:"INSTITUTION_PROFILE_ACCESSED",resourceType:"Institution",resourceId:id,result:"SUCCESS"}});
- return <DashboardLayout userName={session.user.name??session.user.email??"Docente"} activePath="/instituciones" isAdmin={isAdmin}><main className="institution-page institution-wide"><section className="institution-card institution-card-wide"><nav className="institution-nav" aria-label="Navegación principal"><Link href="/dashboard">Inicio</Link><Link href="/instituciones" aria-current="page">Instituciones</Link></nav><p className="eyebrow">Perfil institucional · Catálogo oficial</p><h1>{institution.localNameOverride??institution.officialName}</h1><p>Nombre oficial: {institution.officialName}</p><p>SNIES {institution.sniesCode} · NIT {institution.nit ? `${institution.nit}${institution.nitCheckDigit?`-${institution.nitCheckDigit}`:""}` : "No informado"}</p><p>{institution.campusType} · {institution.sector} · {institution.academicCharacter} · {institution.legalNature}</p><p>{institution.municipalityName}, {institution.departmentName} · Estado: {institution.officialStatus} · RATIO: {institution.isEnabled?"Disponible":"No disponible"}</p>{institution.parent&&<p>Institución principal: <Link href={`/instituciones/${institution.parent.id}`}>{institution.parent.officialName}</Link></p>}{institution.children.length>0&&<><h2>Sedes relacionadas</h2><ul>{institution.children.map(c=><li key={c.id}><Link href={`/instituciones/${c.id}`}>{c.localNameOverride??c.officialName}</Link> · SNIES {c.sniesCode}</li>)}</ul></>}<h2>Programas activos</h2><ul>{institution.programs.filter(p=>p.officialStatus==="ACTIVE").map(p=><li key={p.id}>{p.localNameOverride??p.officialName} · {programCodeLabel(p.sniesCode)} · {p.academicLevel} · {p.modality} · {p.offeringLocations.map(o=>`${o.municipalityName}, ${o.departmentName}`).join("; ")}</li>)}</ul><h2>Acreditación institucional</h2>{institution.accreditations.length?<ul>{institution.accreditations.map(a=><li key={a.id}>{a.resolutionNumber} · {accreditationState(a)} · {a.startsAt.toLocaleDateString("es-CO")}—{a.expiresAt.toLocaleDateString("es-CO")} · {a.validityYears} años · {a.coveredPlaces.map(p=>`${p.municipalityName}, ${p.departmentName}`).join("; ")}</li>)}</ul>:<p>No hay acreditaciones registradas en el catálogo.</p>}<Link href="/instituciones">Volver a mis instituciones</Link></section></main></DashboardLayout>;
+export default async function LegacyInstitutionDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
+  const [{ id }, { q }] = await Promise.all([params, searchParams]);
+  const query = q ? `?q=${encodeURIComponent(q)}` : "";
+  redirect(`/configuracion/instituciones/${encodeURIComponent(id)}${query}`);
 }

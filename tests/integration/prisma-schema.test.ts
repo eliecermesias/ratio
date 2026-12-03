@@ -20,6 +20,8 @@ test("el esquema declara el agregado institucional y sus relaciones", async () =
   }
 
   assert.match(schema, /@@unique\(\[userId, institutionId\]\)/);
+  assert.match(schema, /@@unique\(\[provider, providerAccountId\]\)/);
+  assert.match(schema, /email\s+String\?\s+@unique/);
   assert.match(schema, /@@unique\(\[institutionId, sniesCode\]\)/);
   assert.match(schema, /isArchived\s+Boolean\s+@default\(false\) @map\("is_archived"\)/);
   assert.match(schema, /disabledByInstitution\s+Boolean\s+@default\(false\) @map\("disabled_by_institution"\)/);
@@ -43,4 +45,52 @@ test("el esquema incluye sincronización, permisos, solicitudes y auditoría", a
 
   assert.match(schema, /@@unique\(\[source, periodKey\]\)/);
   assert.match(schema, /enum MissingProgramRequestStatus/);
+});
+
+test("el esquema incluye preferencias y conexiones personales de IA", async () => {
+  const schema = await readFile(schemaUrl, "utf8");
+
+  for (const model of [
+    "UserPreference",
+    "AiProviderDefinition",
+    "SecretEnvelope",
+    "UserAiConnection",
+  ]) {
+    assert.match(schema, new RegExp(`model ${model} \\{`));
+  }
+
+  assert.match(schema, /locale\s+String\s+@default\("es-CO"\)/);
+  assert.match(schema, /@@unique\(\[userId, providerDefinitionId\]\)/);
+  assert.match(schema, /defaultAiConnectionId\s+String\?\s+@unique/);
+  assert.match(schema, /fallbackAiConnectionId\s+String\?\s+@unique/);
+});
+
+test("la identidad institucional define modalidades, procedencia y unicidad", async () => {
+  const schema = await readFile(schemaUrl, "utf8");
+  const migration = await readFile(
+    new URL("../../prisma/migrations/20261202150000_identity_account_constraints/migration.sql", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(schema, /enum AccountMode[\s\S]*?\{[\s\S]*?INDIVIDUAL\s+CORPORATE/);
+  assert.match(schema, /accountMode\s+AccountMode\s+@default\(INDIVIDUAL\)/);
+  assert.match(schema, /corporateInstitutionId\s+String\?/);
+  assert.match(schema, /enum MembershipOrigin\s*\{[^}]*FEDERATED_INSTITUTION/);
+  assert.match(schema, /@@unique\(\[userId, institutionId\]\)/);
+  assert.match(migration, /users_account_mode_institution_check/);
+  assert.match(migration, /account_mode[\s\S]*INDIVIDUAL[\s\S]*corporate_institution_id[\s\S]*IS NULL/);
+  assert.match(migration, /account_mode[\s\S]*CORPORATE[\s\S]*corporate_institution_id[\s\S]*IS NOT NULL/);
+});
+
+test("la evidencia y las vinculaciones de dominio conservan fuente y estado", async () => {
+  const schema = await readFile(schemaUrl, "utf8");
+
+  assert.match(schema, /model InstitutionDomainEvidence\s*\{/);
+  assert.match(schema, /sourceId\s+String/);
+  assert.match(schema, /originalValue\s+String/);
+  assert.match(schema, /fingerprint\s+String/);
+  assert.match(schema, /model InstitutionDomainCandidate\s*\{/);
+  assert.match(schema, /model InstitutionDomainBinding\s*\{/);
+  assert.match(schema, /domain\s+String\s+@unique/);
+  assert.match(schema, /InstitutionDomainBindingStatus/);
 });
