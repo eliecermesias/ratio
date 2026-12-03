@@ -96,8 +96,9 @@ export async function DashboardLayout({
 }) {
   const navigation = await getTranslations("Navigation");
   const initials = userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
-  const institutionsActive = activePath.startsWith("/instituciones");
-  const adminActive = activePath.startsWith("/admin/instituciones");
+  const institutionsActive = activePath.startsWith("/configuracion/instituciones");
+  const catalogActive = activePath.startsWith("/configuracion/instituciones/catalogo");
+  const domainReviewActive = activePath.startsWith("/configuracion/instituciones/dominios");
   const configurationActive = activePath.startsWith("/configuracion");
   const activeModule = academicModules.find(module => activePath === `/modulos/${module.slug}`);
   const configurationSlug = configurationActive ? activePath.split("/")[2] as ConfigurationSectionSlug | undefined : undefined;
@@ -109,18 +110,23 @@ export async function DashboardLayout({
   if (activeModule) {
     breadcrumbItems.push({ label: activeModule.name, icon: <ModuleLogo className="dashboard-breadcrumb-module-icon" module={activeModule} variant="icon" /> });
   } else if (configurationActive) {
-    if (configurationSection) {
+    if (catalogActive) {
       breadcrumbItems.push({ label: navigation("settings"), href: "/configuracion", icon: <Icon name="settings" size={16} /> });
-      breadcrumbItems.push({ label: navigation(settingsNavigationKey[configurationSection.slug]), icon: <Icon name={settingsIcon[configurationSection.slug]} size={16} /> });
+      breadcrumbItems.push({ label: navigation("catalogManagement"), href: "/configuracion/instituciones/catalogo", icon: <Icon name="building" size={16} /> });
+      if (breadcrumbLabel) breadcrumbItems.push({ label: breadcrumbLabel, icon: <Icon name="document" size={16} /> });
+    } else if (domainReviewActive) {
+      breadcrumbItems.push({ label: navigation("settings"), href: "/configuracion", icon: <Icon name="settings" size={16} /> });
+      breadcrumbItems.push({ label: navigation("catalogManagement"), href: "/configuracion/instituciones/catalogo", icon: <Icon name="building" size={16} /> });
+      breadcrumbItems.push({ label: navigation("domainReview"), icon: <Icon name="shield" size={16} /> });
+    } else if (configurationSection) {
+      breadcrumbItems.push({ label: navigation("settings"), href: "/configuracion", icon: <Icon name="settings" size={16} /> });
+      breadcrumbItems.push({ label: navigation(settingsNavigationKey[configurationSection.slug]), href: breadcrumbLabel ? `/configuracion/${configurationSection.slug}` : undefined, icon: <Icon name={settingsIcon[configurationSection.slug]} size={16} /> });
+      if (breadcrumbLabel) breadcrumbItems.push({ label: breadcrumbLabel, icon: <Icon name="document" size={16} /> });
     } else {
       breadcrumbItems.push({ label: navigation("settings"), icon: <Icon name="settings" size={16} /> });
     }
-  } else if (adminActive) {
-    if (breadcrumbLabel) breadcrumbItems.push({ label: navigation("catalogManagement"), href: "/admin/instituciones", icon: <Icon name="building" size={16} /> });
-    else breadcrumbItems.push({ label: navigation("catalogManagement"), icon: <Icon name="building" size={16} /> });
-    if (breadcrumbLabel) breadcrumbItems.push({ label: breadcrumbLabel, icon: <Icon name="document" size={16} /> });
   } else if (institutionsActive) {
-    if (breadcrumbLabel) breadcrumbItems.push({ label: navigation("institutions"), href: "/instituciones", icon: <Icon name="building" size={16} /> });
+    if (breadcrumbLabel) breadcrumbItems.push({ label: navigation("institutions"), href: "/configuracion/instituciones", icon: <Icon name="building" size={16} /> });
     else breadcrumbItems.push({ label: navigation("institutions"), icon: <Icon name="building" size={16} /> });
     if (breadcrumbLabel) breadcrumbItems.push({ label: breadcrumbLabel, icon: <Icon name="document" size={16} /> });
   }
@@ -148,8 +154,8 @@ export async function DashboardLayout({
             <div className="mobile-brand"><Brand /></div>
             {breadcrumbItems.length > 1 ? <nav className="dashboard-breadcrumb" aria-label={navigation("breadcrumb")}><ol>{breadcrumbItems.map((item, index) => <li key={`${item.label}-${index}`} aria-current={index === breadcrumbItems.length - 1 ? "page" : undefined}>{item.href ? <Link href={item.href}>{item.icon}<span>{item.label}</span></Link> : <span className="dashboard-breadcrumb-current">{item.icon}<span>{item.label}</span></span>}</li>)}</ol></nav> : null}
           </div>
-          <Link className="mobile-institutions-link" href="/instituciones">Instituciones</Link>
-          {isAdmin && <Link className="mobile-institutions-link" href="/admin/instituciones">Gestión MEN / CNA</Link>}
+          <Link className="mobile-institutions-link" href="/configuracion/instituciones">Instituciones</Link>
+          {isAdmin && <Link className="mobile-institutions-link" href="/configuracion/instituciones/catalogo">Gestión MEN / CNA</Link>}
           <div className="header-actions">
             <button aria-label="Notificaciones"><Icon name="bell" size={19} /></button>
             <span className="avatar">{initials}</span>
@@ -182,8 +188,8 @@ export function Dashboard({
           <p className="eyebrow">Primer paso</p>
           <h1>Completa tu perfil institucional</h1>
           <p>Selecciona las instituciones y programas en los que trabajas. El panel académico se habilitará después de guardar tus vínculos.</p>
-          <Link className="button button-primary" href="/instituciones">Elegir instituciones</Link>
-          {isAdmin && <Link className="button button-secondary" href="/admin/instituciones">Sincronizar catálogo MEN / CNA</Link>}
+          <Link className="button button-primary" href="/configuracion/instituciones">Elegir instituciones</Link>
+          {isAdmin && <Link className="button button-secondary" href="/configuracion/instituciones/catalogo">Sincronizar catálogo MEN / CNA</Link>}
         </section>
       ) : (
         <>

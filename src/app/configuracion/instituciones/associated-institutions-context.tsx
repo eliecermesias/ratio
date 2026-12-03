@@ -5,7 +5,7 @@ import Swal from "sweetalert2";
 import { AcademicCapIcon, EyeIcon, PowerIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { ActionMenu } from "@/components/action-menu";
 import { CheckControl, RadioControl } from "@/components/selection-controls";
-import { permanentlyDeleteAffiliation, permanentlyDeleteAffiliations, permanentlyDeleteProgramAffiliation, permanentlyDeleteProgramAffiliations, reactivateAffiliation, reactivateAffiliations, reactivateProgram, reactivatePrograms, selectAffiliations, setActiveInstitution, withdrawAffiliation, withdrawAffiliations } from "@/app/gestion-ies/teacher-actions";
+import { permanentlyDeleteAffiliation, permanentlyDeleteAffiliations, permanentlyDeleteProgramAffiliation, permanentlyDeleteProgramAffiliations, reactivateAffiliation, reactivateAffiliations, reactivateProgram, reactivatePrograms, selectAffiliations, setActiveInstitution, withdrawAffiliation, withdrawAffiliations } from "@/app/configuracion/instituciones/actions";
 import { programCodeLabel } from "@/lib/catalog/labels";
 
 

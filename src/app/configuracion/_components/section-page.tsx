@@ -16,23 +16,17 @@ import {
   configurationSectionSlugs,
 } from "@/lib/settings/navigation";
 
-export function generateStaticParams() {
-  return configurationSectionSlugs.map((section) => ({ section }));
-}
-
-export default async function ConfigurationSectionPage({
-  params,
+export async function ConfigurationSectionPage({
+  slug,
   searchParams,
 }: {
-  params: Promise<{ section: string }>;
+  slug: (typeof configurationSectionSlugs)[number];
   searchParams: Promise<{ copilot?: string; institution?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/auth");
-  const { section: slug } = await params;
   const section = configurationSection(slug);
   if (!section) notFound();
-  if (slug === "instituciones") redirect("/instituciones");
   const navigation = await getTranslations("Navigation");
   const configuration = await getTranslations("Configuration");
   const translationKey = { perfil: "profile", preferencias: "preferences", instituciones: "institutions", notificaciones: "notifications", accesibilidad: "accessibility", "cuenta-seguridad": "security", "servicios-ia": "ai", "moodle-integraciones": "moodle" } as const;

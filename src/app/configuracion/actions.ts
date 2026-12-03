@@ -164,7 +164,7 @@ export async function linkOwnInstitutionAction(_state: SettingsActionResult, for
     });
     await tx.auditEvent.create({ data: { actorId: userId, institutionId: institution.id, action: "SELF_INSTITUTION_LINKED", resourceType: "UserInstitution", resourceId: `${userId}:${institution.id}`, result: "SUCCESS" } });
   });
-  revalidatePath("/instituciones");
+  revalidatePath("/configuracion/instituciones");
   return { ok: true };
 }
 
@@ -178,7 +178,7 @@ export async function selectOwnInstitutionContextAction(_state: SettingsActionRe
   const membership = await prisma.userInstitution.findFirst({ where: { userId, institutionId, isActive: true, isArchived: false }, select: { institution: { select: { officialStatus: true, isEnabled: true } } } });
   if (!membership || membership.institution.officialStatus !== "ACTIVE" || !membership.institution.isEnabled) return { ok: false, code: "INSTITUTION_MEMBERSHIP_REQUIRED" };
   await prisma.userActiveContext.upsert({ where: { userId }, create: { userId, activeInstitutionId: institutionId }, update: { activeInstitutionId: institutionId } });
-  revalidatePath("/instituciones");
+  revalidatePath("/configuracion/instituciones");
   revalidatePath("/dashboard");
   return { ok: true };
 }

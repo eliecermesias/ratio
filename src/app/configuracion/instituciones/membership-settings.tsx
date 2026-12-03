@@ -18,10 +18,11 @@ function Feedback({ state }: { state: SettingsActionResult }) {
   return <p aria-live="polite" role="alert">{t(messages[state.code] ?? "saveFailed")}</p>;
 }
 
-export function MembershipSettings({ mode, memberships, activeInstitutionId }: {
+export function MembershipSettings({ mode, memberships, activeInstitutionId, allowLink = true }: {
   mode: "INDIVIDUAL" | "CORPORATE";
   memberships: Array<{ id: number; institutionId: number; officialName: string; isActive: boolean; isArchived: boolean }>;
   activeInstitutionId?: number;
+  allowLink?: boolean;
 }) {
   const t = useTranslations("Institutions");
   const [linkState, linkAction, linkPending] = useActionState(linkOwnInstitutionAction, initialState);
@@ -41,12 +42,12 @@ export function MembershipSettings({ mode, memberships, activeInstitutionId }: {
         <button className="auth-submit" disabled={contextPending} type="submit">{t("useInstitution")}</button>
         <Feedback state={contextState} />
       </form> : null}
-      {mode === "INDIVIDUAL" ? <form action={linkAction} className="auth-fields">
+      {mode === "INDIVIDUAL" && allowLink ? <form action={linkAction} className="auth-fields">
         <label htmlFor="institution-snies">{t("linkBySnies")}</label>
         <input id="institution-snies" inputMode="numeric" maxLength={12} name="sniesCode" pattern="[0-9]{1,12}" required />
         <button className="auth-submit" disabled={linkPending} type="submit">{t("linkInstitution")}</button>
         <Feedback state={linkState} />
-      </form> : <p>{t("corporateReadOnly")}</p>}
+      </form> : mode === "CORPORATE" ? <p>{t("corporateReadOnly")}</p> : null}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { requestMissingProgram } from "@/app/gestion-ies/teacher-actions";
+import { requestMissingProgram } from "@/app/configuracion/instituciones/actions";
 
 type InstitutionOption = { id: string; name: string };
 

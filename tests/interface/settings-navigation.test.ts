@@ -20,9 +20,9 @@ test("declara exactamente las ocho secciones en el orden acordado", () => {
   assert.equal(configurationSections.length, 8);
 });
 
-test("protege la ruta dinámica y conserva estados de disponibilidad", async () => {
+test("protege las rutas dedicadas y conserva estados de disponibilidad", async () => {
   const source = await readFile(
-    new URL("../../src/app/configuracion/[section]/page.tsx", import.meta.url),
+    new URL("../../src/app/configuracion/_components/section-page.tsx", import.meta.url),
     "utf8",
   );
   assert.match(source, /if \(!session\?\.user\?\.id\) redirect\("\/auth"\)/);

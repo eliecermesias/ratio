@@ -36,7 +36,7 @@ export function SidebarConfigurationMenu({
   isAdmin: boolean;
   sections: readonly ConfigurationSection[];
 }) {
-  const routeUsesSettings = activePath.startsWith("/configuracion") || activePath.startsWith("/instituciones") || activePath.startsWith("/admin/instituciones");
+  const routeUsesSettings = activePath.startsWith("/configuracion");
   const [expanded, setExpanded] = useState(routeUsesSettings);
 
   useEffect(() => {
@@ -69,7 +69,8 @@ export function SidebarConfigurationMenu({
           {sections.map((section) => {
             const href = configurationHref(section.slug);
             const Icon = sectionIcons[section.slug];
-            const active = activePath === href;
+            const institutionDetailActive = section.slug === "instituciones" && activePath.startsWith(`${href}/`) && !activePath.startsWith(`${href}/catalogo`) && !activePath.startsWith(`${href}/dominios`);
+            const active = activePath === href || institutionDetailActive;
             return (
               <Link className={active ? "active" : ""} href={href} key={section.slug} aria-current={active ? "page" : undefined}>
                 <Icon aria-hidden="true" />
@@ -78,10 +79,12 @@ export function SidebarConfigurationMenu({
             );
           })}
           {isAdmin ? (
-            <Link className={activePath.startsWith("/admin/instituciones") ? "active" : ""} href="/admin/instituciones" aria-current={activePath.startsWith("/admin/instituciones") ? "page" : undefined}>
-              <Cog6ToothIcon aria-hidden="true" />
-              Gestión MEN / CNA
-            </Link>
+            <>
+              <Link className={activePath.startsWith("/configuracion/instituciones/catalogo") ? "active" : ""} href="/configuracion/instituciones/catalogo" aria-current={activePath.startsWith("/configuracion/instituciones/catalogo") ? "page" : undefined}>
+                <Cog6ToothIcon aria-hidden="true" />
+                Gestión MEN / CNA
+              </Link>
+            </>
           ) : null}
         </div>
       ) : null}

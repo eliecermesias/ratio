@@ -75,5 +75,5 @@ export function configurationSection(slug: string) {
 }
 
 export function configurationHref(slug: ConfigurationSectionSlug) {
-  return slug === "instituciones" ? "/instituciones" : `/configuracion/${slug}` as const;
+  return `/configuracion/${slug}` as const;
 }

@@ -15,7 +15,7 @@ export async function reviewInstitutionDomainAction(_state: DomainReviewState, f
 
   try {
     await prisma.$transaction((tx) => reviewInstitutionDomain(tx, { actorId, candidateId, decision }));
-    revalidatePath("/admin/instituciones");
+    revalidatePath("/configuracion/instituciones/dominios");
     return { ok: true };
   } catch (error) {
     if (error instanceof Error && error.message === "DOMAIN_ALREADY_BOUND") return { error: "alreadyBound" };

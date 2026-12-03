@@ -30,7 +30,7 @@ La sincronización del catálogo principal de SNIES sigue siendo la fuente del c
 
 Los dominios se normalizan a su dominio registrable, se excluyen proveedores públicos/genéricos y se conserva el valor original junto a fuente, versión, fecha y huella. La confianza alta requiere evidencia independiente del sitio oficial y correo institucional. Un dominio asociado a más de una IES queda ambiguo. La evidencia por sí sola nunca mueve una asociación ya validada.
 
-El superadministrador revisa candidatos en **Configuración > Instituciones**. Aprobar asigna el dominio si no existe un binding activo para otra IES; rechazar conserva el motivo. Las decisiones se auditan. Si una IES cambia o comparte dominio, resolver la discrepancia desde esta bandeja; no editar directamente los bindings en SQL.
+La revisión de candidatos por el superadministrador está temporalmente oculta de la navegación de RATIO. La ruta administrativa permanece protegida; cuando se vuelva a habilitar, aprobar asigna el dominio si no existe un binding activo para otra IES, rechazar conserva el motivo y ambas decisiones se auditan. No editar directamente los bindings en SQL.
 
 ## Sincronización manual y recuperación
 

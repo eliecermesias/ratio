@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useMemo, useState } from "react";
 import Swal from "sweetalert2";
-import { selectAffiliations } from "@/app/gestion-ies/teacher-actions";
+import { selectAffiliations } from "@/app/configuracion/instituciones/actions";
 
 type CatalogInstitution = {
   id:string; sniesCode:string; officialName:string; shortName:string|null; localNameOverride:string|null;
@@ -87,7 +87,7 @@ export function InstitutionCatalogGrid({
           <td><div className="catalog-institution-name"><strong>{institution.localNameOverride??institution.officialName}</strong>{institution.shortName&&<small>{institution.shortName}</small>}<span className={`source-chip ${institution.sourceKind==="OFFICIAL_SYNC"?"source-chip-official":"source-chip-verified"}`}>{institution.sourceKind==="OFFICIAL_SYNC"?"MEN / SNIES":"Validada"}</span></div></td>
           <td>{institution.municipalityName}<small className="catalog-cell-subtitle">{institution.departmentName}</small></td>
           <td>{institution.campusType==="PRINCIPAL"?"Principal":`Seccional de ${institution.parentName??"IES principal"}`}</td>
-          <td><Link href={`/instituciones/${institution.id}`}>{institution.sniesCode}</Link>{institution.accredited&&<small className="catalog-cell-subtitle">Acreditada</small>}</td>
+          <td><Link href={`/configuracion/instituciones/${institution.id}`}>{institution.sniesCode}</Link>{institution.accredited&&<small className="catalog-cell-subtitle">Acreditada</small>}</td>
         </tr>)}
         {rows.length===0&&<tr><td colSpan={5} className="catalog-no-results">No encontramos sedes con esos filtros. Prueba con otra institución o ciudad.</td></tr>}
       </tbody></table></div>
