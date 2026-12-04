@@ -32,8 +32,9 @@ export async function ConfigurationSectionPage({
   const translationKey = { perfil: "profile", preferencias: "preferences", instituciones: "institutions", notificaciones: "notifications", accesibilidad: "accessibility", "cuenta-seguridad": "security", "servicios-ia": "ai", "moodle-integraciones": "moodle" } as const;
   const isAdmin = await isSuperadmin(Number(session.user.id));
   let securitySettings: { methods: string[]; hasLocalPassword: boolean; mfaEnabled: boolean } | undefined;
-  let moodleSettings: { institutionName?: string; selectedInstitutionId?: number; unavailable?: boolean; instances: Array<{ id: number; name: string; canonicalUrl: string; academicScope: string; status: string; connectionStatus?: string }> } | undefined;
+  let moodleSettings: { canManage?: boolean; canAssignManager?: boolean; managerCandidates?: Array<{ membershipId: number; userName: string; email: string | null; canManageMoodle: boolean }>; institutionName?: string; selectedInstitutionId?: number; unavailable?: boolean; programs: Array<{ id: number; officialName: string; sniesCode: string; uniqueRegistration: string | null }>; instances: Array<{ id: number; name: string; canonicalUrl: string; academicScope: string; authMode: string; status: string; capabilities: unknown; connection?: { id: number; status: string; displayLabel: string | null; capabilities: unknown; courses: Array<{ id: number; name: string; canonicalUrl: string | null; remoteCode: string | null; isAvailable: boolean }> } }> } | undefined;
   let moodleInstitutions: Array<{ id: number; officialName: string }> = [];
+  let moodleManagerableInstitutions: Array<{ id: number; officialName: string }> = [];
   let aiProviders: Array<{ kind: string; displayName: string; enabled: boolean; supportedAuthMethods: string[]; implemented: boolean }> | undefined;
   let aiConnections: Array<{ id: number; status: string; providerKind: string; displayName: string; authMethod: string }> | undefined;
   let aiSelection: { defaultConnectionId: number | null; fallbackConnectionId: number | null } | undefined;
@@ -55,7 +56,7 @@ export async function ConfigurationSectionPage({
     };
   }
   if (slug === "perfil") {
-    const user = await prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { name: true, email: true, emailVerified: true, passwordHash: true, accountMode: true, corporateInstitutionId: true, authSessions: { orderBy: { createdAt: "asc" }, take: 1, select: { createdAt: true } }, accounts: { select: { provider: true } }, profile: { select: { phone: true, cvlacUrl: true, profession: true, knowledgeAreas: true } }, institutionMemberships: { where: { isActive: true, isArchived: false, institution: { isEnabled: true, officialStatus: "ACTIVE" } }, select: { institutionId: true, institution: { select: { officialName: true } } } }, corporateInstitution: { select: { officialName: true, isEnabled: true, officialStatus: true } } } });
+    const user = await prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { name: true, email: true, emailVerified: true, passwordHash: true, accountMode: true, corporateInstitutionId: true, authSessions: { orderBy: { createdAt: "asc" }, take: 1, select: { createdAt: true } }, accounts: { select: { provider: true } }, profile: { select: { phone: true, cvlacUrl: true, profession: true, knowledgeAreas: true } }, institutionMemberships: { where: { isActive: true, isArchived: false, institution: { isEnabled: true, officialStatus: "ACTIVE" } }, select: { institutionId: true, canManageMoodle: true, institution: { select: { officialName: true } } } }, corporateInstitution: { select: { officialName: true, isEnabled: true, officialStatus: true } } } });
     const catalogAreas = await prisma.academicProgramCatalogEntry.findMany({ where: { cineBroadField: { not: null }, officialStatus: "ACTIVE" }, distinct: ["cineBroadField"], orderBy: { cineBroadField: "asc" }, select: { cineBroadField: true } });
     const availableKnowledgeAreas = catalogAreas.flatMap(({ cineBroadField }) => cineBroadField ? [cineBroadField] : []);
     const associated = user?.institutionMemberships.map(({ institution }) => institution.officialName) ?? [];
@@ -78,16 +79,39 @@ export async function ConfigurationSectionPage({
     };
   }
   if (slug === "moodle-integraciones") {
-    const user = await prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { accountMode: true, corporateInstitutionId: true, activeContext: { select: { activeInstitutionId: true } }, institutionMemberships: { where: { isActive: true, isArchived: false, institution: { isEnabled: true, officialStatus: "ACTIVE" } }, orderBy: { institution: { officialName: "asc" } }, select: { institutionId: true, institution: { select: { officialName: true } } } }, corporateInstitution: { select: { id: true, officialName: true, isEnabled: true, officialStatus: true } } } });
+    const user = await prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { accountMode: true, corporateInstitutionId: true, activeContext: { select: { activeInstitutionId: true } }, institutionMemberships: { where: { isActive: true, isArchived: false, institution: { isEnabled: true, officialStatus: "ACTIVE" } }, orderBy: { institution: { officialName: "asc" } }, select: { institutionId: true, canManageMoodle: true, institution: { select: { officialName: true } } } }, corporateInstitution: { select: { id: true, officialName: true, isEnabled: true, officialStatus: true } } } });
     moodleInstitutions = (user?.institutionMemberships ?? []).filter((membership) => user?.accountMode !== "CORPORATE" || membership.institutionId === user?.corporateInstitutionId).map(({ institutionId: id, institution }) => ({ id, officialName: institution.officialName }));
+    moodleManagerableInstitutions = (user?.institutionMemberships ?? []).filter((membership) => membership.canManageMoodle).map(({ institutionId: id, institution }) => ({ id, officialName: institution.officialName }));
+    if (isAdmin) {
+      const allInstitutions = await prisma.institution.findMany({ where: { isEnabled: true, officialStatus: "ACTIVE" }, orderBy: { officialName: "asc" }, select: { id: true, officialName: true } });
+      moodleInstitutions = allInstitutions;
+      moodleManagerableInstitutions = allInstitutions;
+    }
     if (user?.accountMode === "CORPORATE" && user.corporateInstitution?.isEnabled && user.corporateInstitution.officialStatus === "ACTIVE" && !moodleInstitutions.some(({ id }) => id === user.corporateInstitutionId)) moodleInstitutions.push({ id: user.corporateInstitution.id, officialName: user.corporateInstitution.officialName });
     const rawInstitutionId = (await searchParams).institution;
     const requestedInstitutionId = rawInstitutionId ? Number(rawInstitutionId) : null;
     const selectedInstitution = moodleInstitutions.find(({ id }) => id === requestedInstitutionId) ?? moodleInstitutions.find(({ id }) => id === user?.activeContext?.activeInstitutionId) ?? moodleInstitutions[0];
     if (selectedInstitution) {
-      const instances = await prisma.moodleInstance.findMany({ where: { institutionId: selectedInstitution.id, status: "ENABLED" }, orderBy: { name: "asc" }, select: { id: true, name: true, canonicalUrl: true, academicScope: true, status: true, connections: { where: { userId: Number(session.user.id), revokedAt: null }, select: { status: true }, take: 1 } } });
-      moodleSettings = { institutionName: selectedInstitution.officialName, selectedInstitutionId: selectedInstitution.id, instances: instances.map(({ connections, ...instance }) => ({ ...instance, connectionStatus: connections[0]?.status })) };
-    } else moodleSettings = { unavailable: true, instances: [] };
+      const managerMembership = user?.institutionMemberships.some((membership) => membership.institutionId === selectedInstitution.id && membership.canManageMoodle) ?? false;
+      const managerCandidates = isAdmin ? await prisma.userInstitution.findMany({ where: { institutionId: selectedInstitution.id, isActive: true, isArchived: false }, orderBy: { user: { name: "asc" } }, select: { id: true, canManageMoodle: true, user: { select: { name: true, email: true } } } }) : [];
+      const instances = await prisma.moodleInstance.findMany({
+        where: { institutionId: selectedInstitution.id, status: "ENABLED" },
+        orderBy: { name: "asc" },
+        select: {
+          id: true, name: true, canonicalUrl: true, academicScope: true, authMode: true, status: true, capabilities: true,
+          connections: {
+            where: { userId: Number(session.user.id), revokedAt: null },
+            select: {
+              id: true, status: true, displayLabel: true, capabilities: true,
+              courses: { orderBy: { name: "asc" }, select: { id: true, name: true, canonicalUrl: true, remoteCode: true, isAvailable: true } },
+            },
+            take: 1,
+          },
+        },
+      });
+      const programs = await prisma.academicProgramCatalogEntry.findMany({ where: { institutionId: selectedInstitution.id, isEnabled: true, officialStatus: "ACTIVE" }, orderBy: { officialName: "asc" }, select: { id: true, officialName: true, sniesCode: true, uniqueRegistration: true } });
+      moodleSettings = { canManage: isAdmin || managerMembership, canAssignManager: isAdmin, managerCandidates: managerCandidates.map(({ id: membershipId, canManageMoodle, user: member }) => ({ membershipId, canManageMoodle, userName: member.name ?? member.email ?? "Usuario", email: member.email })), institutionName: selectedInstitution.officialName, selectedInstitutionId: selectedInstitution.id, programs, instances: instances.map(({ connections, ...instance }) => ({ ...instance, connection: connections[0] })) };
+    } else moodleSettings = { unavailable: true, programs: [], instances: [] };
   }
   if (slug === "servicios-ia") {
     const definitions = await prisma.aiProviderDefinition.findMany({ orderBy: { displayName: "asc" }, select: { kind: true, displayName: true, enabled: true, supportedAuthMethods: true, capabilities: true } });
@@ -125,7 +149,7 @@ export async function ConfigurationSectionPage({
         ) : slug === "preferencias" && locale ? (
           <LanguageSettings locale={locale} />
         ) : slug === "moodle-integraciones" && moodleSettings ? (
-          <MoodleSettings {...moodleSettings} canManage={isAdmin} institutions={moodleInstitutions} />
+          <MoodleSettings {...moodleSettings} canManage={moodleSettings.canManage} institutions={moodleManagerableInstitutions} />
         ) : slug === "servicios-ia" && aiProviders ? (
           <AiProviderCatalog providers={aiProviders} isAdmin={isAdmin} connections={aiConnections} selection={aiSelection} copilotPreviewEnabled={copilotPreviewEnabled} copilotStatus={copilotStatus} />
         ) : section.availability === "planned" ? (

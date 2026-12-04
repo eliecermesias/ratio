@@ -1,0 +1,90 @@
+[
+  {
+    "slug": "curricia",
+    "source": "Context/images/mod_logos/CurricIA.png",
+    "sourceWidth": 278,
+    "sourceHeight": 262,
+    "format": "PNG RGBA",
+    "transparent": true,
+    "compact": "/images/module-icons/curricia.png",
+    "display": "/images/module-logos/curricia.png",
+    "status": "approved"
+  },
+  {
+    "slug": "syllabia",
+    "source": "Context/images/mod_logos/SyllabIA.png",
+    "sourceWidth": 276,
+    "sourceHeight": 267,
+    "format": "PNG RGBA",
+    "transparent": true,
+    "compact": "/images/module-icons/syllabia.png",
+    "display": "/images/module-logos/syllabia.png",
+    "status": "approved"
+  },
+  {
+    "slug": "planeaia",
+    "source": "Context/images/mod_logos/PlaneaIA.png",
+    "sourceWidth": 278,
+    "sourceHeight": 262,
+    "format": "PNG RGBA",
+    "transparent": true,
+    "compact": "/images/module-icons/planeaia.png",
+    "display": "/images/module-logos/planeaia.png",
+    "status": "approved"
+  },
+  {
+    "slug": "generaia",
+    "source": "Context/images/mod_logos/GeneralIA.png",
+    "sourceWidth": 302,
+    "sourceHeight": 266,
+    "format": "PNG RGBA",
+    "transparent": true,
+    "compact": "/images/module-icons/generaia.png",
+    "display": null,
+    "status": "display-pending-name-correction"
+  },
+  {
+    "slug": "evalia",
+    "source": "Context/images/mod_logos/EvalIA.png",
+    "sourceWidth": 228,
+    "sourceHeight": 267,
+    "format": "PNG RGBA",
+    "transparent": true,
+    "compact": "/images/module-icons/evalia.png",
+    "display": "/images/module-logos/evalia.png",
+    "status": "approved"
+  },
+  {
+    "slug": "impactia",
+    "source": "Context/images/mod_logos/ImpactIA.png",
+    "sourceWidth": 298,
+    "sourceHeight": 271,
+    "format": "PNG RGBA",
+    "transparent": true,
+    "compact": "/images/module-icons/impactia.png",
+    "display": "/images/module-logos/impactia.png",
+    "status": "approved"
+  },
+  {
+    "slug": "governia",
+    "source": "Context/images/mod_logos/GovernIA.png",
+    "sourceWidth": 248,
+    "sourceHeight": 225,
+    "format": "PNG RGBA",
+    "transparent": true,
+    "compact": "/images/module-icons/governia.png",
+    "display": "/images/module-logos/governia.png",
+    "status": "approved"
+  },
+  {
+    "slug": "vitaeia",
+    "source": "Context/images/mod_logos/VitaeIA.png",
+    "sourceWidth": 200,
+    "sourceHeight": 226,
+    "format": "PNG RGBA",
+    "transparent": true,
+    "compact": "/images/module-icons/vitaeia.png",
+    "display": "/images/module-logos/vitaeia.png",
+    "status": "approved"
+  }
+]

@@ -40,9 +40,9 @@ function ConnectionRow({ provider, connection, isAdmin, copilotPreviewEnabled, a
   return <>
     <tr>
       <th scope="row">{provider.displayName}</th>
-      <td><span className={`ai-status-pill ${connection?.status === "AVAILABLE" ? "is-enabled" : ""}`}>{statusLabel}</span></td>
-      <td>{authLabel}</td>
-      <td className="ai-table-actions">
+      <td data-label="Estado"><span className={`ai-status-pill ${connection?.status === "AVAILABLE" ? "is-enabled" : ""}`}>{statusLabel}</span></td>
+      <td data-label="Autenticación">{authLabel}</td>
+      <td data-label="Acciones" className="ai-table-actions">
         {canUseKey ? <button className="settings-secondary-button" type="button" onClick={() => setEditing((open) => !open)}>{connection ? t("update") : t("connectAction")}</button> : null}
         {canUseCopilot ? <a className="settings-secondary-button" href="/api/ai/copilot/connect">{connection ? t("reconnect") : t("connectAction")}</a> : null}
         {connection ? <form action={removeAction}><input type="hidden" name="connectionId" value={connection.id} /><button className="settings-danger-button" type="submit" disabled={removePending}>{removePending ? t("saving") : t("remove")}</button>{removeState.error ? <span role="alert">{t(removeState.error as never)}</span> : null}{removeState.ok ? <span role="status">{t(removeState.ok as never)}</span> : null}</form> : null}

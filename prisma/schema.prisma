@@ -235,6 +235,11 @@ enum AccountMode {
   CORPORATE
 }
 
+enum NavigationMenuScope {
+  GLOBAL_SIDEBAR
+  MODULE_TOPBAR
+}
+
 enum InstitutionDomainEvidenceKind {
   OFFICIAL_WEBSITE
   OFFICIAL_CONTACT_EMAIL
@@ -523,6 +528,7 @@ model MoodleUserConnection {
   scopes        String[]               @default([])
   capabilities  Json                   @default("{}")
   verifiedAt    DateTime?              @map("verified_at")
+  lastSyncAt    DateTime?              @map("last_sync_at")
   expiresAt     DateTime?              @map("expires_at")
   revokedAt     DateTime?              @map("revoked_at")
   createdAt     DateTime               @default(now()) @map("created_at")
@@ -543,6 +549,7 @@ model MoodleCourse {
   instanceId   Int                       @map("MoodleInstance_Id")
   connectionId Int                       @map("MoodleUserConnection_Id")
   remoteId     String                    @map("remote_id")
+  remoteCode   String?                   @map("remote_code")
   name         String
   shortName    String?                   @map("short_name")
   canonicalUrl String?                   @map("canonical_url")
@@ -818,6 +825,7 @@ model UserInstitution {
   userId        Int                 @map("User_Id")
   institutionId Int                 @map("Institution_Id")
   role          UserInstitutionRole @default(DOCENTE)
+  canManageMoodle Boolean            @default(false) @map("can_manage_moodle")
   origin        MembershipOrigin    @default(SELF_DECLARED)
   isActive      Boolean             @default(true) @map("is_active")
   isArchived    Boolean             @default(false) @map("is_archived")
@@ -1015,4 +1023,44 @@ model AuditEvent {
   @@index([institutionId, occurredAt])
   @@index([resourceType, resourceId])
   @@map("audit_events")
+}
+
+model NavigationMenu {
+  id         Int                 @id @default(autoincrement()) @map("Id")
+  key        String              @unique
+  scope      NavigationMenuScope
+  moduleSlug String?             @map("module_slug")
+  enabled    Boolean             @default(true)
+  createdAt  DateTime            @default(now()) @map("created_at")
+  updatedAt  DateTime            @updatedAt @map("updated_at")
+  items      NavigationItem[]
+
+  @@unique([scope, moduleSlug])
+  @@index([scope, enabled])
+  @@map("navigation_menus")
+}
+
+model NavigationItem {
+  id                 Int              @id @default(autoincrement()) @map("Id")
+  menuId             Int              @map("NavigationMenu_Id")
+  parentId           Int?             @map("Parent_NavigationItem_Id")
+  key                String
+  label              String
+  description        String?
+  href               String?
+  iconKey            String?          @map("icon_key")
+  moduleSlug         String?          @map("module_slug")
+  requiredPermission String?          @map("required_permission")
+  sortOrder          Int              @default(0) @map("sort_order")
+  enabled            Boolean          @default(true)
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  menu               NavigationMenu   @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  parent             NavigationItem?  @relation("NavigationItemChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children           NavigationItem[] @relation("NavigationItemChildren")
+
+  @@unique([menuId, key])
+  @@index([menuId, parentId, sortOrder])
+  @@index([requiredPermission])
+  @@map("navigation_items")
 }

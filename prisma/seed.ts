@@ -3,7 +3,7 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../src/generated/prisma/client.ts";
-import { AiProviderKind } from "../src/generated/prisma/enums.ts";
+import { AiProviderKind, NavigationMenuScope } from "../src/generated/prisma/enums.ts";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -21,6 +21,17 @@ const permissions = [
   ["programs.manage", "Administrar excepciones verificadas de programas"],
   ["catalog.requests.manage", "Revisar y resolver solicitudes de programas faltantes"],
 ] as const;
+
+const moduleMenus = {
+  curricia: [["resumen", "Resumen", "Consulta el estado general del diseño curricular."], ["mapa", "Mapa curricular", "Organiza áreas, componentes y cursos."], ["competencias", "Competencias", "Administra competencias y perfil de egreso."], ["resultados", "Resultados de aprendizaje", "Relaciona los resultados esperados."]],
+  syllabia: [["resumen", "Resumen", "Revisa el avance de programas analíticos."], ["plan", "Plan de curso", "Diseña objetivos, contenidos y metodología."], ["contenidos", "Contenidos", "Organiza unidades y temas."], ["bibliografia", "Bibliografía", "Gestiona fuentes y recursos."]],
+  planeaia: [["agenda", "Agenda", "Visualiza la programación semanal."], ["sesiones", "Sesiones", "Planea actividades y tiempos."], ["recursos", "Recursos", "Prepara materiales para cada encuentro."], ["asistencia", "Asistencia", "Consulta la participación."]],
+  generaia: [["generar", "Generar contenido", "Crea actividades y materiales."], ["materiales", "Mis materiales", "Organiza contenidos generados."], ["plantillas", "Plantillas", "Usa formatos pedagógicos."], ["historial", "Historial", "Recupera generaciones anteriores."]],
+  evalia: [["calificaciones", "Calificaciones", "Registra el desempeño."], ["rubricas", "Rúbricas", "Diseña criterios transparentes."], ["evaluaciones", "Evaluaciones", "Organiza actividades evaluativas."], ["seguimiento", "Seguimiento", "Identifica avances y mejoras."]],
+  impactia: [["panorama", "Panorama", "Explora indicadores principales."], ["indicadores", "Indicadores", "Configura métricas académicas."], ["resultados", "Resultados", "Analiza el logro de resultados."], ["reportes", "Reportes", "Prepara informes de calidad."]],
+  governia: [["gobernanza", "Gobernanza", "Coordina decisiones y responsables."], ["aprobaciones", "Aprobaciones", "Gestiona flujos curriculares."], ["acreditacion", "Acreditación", "Organiza procesos y evidencias."], ["auditoria", "Auditoría", "Consulta trazabilidad y controles."]],
+  vitaeia: [["trayectoria", "Trayectoria", "Consulta el perfil académico."], ["produccion", "Producción académica", "Organiza publicaciones y proyectos."], ["perfiles", "Perfiles externos", "Conecta ORCID, CVLAC y Scholar."], ["evidencias", "Evidencias", "Conserva soportes verificables."]],
+} as const;
 
 async function seed() {
   const permissionRows = [];
@@ -89,6 +100,43 @@ async function seed() {
       update: { displayName: provider.displayName, supportedAuthMethods: [...provider.supportedAuthMethods], capabilities: provider.capabilities },
       create: { ...provider, kind: AiProviderKind[provider.kind as keyof typeof AiProviderKind], enabled: "enabled" in provider ? provider.enabled : false, supportedAuthMethods: [...provider.supportedAuthMethods] },
     });
+  }
+
+  const sidebar = await prisma.navigationMenu.upsert({
+    where: { key: "global-sidebar" },
+    update: { scope: NavigationMenuScope.GLOBAL_SIDEBAR, moduleSlug: null },
+    create: { key: "global-sidebar", scope: NavigationMenuScope.GLOBAL_SIDEBAR },
+  });
+  const sidebarItems: Array<readonly [string, string, string | null, string, string | null, string | null, number]> = [
+    ["home", "Inicio", "/dashboard", "home", null, null, 0],
+    ...Object.keys(moduleMenus).map((slug, index): readonly [string, string, string, string, string, null, number] => [`module-${slug}`, slug === "curricia" ? "CurricIA" : slug === "syllabia" ? "SyllabIA" : slug === "planeaia" ? "PlaneaIA" : slug === "generaia" ? "GeneraIA" : slug === "evalia" ? "EvalIA" : slug === "impactia" ? "ImpactIA" : slug === "governia" ? "GovernIA" : "VitaeIA", `/modulos/${slug}`, slug, slug, null, index + 1]),
+    ["settings", "Configuración", null, "settings", null, null, 20],
+  ];
+  const sidebarRows = new Map<string, number>();
+  for (const [key, label, href, iconKey, moduleSlug, requiredPermission, sortOrder] of sidebarItems) {
+    const row = await prisma.navigationItem.upsert({ where: { menuId_key: { menuId: sidebar.id, key } }, update: { label, href, iconKey, moduleSlug, requiredPermission, sortOrder, parentId: null }, create: { menuId: sidebar.id, key, label, href, iconKey, moduleSlug, requiredPermission, sortOrder } });
+    sidebarRows.set(key, row.id);
+  }
+  const settingsChildren = [
+    ["settings-profile", "Perfil", "/configuracion/perfil", "user", null, 0],
+    ["settings-preferences", "Preferencias", "/configuracion/preferencias", "settings", null, 1],
+    ["settings-institutions", "Instituciones", "/configuracion/instituciones", "building", null, 2],
+    ["settings-notifications", "Notificaciones", "/configuracion/notificaciones", "bell", null, 3],
+    ["settings-accessibility", "Accesibilidad", "/configuracion/accesibilidad", "eye", null, 4],
+    ["settings-security", "Cuenta y seguridad", "/configuracion/cuenta-seguridad", "shield", null, 5],
+    ["settings-ai", "Servicios de IA", "/configuracion/servicios-ia", "sparkles", null, 6],
+    ["settings-moodle", "Moodle e integraciones", "/configuracion/moodle-integraciones", "building", null, 7],
+    ["settings-catalog", "Gestión MEN / CNA", "/configuracion/instituciones/catalogo", "reports", "catalog.sync", 8],
+  ] as const;
+  for (const [key, label, href, iconKey, requiredPermission, sortOrder] of settingsChildren) {
+    await prisma.navigationItem.upsert({ where: { menuId_key: { menuId: sidebar.id, key } }, update: { label, href, iconKey, requiredPermission, sortOrder, parentId: sidebarRows.get("settings") }, create: { menuId: sidebar.id, key, label, href, iconKey, requiredPermission, sortOrder, parentId: sidebarRows.get("settings") } });
+  }
+
+  for (const [slug, tools] of Object.entries(moduleMenus)) {
+    const menu = await prisma.navigationMenu.upsert({ where: { key: `module-topbar:${slug}` }, update: { scope: NavigationMenuScope.MODULE_TOPBAR, moduleSlug: slug }, create: { key: `module-topbar:${slug}`, scope: NavigationMenuScope.MODULE_TOPBAR, moduleSlug: slug } });
+    for (const [key, label, description] of tools) {
+      await prisma.navigationItem.upsert({ where: { menuId_key: { menuId: menu.id, key } }, update: { label, description, href: `/modulos/${slug}?tool=${key}`, iconKey: "document", moduleSlug: slug, sortOrder: tools.findIndex(item => item[0] === key), parentId: null }, create: { menuId: menu.id, key, label, description, href: `/modulos/${slug}?tool=${key}`, iconKey: "document", moduleSlug: slug, sortOrder: tools.findIndex(item => item[0] === key) } });
+    }
   }
 
   const initialSuperadminEmail = process.env.INITIAL_SUPERADMIN_EMAIL

@@ -33,8 +33,8 @@ context: |
 
   Arquitectura objetivo:
   - Monolito web modular organizado por los dominios CurricIA, SyllabIA, PlaneaIA,
-    GeneraIA, EvalIA y AnalytIA, con una identidad de usuario única y persistencia
-    compartida.
+    GeneraIA, EvalIA, ImpactIA, GovernIA y VitaeIA, con una identidad de usuario
+    única y persistencia compartida.
   - Multi-tenancy de base de datos y esquema compartidos. Cada IES es un tenant y
     toda entidad de negocio debe pertenecer a una institución mediante
     institution_id, además de registrar created_by, created_at y updated_at.
@@ -67,6 +67,10 @@ context: |
     personales pertenecen al titular, los académicos a la IES y la telemetría a
     RATIO; nunca se exponen datos personales o institucionales entre tenants.
   - Los artefactos funcionales y la interfaz se redactan en español.
+  - Regla de proceso UI/UX: toda acción de OpenSpec que afecte estructura,
+    estilos, interacción, responsive o accesibilidad de la interfaz debe
+    ejecutar y aplicar la skill ui-ux-pro-max antes de proponer, implementar,
+    verificar o archivar el cambio, dejando criterios y evidencia UI/UX.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.

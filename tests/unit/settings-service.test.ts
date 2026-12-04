@@ -14,7 +14,7 @@ function database() {
     writes,
     user: { async updateMany(args: unknown) { writes.push(args); return { count: 1 }; } },
     userInstitution: {
-      async findFirst(args: any) {
+      async findFirst(args: { where: { userId: number; institutionId: number } }) {
         return args.where.userId === 1 && args.where.institutionId === 2
           ? { institutionId: 2 }
           : null;

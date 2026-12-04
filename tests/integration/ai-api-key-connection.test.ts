@@ -32,12 +32,11 @@ test("conecta claves API cifradas por usuario y revoca limpiando selecciones", {
   process.env.RATIO_SECRET_ACTIVE_VERSION = "integration";
   process.env.RATIO_SECRET_KEYRING = JSON.stringify({ integration: Buffer.alloc(32, 7).toString("base64") });
   const fixtureFetch: typeof fetch = async () => new Response(JSON.stringify({ data: [{ id: "model-fixture" }] }), { status: 200, headers: { "Content-Type": "application/json" } });
-  let connectionIds: number[] = [];
-  let testInstitutionId: number | undefined;
+  const cleanup = { institutionId: undefined as number | undefined };
   t.after(async () => {
     await db.auditEvent.deleteMany({ where: { actorId: { in: [alice.id, bob.id] } } });
     await db.user.deleteMany({ where: { id: { in: [alice.id, bob.id] } } });
-    if (testInstitutionId) await db.institution.deleteMany({ where: { id: testInstitutionId } });
+    if (cleanup.institutionId) await db.institution.deleteMany({ where: { id: cleanup.institutionId } });
     for (const item of previous) await db.aiProviderDefinition.update({ where: { id: item.id }, data: { enabled: item.enabled, capabilities: item.capabilities as never } });
     if (oldKeyring === undefined) delete process.env.RATIO_SECRET_KEYRING; else process.env.RATIO_SECRET_KEYRING = oldKeyring;
     if (oldVersion === undefined) delete process.env.RATIO_SECRET_ACTIVE_VERSION; else process.env.RATIO_SECRET_ACTIVE_VERSION = oldVersion;
@@ -56,7 +55,6 @@ test("conecta claves API cifradas por usuario y revoca limpiando selecciones", {
   const aliceOpenAi = aliceConnections.find((item) => item.providerDefinition.kind === AiProviderKind.OPENAI)!;
   const aliceGemini = aliceConnections.find((item) => item.providerDefinition.kind === AiProviderKind.GOOGLE_GEMINI)!;
   const bobOpenAi = bobConnections[0]!;
-  connectionIds = [aliceOpenAi.id, aliceGemini.id, bobOpenAi.id];
   const aliceRepository = new UserAiConnectionRepository(db as never);
   const [publicConnection, secretEnvelope] = await Promise.all([
     aliceRepository.getOwned(alice.id, aliceOpenAi.id),
@@ -89,7 +87,7 @@ test("conecta claves API cifradas por usuario y revoca limpiando selecciones", {
     campusType: "PRINCIPAL", sector: "PRIVADO", academicCharacter: "UNIVERSIDAD", legalNature: "TEST",
     officialStatus: "ACTIVE", departmentName: "Prueba", municipalityName: "Prueba", sourceKind: "MANUAL_VERIFIED",
   } });
-  testInstitutionId = institution.id;
+  cleanup.institutionId = institution.id;
   await db.userInstitution.create({ data: { userId: alice.id, institutionId: institution.id } });
   await db.userActiveContext.create({ data: { userId: alice.id, activeInstitutionId: institution.id } });
   await assert.rejects(() => executePersonalAiRequest(db, { userId: alice.id, institutionId: 999999, prompt: "no debe salir" }), AiExecutionError);

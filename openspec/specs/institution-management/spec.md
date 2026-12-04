@@ -386,19 +386,19 @@ El sistema MUST mostrar a todo docente autenticado un enlace `Instituciones` en 
 
 #### Scenario: Docente abre Instituciones desde el menú
 - **WHEN** un docente selecciona `Instituciones` en la navegación lateral
-- **THEN** el sistema abre `/instituciones` y marca el enlace como activo dentro de esa sección
+- **THEN** el sistema abre `/configuracion/instituciones` y marca el enlace como activo dentro de esa sección
 
 #### Scenario: Onboarding incompleto
 - **WHEN** el docente aún no ha seleccionado al menos una IES y un programa
-- **THEN** el enlace muestra un indicador de configuración pendiente y `/instituciones` presenta el flujo para completarla
+- **THEN** el enlace muestra un indicador de configuración pendiente y `/configuracion/instituciones` presenta el flujo para completarla
 
 #### Scenario: Docente sin permisos administrativos
-- **WHEN** un docente accede a `/instituciones` sin permisos globales
+- **WHEN** un docente accede a `/configuracion/instituciones` sin permisos globales
 - **THEN** el sistema muestra sus selecciones y el catálogo permitido sin controles de sincronización ni administración
 
 #### Scenario: Superadministrador abre la sección
-- **WHEN** un superadministrador accede a `/instituciones`
-- **THEN** el sistema muestra además un acceso protegido a las funciones administrativas autorizadas
+- **WHEN** un superadministrador accede a `/configuracion/instituciones`
+- **THEN** el sistema muestra además un enlace protegido a las funciones administrativas autorizadas que abre `/configuracion/instituciones/catalogo`
 
 ### Requirement: Institución activa y aislamiento operativo
 El sistema MUST mantener una institución activa perteneciente al docente, validar ese vínculo en cada operación y filtrar por ella los programas y datos académicos accesibles.

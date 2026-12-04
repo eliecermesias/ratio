@@ -2,12 +2,14 @@ import { signOut } from "@/auth";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/brand-logo";
+import { DynamicNavigation } from "@/components/dynamic-navigation";
 import { ModuleLogo } from "@/components/module-logo";
-import { SidebarConfigurationMenu } from "./sidebar-configuration-menu";
 import { getTranslations } from "next-intl/server";
 import { academicModules } from "@/lib/academic-modules";
 import { configurationSections } from "@/lib/settings/navigation";
 import type { ConfigurationSectionSlug } from "@/lib/settings/navigation";
+import { getResolvedNavigation } from "@/lib/navigation/repository";
+import { DashboardSidebar, ResponsiveSidebarFrame, SidebarMenuButton } from "@/app/dashboard/responsive-sidebar";
 
 type IconName =
   | "home" | "book" | "document" | "calendar" | "sparkles"
@@ -95,6 +97,7 @@ export async function DashboardLayout({
   breadcrumbLabel?: string;
 }) {
   const navigation = await getTranslations("Navigation");
+  const globalNavigation = await getResolvedNavigation({ key: "global-sidebar", activePath, permissions: new Set(isAdmin ? ["*"] : []), fallback: true });
   const initials = userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   const institutionsActive = activePath.startsWith("/configuracion/instituciones");
   const catalogActive = activePath.startsWith("/configuracion/instituciones/catalogo");
@@ -130,32 +133,30 @@ export async function DashboardLayout({
     else breadcrumbItems.push({ label: navigation("institutions"), icon: <Icon name="building" size={16} /> });
     if (breadcrumbLabel) breadcrumbItems.push({ label: breadcrumbLabel, icon: <Icon name="document" size={16} /> });
   }
+  const mobileContext = breadcrumbItems[breadcrumbItems.length - 1];
+  const mobileBack = breadcrumbItems.length > 1 ? breadcrumbItems[breadcrumbItems.length - 2] : undefined;
 
   return (
-    <div className={`dashboard-shell ${activeModule ? `module-theme-${activeModule.tone}` : ""}`.trim()}>
-      <aside className="dashboard-sidebar">
+    <ResponsiveSidebarFrame className={activeModule ? `module-theme-${activeModule.tone}` : ""}>
+      <a className="skip-link" href="#main-content">Saltar al contenido principal</a>
+      <DashboardSidebar>
         <Brand />
-        <nav aria-label="Módulos de RATIO">
-          <Link className={activePath === "/dashboard" ? "active" : ""} href="/dashboard" aria-current={activePath === "/dashboard" ? "page" : undefined}><Icon name="home" size={18} /> Inicio</Link>
-          {academicModules.map(module => {
-            const href = `/modulos/${module.slug}`;
-            return <Link className={activePath === href ? "active" : ""} href={href} key={module.slug} aria-current={activePath === href ? "page" : undefined}><ModuleLogo className="sidebar-module-icon" module={module} variant="icon" /> {module.name}</Link>;
-          })}
-          <span className="nav-divider" />
-          <a href="#"><Icon name="reports" size={18} /> Reportes</a>
-          <SidebarConfigurationMenu activePath={activePath} isAdmin={isAdmin} sections={configurationSections} />
-        </nav>
+        <DynamicNavigation items={globalNavigation.items} label="Navegación global de RATIO" variant="sidebar" />
+        {globalNavigation.unavailable && <p className="navigation-unavailable" role="status">Navegación limitada temporalmente.</p>}
         <div className="sidebar-user"><span>{initials}</span><div><strong>{userName}</strong><small>{isAdmin ? "Superadministrador" : "Docente"}</small></div></div>
-      </aside>
+      </DashboardSidebar>
 
       <main className="dashboard-main">
         <header className="dashboard-header">
           <div className="dashboard-header-context">
+            <SidebarMenuButton />
             <div className="mobile-brand"><Brand /></div>
             {breadcrumbItems.length > 1 ? <nav className="dashboard-breadcrumb" aria-label={navigation("breadcrumb")}><ol>{breadcrumbItems.map((item, index) => <li key={`${item.label}-${index}`} aria-current={index === breadcrumbItems.length - 1 ? "page" : undefined}>{item.href ? <Link href={item.href}>{item.icon}<span>{item.label}</span></Link> : <span className="dashboard-breadcrumb-current">{item.icon}<span>{item.label}</span></span>}</li>)}</ol></nav> : null}
+            <div className="mobile-page-context" aria-label="Ubicación actual">
+              {mobileBack?.href ? <Link href={mobileBack.href} aria-label={`Volver a ${mobileBack.label}`}>←</Link> : null}
+              <span>{mobileContext.label}</span>
+            </div>
           </div>
-          <Link className="mobile-institutions-link" href="/configuracion/instituciones">Instituciones</Link>
-          {isAdmin && <Link className="mobile-institutions-link" href="/configuracion/instituciones/catalogo">Gestión MEN / CNA</Link>}
           <div className="header-actions">
             <button aria-label="Notificaciones"><Icon name="bell" size={19} /></button>
             <span className="avatar">{initials}</span>
@@ -164,9 +165,9 @@ export async function DashboardLayout({
             </form>
           </div>
         </header>
-        <div className="dashboard-content">{children}</div>
+        <div className="dashboard-content" id="main-content" tabIndex={-1}>{children}</div>
       </main>
-    </div>
+    </ResponsiveSidebarFrame>
   );
 }
 
@@ -194,7 +195,7 @@ export function Dashboard({
       ) : (
         <>
           <section className="welcome-row">
-            <div><p className="eyebrow">Panel docente</p><h1>Hola, {userName.split(" ")[0]} <span>👋</span></h1><p>{academicInstitutions.length} IES asociadas <i /> {academicInstitutions.reduce((total,institution)=>total+institution.programs.length,0)} programas académicos</p></div>
+            <div><p className="eyebrow">Panel docente</p><h1>Hola, {userName.split(" ")[0]}</h1><p>{academicInstitutions.length} IES asociadas <i /> {academicInstitutions.reduce((total,institution)=>total+institution.programs.length,0)} programas académicos</p></div>
           </section>
 
           {academicInstitutions.length>0&&<section className="module-catalog" aria-labelledby="module-catalog-title">
@@ -213,10 +214,10 @@ export function Dashboard({
           <section className="quick-section">
             <div className="dashboard-section-title"><div><span className="eyebrow">Atajos</span><h2>Acciones rápidas</h2></div></div>
             <div className="quick-grid">
-              <button className="quick-blue"><Icon name="plus" /> Crear sesión</button>
-              <button className="quick-purple"><Icon name="sparkles" /> Generar material IA</button>
-              <button className="quick-orange"><Icon name="clipboard" /> Registrar calificaciones</button>
-              <button className="quick-teal"><Icon name="chart" /> Ver analítica</button>
+              <button className="quick-blue" type="button"><Icon name="plus" /> Crear sesión</button>
+              <button className="quick-purple" type="button"><Icon name="sparkles" /> Generar material IA</button>
+              <button className="quick-orange" type="button"><Icon name="clipboard" /> Registrar calificaciones</button>
+              <button className="quick-teal" type="button"><Icon name="chart" /> Ver analítica</button>
             </div>
           </section>
 
@@ -246,7 +247,7 @@ export function Dashboard({
           </section>
 
           <section className="ai-banner">
-            <ModuleLogo className="ai-banner-icon" module={academicModules[3]} variant="icon" />
+            <ModuleLogo className="ai-banner-icon" module={academicModules.find(module => module.slug === "generaia")!} variant="compact" />
             <div><span className="eyebrow">RATIO GeneraIA</span><h2>La IA potencia tu labor docente</h2><p>Genera actividades, evaluaciones y recursos personalizados en segundos, con el contexto de tus cursos.</p></div>
             <button>Explorar GeneraIA <Icon name="arrow" size={17} /></button>
           </section>

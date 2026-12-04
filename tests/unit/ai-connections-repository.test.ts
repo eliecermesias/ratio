@@ -6,6 +6,7 @@ import {
 } from "../../src/lib/ai/connections-repository.ts";
 
 function fakeDatabase(ownerId = 1) {
+  type QueryArgs = { where: { userId: number; id?: number }; select?: { userId?: boolean } };
   const publicRecord = {
     id: 10,
     status: "AVAILABLE",
@@ -20,14 +21,14 @@ function fakeDatabase(ownerId = 1) {
   };
   return {
     userAiConnection: {
-      async findMany(args: any) {
+      async findMany(args: QueryArgs) {
         return args.where.userId === ownerId ? [publicRecord] : [];
       },
-      async findFirst(args: any) {
+      async findFirst(args: QueryArgs) {
         if (args.where.userId !== ownerId || args.where.id !== publicRecord.id) {
           return null;
         }
-        if (args.select.userId) {
+        if (args.select?.userId) {
           return {
             id: publicRecord.id,
             userId: ownerId,
@@ -45,7 +46,7 @@ function fakeDatabase(ownerId = 1) {
         }
         return publicRecord;
       },
-      async updateMany(args: any) {
+      async updateMany(args: QueryArgs) {
         return {
           count:
             args.where.userId === ownerId && args.where.id === publicRecord.id

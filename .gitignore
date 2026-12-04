@@ -45,3 +45,7 @@ next-env.d.ts
 
 # Identificador local que invalida las sesiones JWT después de cada build
 /.session-build-id
+
+# Backups
+/backups
+*.zip

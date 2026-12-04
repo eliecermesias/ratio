@@ -38,16 +38,17 @@ test("la administración está protegida y distingue controles globales",async()
 test("dashboard mantiene un acceso institucional responsive",async()=>{
   const dashboard=await readFile(new URL("../../src/app/dashboard/dashboard.tsx",import.meta.url),"utf8");
   const styles=await readFile(new URL("../../src/app/globals.css",import.meta.url),"utf8");
-  assert.match(dashboard,/href="\/configuracion\/instituciones"/);assert.match(dashboard,/mobile-institutions-link/);assert.match(styles,/\.mobile-institutions-link \{ display: inline-flex/);
+  assert.match(dashboard,/href="\/configuracion\/instituciones"/);assert.match(dashboard,/SidebarMenuButton/);assert.match(dashboard,/mobile-page-context/);assert.doesNotMatch(dashboard,/className="mobile-institutions-link"/);assert.match(styles,/\.mobile-institutions-link \{ display: none; \}/);
 });
 
 test("las rutas institucionales anteriores redirigen a sus rutas canónicas",async()=>{
  const userRoute=await readFile(new URL("../../src/app/instituciones/page.tsx",import.meta.url),"utf8");
  const userDetail=await readFile(new URL("../../src/app/instituciones/[id]/page.tsx",import.meta.url),"utf8");
  const management=await readFile(new URL("../../src/app/gestion-ies/page.tsx",import.meta.url),"utf8");
- const admin=await readFile(new URL("../../src/app/admin/instituciones/page.tsx",import.meta.url),"utf8");
  assert.match(userRoute,/redirect\(`\/configuracion\/instituciones/);assert.match(userDetail,/redirect\(`\/configuracion\/instituciones\/\$\{encodeURIComponent\(id\)\}/);
- assert.match(management,/redirect\("\/configuracion\/instituciones"\)/);assert.match(admin,/redirect\(`\/configuracion\/instituciones\/catalogo/);
+ assert.match(management,/redirect\("\/configuracion\/instituciones"\)/);
+ const catalog=await readFile(new URL("../../src/app/configuracion/instituciones/catalogo/page.tsx",import.meta.url),"utf8");
+ assert.match(catalog,/isSuperadmin/);
 });
 
 test("dashboard conserva su layout y ofrece onboarding sin expulsar a quien no tiene afiliación",async()=>{

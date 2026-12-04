@@ -53,35 +53,45 @@
     "closeNotice": "Got it",
     "saveFailed": "Could not save the changes.",
     "PROFILE_NAME_INVALID": "The name must be between 2 and 80 characters.",
-    "USER_NOT_FOUND": "Your account was not found. Sign in again."
-    ,"email": "Email address"
-    ,"emailStatus": "Email verification"
-    ,"verified": "Verified"
-    ,"accountType": "Account type"
-    ,"corporate": "Corporate"
-    ,"individual": "Individual"
-    ,"memberSince": "First activity"
-    ,"signInMethods": "Sign-in methods"
-    ,"institutions": "Associated institutions"
-    ,"noInstitutions": "There are no active institutions linked yet."
-    ,"notProvided": "Not available"
-    ,"provider": { "local": "Email and password", "google": "Google", "microsoft-entra-id": "Microsoft", "github": "GitHub", "otherSignIn": "Other provider" }
-    ,"theme": "Interface theme"
-    ,"themeOptions": { "SYSTEM": "Use device theme", "LIGHT": "Light", "DARK": "Dark" }
-    ,"autoSaved": "Applied and saved when selected."
-    ,"phone": "Mobile phone"
-    ,"phonePlaceholder": "+1 555 123 4567"
-    ,"profession": "Profession"
-    ,"professionPlaceholder": "E.g. Mathematics teacher"
-    ,"cvlac": "CvLAC profile link"
-    ,"knowledgeAreas": "Knowledge areas"
-    ,"knowledgeAreasPendingSync": "Areas will appear when the MEN/SNIES program catalog is synchronized."
-    ,"PROFILE_PHONE_INVALID": "Enter a valid phone number with country code and 7 to 15 digits."
-    ,"PROFILE_CVLAC_INVALID": "Use the HTTPS link to your Minciencias CvLAC profile."
-    ,"PROFILE_PROFESSION_INVALID": "Profession cannot exceed 120 characters."
-    ,"PROFILE_AREAS_INVALID": "Select areas available in the official catalog."
-    ,"emailVerificationNotice": "RATIO requires verified email for Google and Microsoft sign-in. Local email and password accounts do not receive a confirmation link yet."
-    ,"pendingVerification": "Not verified"
+    "USER_NOT_FOUND": "Your account was not found. Sign in again.",
+    "email": "Email address",
+    "emailStatus": "Email verification",
+    "verified": "Verified",
+    "accountType": "Account type",
+    "corporate": "Corporate",
+    "individual": "Individual",
+    "memberSince": "First activity",
+    "signInMethods": "Sign-in methods",
+    "institutions": "Associated institutions",
+    "noInstitutions": "There are no active institutions linked yet.",
+    "notProvided": "Not available",
+    "provider": {
+      "local": "Email and password",
+      "google": "Google",
+      "microsoft-entra-id": "Microsoft",
+      "github": "GitHub",
+      "otherSignIn": "Other provider"
+    },
+    "theme": "Interface theme",
+    "themeOptions": {
+      "SYSTEM": "Use device theme",
+      "LIGHT": "Light",
+      "DARK": "Dark"
+    },
+    "autoSaved": "Applied and saved when selected.",
+    "phone": "Mobile phone",
+    "phonePlaceholder": "+1 555 123 4567",
+    "profession": "Profession",
+    "professionPlaceholder": "E.g. Mathematics teacher",
+    "cvlac": "CvLAC profile link",
+    "knowledgeAreas": "Knowledge areas",
+    "knowledgeAreasPendingSync": "Areas will appear when the MEN/SNIES program catalog is synchronized.",
+    "PROFILE_PHONE_INVALID": "Enter a valid phone number with country code and 7 to 15 digits.",
+    "PROFILE_CVLAC_INVALID": "Use the HTTPS link to your Minciencias CvLAC profile.",
+    "PROFILE_PROFESSION_INVALID": "Profession cannot exceed 120 characters.",
+    "PROFILE_AREAS_INVALID": "Select areas available in the official catalog.",
+    "emailVerificationNotice": "RATIO requires verified email for Google and Microsoft sign-in. Local email and password accounts do not receive a confirmation link yet.",
+    "pendingVerification": "Not verified"
   },
   "Forms": {
     "required": "This field is required.",
@@ -116,8 +126,8 @@
     "english": "English",
     "saved": "Language updated.",
     "interfaceLanguage": "Interface language",
-    "saveLanguage": "Save language"
-    ,"autoSaved": "The language changes when selected."
+    "saveLanguage": "Save language",
+    "autoSaved": "The language changes when selected."
   },
   "Security": {
     "methods": "Sign-in methods",
@@ -125,63 +135,63 @@
     "changePassword": "Update password",
     "revokeOthers": "Sign out of other sessions",
     "localPassword": "Local password",
-    "federatedOnly": "This account uses a federated provider and has no local password."
-    ,"methodsDescription": "These methods are used to sign in. AI connections are managed separately."
-    ,"currentPassword": "Current password"
-    ,"newPassword": "New password"
-    ,"thisSession": "This session"
-    ,"otherSession": "Another session"
-    ,"startedAt": "Started"
-    ,"activityAt": "Activity"
-    ,"closeSession": "Sign out"
-    ,"noSessions": "There are no active sessions."
-    ,"notAuthorized": "Sign in to change your password."
-    ,"passwordLength": "The new password must be between 12 and 128 characters."
-    ,"passwordMustDiffer": "The new password must differ from the current one."
-    ,"localPasswordUnavailable": "This account has no local password. Use your sign-in provider."
-    ,"currentPasswordIncorrect": "The current password is incorrect."
-    ,"passwordUpdateFailed": "We could not update the password."
-    ,"passwordUpdated": "The password was updated and your other sessions were signed out."
-    ,"mfaTitle": "Two-factor authentication"
-    ,"mfaStatusOn": "TOTP two-factor authentication is active."
-    ,"mfaStatusOff": "Protect your account with an authenticator app."
-    ,"startMfaSetup": "Set up authenticator"
-    ,"mfaSetupInstructions": "Add this key to your authenticator app, then confirm with its six-digit code."
-    ,"showProvisioningUri": "Show setup URI"
-    ,"mfaCode": "Authenticator or recovery code"
-    ,"confirmMfa": "Confirm and enable"
-    ,"saveRecoveryCodes": "Save these recovery codes now. Each code can be used once."
-    ,"disableMfa": "Disable two-factor authentication"
-    ,"mfaAlreadyEnabled": "Two-factor authentication is already active."
-    ,"mfaSetupFailed": "Could not start two-factor setup."
-    ,"invalidMfaCode": "The code is invalid or has already been used."
-    ,"mfaEnabled": "Two-factor authentication is enabled."
-    ,"mfaDisabled": "Two-factor authentication is disabled."
-    ,"mfaDisableFailed": "Could not disable two-factor authentication."
-    ,"mfaMustVerify": "Use your second factor to verify this session."
-    ,"recentAuthTitle": "Recent verification"
-    ,"recentAuthDescription": "Confirm your identity to authorize sensitive actions for the next five minutes."
-    ,"verifyNow": "Verify now"
-    ,"recentAuthVerified": "Identity verified for five minutes."
-    ,"recentAuthRequired": "Verify your identity again before continuing."
-    ,"recentAuthFailed": "Could not verify your identity."
-    ,"privacyTitle": "Privacy and personal data"
-    ,"exportDescription": "Request a copy limited to your exportable personal data. The link expires in 15 minutes and can be used once."
-    ,"requestExport": "Request export"
-    ,"downloadExport": "Download JSON file"
-    ,"exportExpires": "The link is private and single-use."
-    ,"exportRequestFailed": "Could not request the export. Verify your identity and try again."
-    ,"deactivationRetention": "Deactivating the account blocks access and revokes sessions, AI and Moodle connections, and external tokens. Academic and audit data subject to retention will be kept for 5 years and will not be deleted with the account."
-    ,"confirmDeactivation": "I understand that I will lose access to this account and that data subject to retention will be kept for 5 years."
-    ,"deactivateAccount": "Deactivate my account"
-    ,"deactivationConfirmationRequired": "Confirm that you understand the effect of deactivation."
-    ,"accountAlreadyDeactivated": "This account is already deactivated or unavailable."
-    ,"deactivationFailed": "Could not deactivate the account. Verify your identity and try again."
-    ,"localPasswordMethod": "Local password"
-    ,"googleSignIn": "Google"
-    ,"microsoftSignIn": "Microsoft"
-    ,"githubSignIn": "GitHub"
-    ,"otherSignIn": "Other sign-in provider"
+    "federatedOnly": "This account uses a federated provider and has no local password.",
+    "methodsDescription": "These methods are used to sign in. AI connections are managed separately.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "thisSession": "This session",
+    "otherSession": "Another session",
+    "startedAt": "Started",
+    "activityAt": "Activity",
+    "closeSession": "Sign out",
+    "noSessions": "There are no active sessions.",
+    "notAuthorized": "Sign in to change your password.",
+    "passwordLength": "The new password must be between 12 and 128 characters.",
+    "passwordMustDiffer": "The new password must differ from the current one.",
+    "localPasswordUnavailable": "This account has no local password. Use your sign-in provider.",
+    "currentPasswordIncorrect": "The current password is incorrect.",
+    "passwordUpdateFailed": "We could not update the password.",
+    "passwordUpdated": "The password was updated and your other sessions were signed out.",
+    "mfaTitle": "Two-factor authentication",
+    "mfaStatusOn": "TOTP two-factor authentication is active.",
+    "mfaStatusOff": "Protect your account with an authenticator app.",
+    "startMfaSetup": "Set up authenticator",
+    "mfaSetupInstructions": "Add this key to your authenticator app, then confirm with its six-digit code.",
+    "showProvisioningUri": "Show setup URI",
+    "mfaCode": "Authenticator or recovery code",
+    "confirmMfa": "Confirm and enable",
+    "saveRecoveryCodes": "Save these recovery codes now. Each code can be used once.",
+    "disableMfa": "Disable two-factor authentication",
+    "mfaAlreadyEnabled": "Two-factor authentication is already active.",
+    "mfaSetupFailed": "Could not start two-factor setup.",
+    "invalidMfaCode": "The code is invalid or has already been used.",
+    "mfaEnabled": "Two-factor authentication is enabled.",
+    "mfaDisabled": "Two-factor authentication is disabled.",
+    "mfaDisableFailed": "Could not disable two-factor authentication.",
+    "mfaMustVerify": "Use your second factor to verify this session.",
+    "recentAuthTitle": "Recent verification",
+    "recentAuthDescription": "Confirm your identity to authorize sensitive actions for the next five minutes.",
+    "verifyNow": "Verify now",
+    "recentAuthVerified": "Identity verified for five minutes.",
+    "recentAuthRequired": "Verify your identity again before continuing.",
+    "recentAuthFailed": "Could not verify your identity.",
+    "privacyTitle": "Privacy and personal data",
+    "exportDescription": "Request a copy limited to your exportable personal data. The link expires in 15 minutes and can be used once.",
+    "requestExport": "Request export",
+    "downloadExport": "Download JSON file",
+    "exportExpires": "The link is private and single-use.",
+    "exportRequestFailed": "Could not request the export. Verify your identity and try again.",
+    "deactivationRetention": "Deactivating the account blocks access and revokes sessions, AI and Moodle connections, and external tokens. Academic and audit data subject to retention will be kept for 5 years and will not be deleted with the account.",
+    "confirmDeactivation": "I understand that I will lose access to this account and that data subject to retention will be kept for 5 years.",
+    "deactivateAccount": "Deactivate my account",
+    "deactivationConfirmationRequired": "Confirm that you understand the effect of deactivation.",
+    "accountAlreadyDeactivated": "This account is already deactivated or unavailable.",
+    "deactivationFailed": "Could not deactivate the account. Verify your identity and try again.",
+    "localPasswordMethod": "Local password",
+    "googleSignIn": "Google",
+    "microsoftSignIn": "Microsoft",
+    "githubSignIn": "GitHub",
+    "otherSignIn": "Other sign-in provider"
   },
   "Ai": {
     "catalogTitle": "Services catalog",
@@ -213,38 +223,47 @@
     "invalidRequest": "The request is invalid.",
     "catalogUpdated": "Catalog updated.",
     "adapterUnavailable": "This service does not have an available adapter yet and remains disabled.",
-    "catalogUpdateFailed": "Could not update the catalog."
-    ,"providerColumn": "Service"
-    ,"statusColumn": "Status"
-    ,"authenticationColumn": "Access"
-    ,"actionsColumn": "Actions"
-    ,"notConnected": "Not connected"
-    ,"connectAction": "Connect"
-    ,"update": "Update"
-    ,"remove": "Remove"
-    ,"reconnect": "Refresh access"
-    ,"authenticationMethods": { "API_KEY": "API key", "OAUTH_DELEGATED": "Web account" }
-    ,"cancel": "Cancel"
-    ,"defaultProvider": "Default service"
-    ,"fallbackProvider": "Fallback service"
-    ,"noneSelected": "None"
-    ,"saveSelection": "Save selection"
-    ,"selectionSaved": "Selection updated."
-    ,"sameSelection": "The default and fallback services must be different."
-    ,"selectionFailed": "Could not save the selection. Check that the connections are still active."
-    ,"connectionStatuses": { "PENDING": "Pending", "AVAILABLE": "Available", "EXPIRED": "Expired", "REVOKED": "Revoked", "ERROR": "Recoverable error" }
-    ,"copilotPreviewDisabled": "The beta adapter is disabled. Configure a development environment with an Entra app before enabling it."
-    ,"copilotPreviewConnect": "Connect Microsoft account (beta)"
-    ,"copilotPreviewWarning": "Consent requests delegated read access to SharePoint/OneDrive files, mail, people, meeting transcripts, chats, channel messages, and external content. Your institution may require admin approval. A Microsoft 365 Copilot license is checked when the API is tested; this creates an empty conversation that may appear in Copilot history."
-    ,"copilotPreviewLimit": "RATIO does not control this tenant. Do not use real or sensitive data with this test adapter; messages are sent to Microsoft and are subject to its policies and retention."
-    ,"copilotConnected": "Copilot beta account connected and verified."
-    ,"copilotConsentBlocked": "Your institution blocked consent or the required delegated permissions."
-    ,"copilotLicenseMissing": "Microsoft did not confirm a compatible Copilot license for this account."
-    ,"copilotInvalidAuth": "Authorization expired or did not complete. Connect the account again."
-    ,"copilotPreviewDisabledResult": "The beta adapter is disabled or not fully configured."
-    ,"copilotRecentAuthRequired": "Verify your identity again before connecting Copilot."
-    ,"copilotNotAuthorized": "Sign in to connect Copilot."
-    ,"copilotConnectionFailed": "Copilot access could not be verified. Check the configuration or try again."
+    "catalogUpdateFailed": "Could not update the catalog.",
+    "providerColumn": "Service",
+    "statusColumn": "Status",
+    "authenticationColumn": "Access",
+    "actionsColumn": "Actions",
+    "notConnected": "Not connected",
+    "connectAction": "Connect",
+    "update": "Update",
+    "remove": "Remove",
+    "reconnect": "Refresh access",
+    "authenticationMethods": {
+      "API_KEY": "API key",
+      "OAUTH_DELEGATED": "Web account"
+    },
+    "cancel": "Cancel",
+    "defaultProvider": "Default service",
+    "fallbackProvider": "Fallback service",
+    "noneSelected": "None",
+    "saveSelection": "Save selection",
+    "selectionSaved": "Selection updated.",
+    "sameSelection": "The default and fallback services must be different.",
+    "selectionFailed": "Could not save the selection. Check that the connections are still active.",
+    "connectionStatuses": {
+      "PENDING": "Pending",
+      "AVAILABLE": "Available",
+      "EXPIRED": "Expired",
+      "REVOKED": "Revoked",
+      "ERROR": "Recoverable error"
+    },
+    "copilotPreviewDisabled": "The beta adapter is disabled. Configure a development environment with an Entra app before enabling it.",
+    "copilotPreviewConnect": "Connect Microsoft account (beta)",
+    "copilotPreviewWarning": "Consent requests delegated read access to SharePoint/OneDrive files, mail, people, meeting transcripts, chats, channel messages, and external content. Your institution may require admin approval. A Microsoft 365 Copilot license is checked when the API is tested; this creates an empty conversation that may appear in Copilot history.",
+    "copilotPreviewLimit": "RATIO does not control this tenant. Do not use real or sensitive data with this test adapter; messages are sent to Microsoft and are subject to its policies and retention.",
+    "copilotConnected": "Copilot beta account connected and verified.",
+    "copilotConsentBlocked": "Your institution blocked consent or the required delegated permissions.",
+    "copilotLicenseMissing": "Microsoft did not confirm a compatible Copilot license for this account.",
+    "copilotInvalidAuth": "Authorization expired or did not complete. Connect the account again.",
+    "copilotPreviewDisabledResult": "The beta adapter is disabled or not fully configured.",
+    "copilotRecentAuthRequired": "Verify your identity again before connecting Copilot.",
+    "copilotNotAuthorized": "Sign in to connect Copilot.",
+    "copilotConnectionFailed": "Copilot access could not be verified. Check the configuration or try again."
   },
   "Configuration": {
     "eyebrow": "Your space",
@@ -291,9 +310,28 @@
     "evidenceMissing": "There is no current evidence to approve this relationship.",
     "saveFailed": "Could not save the review. No changes were made.",
     "unknownReason": "Untranslated technical reason: {code}",
-    "candidateStatuses": { "HIGH_CONFIDENCE": "High confidence", "MEDIUM_CONFIDENCE": "Medium confidence", "AMBIGUOUS": "Ambiguous", "EXCLUDED": "Excluded", "UNDER_REVIEW": "Under review" },
-    "bindingStatuses": { "ACTIVE": "Active", "REVIEW_REQUIRED": "Review required", "REVOKED": "Revoked" },
-    "reasons": { "OFFICIAL_EVIDENCE_DISAPPEARED": "Official evidence disappeared", "DOMAIN_SHARED_BY_INSTITUTIONS": "The domain appears in multiple institutions", "NON_OFFICIAL_EVIDENCE_ONLY": "Only non-official evidence is available", "SUPERADMIN_REJECTED": "Rejected by superadministrator", "SINGLE_OFFICIAL_SOURCE": "Only one official source is available", "INDEPENDENT_OFFICIAL_SOURCES_AGREE": "Independent official sources agree", "OFFICIAL_SOURCES_NOT_INDEPENDENT": "Official sources are not independent", "INSTITUTION_INACTIVE": "The institution is inactive" }
+    "candidateStatuses": {
+      "HIGH_CONFIDENCE": "High confidence",
+      "MEDIUM_CONFIDENCE": "Medium confidence",
+      "AMBIGUOUS": "Ambiguous",
+      "EXCLUDED": "Excluded",
+      "UNDER_REVIEW": "Under review"
+    },
+    "bindingStatuses": {
+      "ACTIVE": "Active",
+      "REVIEW_REQUIRED": "Review required",
+      "REVOKED": "Revoked"
+    },
+    "reasons": {
+      "OFFICIAL_EVIDENCE_DISAPPEARED": "Official evidence disappeared",
+      "DOMAIN_SHARED_BY_INSTITUTIONS": "The domain appears in multiple institutions",
+      "NON_OFFICIAL_EVIDENCE_ONLY": "Only non-official evidence is available",
+      "SUPERADMIN_REJECTED": "Rejected by superadministrator",
+      "SINGLE_OFFICIAL_SOURCE": "Only one official source is available",
+      "INDEPENDENT_OFFICIAL_SOURCES_AGREE": "Independent official sources agree",
+      "OFFICIAL_SOURCES_NOT_INDEPENDENT": "Official sources are not independent",
+      "INSTITUTION_INACTIVE": "The institution is inactive"
+    }
   },
   "Moodle": {
     "notAvailable": "Integration is not available yet",
@@ -308,26 +346,84 @@
     "open": "Open Moodle",
     "notConfigured": "This institution has not configured Moodle yet",
     "notConfiguredDescription": "A Moodle instance and its academic scope will appear here after the institution registers it.",
-    "scopes": { "UNDERGRADUATE": "Undergraduate", "POSTGRADUATE": "Graduate", "SHARED": "Shared", "OTHER": "Other" },
-    "instanceStatuses": { "ENABLED": "Enabled", "DISABLED": "Disabled", "DEGRADED": "Degraded" },
-    "connectionStatuses": { "PENDING": "Pending", "CONNECTED": "Connected", "EXPIRED": "Expired", "REVOKED": "Revoked" }
-    ,"addPlatform": "Add Moodle platform"
-    ,"managePlatforms": "Moodle platforms"
-    ,"institution": "Institution"
-    ,"chooseInstitution": "Select an active institution"
-    ,"platformName": "Platform name"
-    ,"platformUrl": "Moodle URL"
-    ,"academicLevel": "Academic level"
-    ,"urlExample": "https://campus.example.edu"
-    ,"saving": "Saving…"
-    ,"instanceAdded": "Platform added for this institution."
-    ,"institutionRequired": "Select an active institution from the catalog."
-    ,"invalidInput": "Check the name and academic level."
-    ,"invalidUrl": "Enter a valid HTTPS URL without credentials or fragments."
-    ,"duplicateUrl": "This URL is already registered for the institution."
-    ,"saveFailed": "Could not add the platform. Try again."
-    ,"platformsTitle": "Available platforms"
-    ,"noInstitutions": "You have no active institutions linked."
-    ,"noAssociatedInstitutions": "Link an institution to your account to see its Moodle platforms."
+    "scopes": {
+      "UNDERGRADUATE": "Undergraduate",
+      "POSTGRADUATE": "Graduate",
+      "SHARED": "Shared",
+      "OTHER": "Other"
+    },
+    "instanceStatuses": {
+      "ENABLED": "Enabled",
+      "DISABLED": "Disabled",
+      "DEGRADED": "Degraded"
+    },
+    "connectionStatuses": {
+      "PENDING": "Pending",
+      "CONNECTED": "Connected",
+      "EXPIRED": "Expired",
+      "REVOKED": "Revoked",
+      "ERROR": "Error"
+    },
+    "addPlatform": "Add Moodle platform",
+    "managePlatforms": "Moodle platforms",
+    "institution": "Institution",
+    "chooseInstitution": "Select an active institution",
+    "platformName": "Platform name",
+    "platformUrl": "Moodle URL",
+    "academicLevel": "Academic level",
+    "urlExample": "https://campus.example.edu",
+    "saving": "Saving…",
+    "instanceAdded": "Platform added for this institution.",
+    "institutionRequired": "Select an active institution from the catalog.",
+    "invalidInput": "Check the name and academic level.",
+    "invalidUrl": "Enter a valid HTTPS URL without credentials or fragments.",
+    "duplicateUrl": "This URL is already registered for the institution.",
+    "saveFailed": "Could not add the platform. Try again.",
+    "platformsTitle": "Available platforms",
+    "noInstitutions": "You have no active institutions linked.",
+    "noAssociatedInstitutions": "Link an institution to your account to see its Moodle platforms.",
+    "webServiceToken": "Moodle web service token",
+    "verifying": "Verifying…",
+    "connect": "Connect Moodle",
+    "connected": "Connection verified and protected.",
+    "invalidCredential": "Check the Moodle token.",
+    "instanceUnavailable": "This instance is not enabled for this method.",
+    "verificationFailed": "Access could not be verified. Confirm the token with Moodle administration.",
+    "disconnect": "Disconnect",
+    "disconnecting": "Disconnecting…",
+    "disconnected": "Connection revoked.",
+    "disconnectFailed": "Could not revoke the connection.",
+    "courseAvailable": "Available",
+    "courseUnavailable": "Unavailable",
+    "noCourses": "No courses have been synchronized yet.",
+    "connectionUnavailable": "The institution has not enabled a personal connection yet.",
+    "syncCourses": "Sync my courses",
+    "syncing": "Syncing…",
+    "coursesSynchronized": "Courses updated.",
+    "syncFailed": "Courses could not be updated.",
+    "authenticationMethod": "Integration method",
+    "linkOnly": "Link only (no sync)",
+    "webService": "Web service (personal connection)",
+    "linkProgram": "Academic program",
+    "chooseProgram": "Select a program",
+    "linkCourse": "Link course",
+    "courseLinked": "Course linked to program.",
+    "invalidLink": "Course could not be linked.",
+    "incompatibleProgram": "The program level does not match Moodle's scope.",
+    "noPrograms": "No active programs are available for this institution.",
+    "noCourseCapability": "This instance does not allow course discovery with the current connection.",
+    "codeMatchSuggested": "Code match suggested; confirm to link.",
+    "codeMatchAmbiguous": "The code matches several programs; choose manually.",
+    "managerAccessTitle": "Institution Moodle managers",
+    "managerAccessDescription": "Choose who can register and manage this institution's platforms.",
+    "managerEnabled": "Can manage Moodle",
+    "managerDisabled": "No management access",
+    "saveManagerAccess": "Save access",
+    "noManagerCandidates": "This institution has no active memberships.",
+    "noCapabilitiesDetected": "Capabilities not verified",
+    "capabilities": {
+      "siteInfo": "Identity verified",
+      "listCourses": "Course discovery"
+    }
   }
 }
