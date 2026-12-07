@@ -13,6 +13,11 @@ if (!sessionBuildId) {
 }
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "25mb",
+    },
+  },
   env: {
     SESSION_BUILD_ID: sessionBuildId,
   },

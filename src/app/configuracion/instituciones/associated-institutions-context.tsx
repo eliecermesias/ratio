@@ -13,6 +13,7 @@ import { programCodeLabel } from "@/lib/catalog/labels";
 type Program = {
   id:string; sniesCode:string; officialName:string; localNameOverride:string|null;
   academicLevel:string; modality:string;
+  curricularConfiguration:{periodCount:number}|null;
   offeringLocations:{departmentName:string;municipalityName:string}[];
 };
 type AssociatedInstitution = {
@@ -117,6 +118,12 @@ export function AssociatedInstitutionsContext({
     const form=event.currentTarget;
     const removed=programs.filter(program=>initiallySelectedProgramIds.includes(program.id)&&!selectedPrograms.has(program.id));
     if(removed.length){const answer=await Swal.fire({title:"¿Desactivar programas?",text:`Se desactivarán ${removed.length} programa(s) de esta IES. Seguirán vinculados a ella y no se reasignarán.`,icon:"warning",showCancelButton:true,confirmButtonText:"Desactivar programas",cancelButtonText:"Cancelar",confirmButtonColor:"#a94335"});if(!answer.isConfirmed)return;}
+    const needsPeriodCount=programs.filter(program=>selectedPrograms.has(program.id)&&(!program.curricularConfiguration||program.curricularConfiguration.periodCount<1));
+    for(const program of needsPeriodCount){
+      const answer=await Swal.fire({title:"Configura la malla curricular",text:`¿Cuántos semestres o periodos curriculares tiene ${program.localNameOverride??program.officialName}?`,input:"number",inputAttributes:{min:"1",max:"20",step:"1"},inputLabel:"Cantidad de periodos",showCancelButton:true,confirmButtonText:"Continuar",cancelButtonText:"Cancelar",inputValidator:(value:string)=>Number(value)>=1&&Number(value)<=20?undefined:"Indica un número entre 1 y 20."});
+      if(!answer.isConfirmed)return;
+      form.set(`periodCount_${program.id}`,String(answer.value));
+    }
     setSavingPrograms(true);try{await selectAffiliations(new FormData(form));closeProgramDialog();await Swal.fire({icon:"success",title:"Programas actualizados",text:removed.length?"Los programas desactivados siguen asociados a su IES y no se reasignaron.":"Se actualizó tu selección sin modificar el catálogo maestro."});}catch{await showFailure();}finally{setSavingPrograms(false);}
   }
 

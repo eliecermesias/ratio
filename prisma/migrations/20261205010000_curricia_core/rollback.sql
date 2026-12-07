@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS "course_document_events";
+DROP TABLE IF EXISTS "course_curricular_documents";
+DROP TABLE IF EXISTS "curriculum_prerequisites";
+DROP TABLE IF EXISTS "curriculum_map_courses";
+DROP TABLE IF EXISTS "curriculum_map_terms";
+DROP TABLE IF EXISTS "curriculum_maps";
+DROP TABLE IF EXISTS "program_course_catalog_links";
+DROP TABLE IF EXISTS "academic_course_catalog";
+DROP TABLE IF EXISTS "program_curricular_configurations";
+DROP TYPE IF EXISTS "CourseDocumentStatus";
+DROP TYPE IF EXISTS "CurricularCourseType";
+DROP TYPE IF EXISTS "CurriculumMapStatus";

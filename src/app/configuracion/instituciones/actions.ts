@@ -67,6 +67,12 @@ export async function selectAffiliations(form:FormData){
    const archived=await tx.userInstitution.findUnique({where:{userId_institutionId:{userId,institutionId}},select:{isArchived:true,isActive:true}});if(archived&&!archived.isActive)throw new Error("Esta institución está desactivada. Reactívala desde la lista de instituciones y programas desactivados.");
    const membership=await tx.userInstitution.upsert({where:{userId_institutionId:{userId,institutionId}},create:{userId,institutionId},update:{isActive:true,endsAt:null}});
    const selected=programs.filter(p=>p.institutionId===institutionId).map(p=>p.id);
+   for(const programId of selected){
+    const periodCount=Number(value(form, `periodCount_${programId}`));
+    const currentConfiguration=await tx.programCurricularConfiguration.findUnique({where:{programId},select:{periodCount:true,periodLabel:true,periodDurationWeeks:true,documentLabel:true}});
+    if(!currentConfiguration&&(!Number.isInteger(periodCount)||periodCount<1||periodCount>20))throw new Error("Cada programa nuevo debe indicar la cantidad de semestres o periodos curriculares.");
+    if(periodCount>=1&&periodCount<=20)await tx.programCurricularConfiguration.upsert({where:{programId},create:{programId,institutionId,periodCount,periodLabel:"Semestre",documentLabel:"Microcurrículo"},update:{periodCount}});
+   }
    const deselected=await tx.userProgram.findMany({where:{userInstitutionId:membership.id,isActive:true,...(selected.length?{programId:{notIn:selected}}:{})},select:{programId:true}});
    for(const link of deselected){const hasData=await hasAcademicData(tx,{userId,institutionId,programId:link.programId});await tx.userProgram.update({where:{userInstitutionId_programId:{userInstitutionId:membership.id,programId:link.programId}},data:{isActive:false,isArchived:hasData,disabledByInstitution:false,endsAt:new Date()}});(hasData?changes.archivedPrograms:changes.withdrawnPrograms).push(link.programId);}
    for(const programId of selected){const archivedProgram=await tx.userProgram.findUnique({where:{userInstitutionId_programId:{userInstitutionId:membership.id,programId}},select:{isArchived:true,isActive:true}});if(archivedProgram&&!archivedProgram.isActive)throw new Error("Este programa está desactivado. Reactívalo desde la lista de programas desactivados.");await tx.userProgram.upsert({where:{userInstitutionId_programId:{userInstitutionId:membership.id,programId}},create:{userInstitutionId:membership.id,programId},update:{isActive:true,isArchived:false,disabledByInstitution:false,endsAt:null}});}
@@ -76,7 +82,7 @@ export async function selectAffiliations(form:FormData){
   if(!current&&institutionIds[0]){const withPrograms=await tx.userInstitution.findFirst({where:{userId,institutionId:institutionIds[0],isActive:true,programs:{some:{isActive:true,program:{isEnabled:true,officialStatus:"ACTIVE"}}}}});if(withPrograms)await tx.userActiveContext.create({data:{userId,activeInstitutionId:institutionIds[0]}});}
   await tx.auditEvent.create({data:{actorId:userId,action:"AFFILIATIONS_UPDATED",resourceType:"UserInstitution",resourceId:String(userId),result:"SUCCESS",changes:{institutionIds,programIds}}});
  });
- revalidatePath("/configuracion/instituciones");return changes;
+ revalidatePath("/configuracion/instituciones");revalidatePath("/configuracion/programas");revalidatePath("/curricia");return changes;
 }
 
 export async function setActiveInstitution(form:FormData){const userId=await requireUser();const institutionId=Number(value(form,"institutionId"));const membership=await prisma.userInstitution.findFirst({where:{userId,institutionId,isActive:true,institution:{isEnabled:true,officialStatus:"ACTIVE"}}});if(!membership)throw new Error("No tienes un vínculo activo con esta institución.");await prisma.userActiveContext.upsert({where:{userId},create:{userId,activeInstitutionId:institutionId},update:{activeInstitutionId:institutionId}});await audit(userId,"ACTIVE_INSTITUTION_CHANGED","Institution",institutionId);revalidatePath("/configuracion/instituciones");}

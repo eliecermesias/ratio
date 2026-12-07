@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AcademicCapIcon,
+  CalendarDaysIcon,
   BellAlertIcon,
   BuildingLibraryIcon,
   ChevronDownIcon,
@@ -86,6 +87,14 @@ export function SidebarConfigurationMenu({
               </Link>
             </>
           ) : null}
+          <Link className={activePath === "/configuracion/programas" ? "active" : ""} href="/configuracion/programas" aria-current={activePath === "/configuracion/programas" ? "page" : undefined}>
+            <AcademicCapIcon aria-hidden="true" />
+            Programas y mallas
+          </Link>
+          <Link className={activePath === "/configuracion/periodos" ? "active" : ""} href="/configuracion/periodos" aria-current={activePath === "/configuracion/periodos" ? "page" : undefined}>
+            <CalendarDaysIcon aria-hidden="true" />
+            Periodos académicos
+          </Link>
         </div>
       ) : null}
     </div>

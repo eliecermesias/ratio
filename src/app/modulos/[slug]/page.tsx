@@ -16,6 +16,7 @@ function flattenTools(items: NavigationNode[]): NavigationNode[] {
 export default async function AcademicModulePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tool?: string }> }) {
   const { slug } = await params;
   if (slug === "analytia") permanentRedirect("/modulos/impactia");
+  if (slug === "curricia") permanentRedirect("/curricia");
   const academicModule = findAcademicModule(slug);
   if (!academicModule) notFound();
 
