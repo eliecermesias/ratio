@@ -103,7 +103,7 @@ export async function DashboardLayout({
   const catalogActive = activePath.startsWith("/configuracion/instituciones/catalogo");
   const domainReviewActive = activePath.startsWith("/configuracion/instituciones/dominios");
   const configurationActive = activePath.startsWith("/configuracion");
-  const activeModule = academicModules.find(module => activePath === `/modulos/${module.slug}`);
+  const activeModule = academicModules.find(module => activePath === module.route || activePath === `/modulos/${module.slug}`);
   const configurationSlug = configurationActive ? activePath.split("/")[2] as ConfigurationSectionSlug | undefined : undefined;
   const configurationSection = configurationSlug ? configurationSections.find(section => section.slug === configurationSlug) : undefined;
   const breadcrumbItems: Array<{ label: string; href?: string; icon: ReactNode }> = [
@@ -201,7 +201,7 @@ export function Dashboard({
           {academicInstitutions.length>0&&<section className="module-catalog" aria-labelledby="module-catalog-title">
             <div className="module-catalog-heading"><div><p className="eyebrow">Tu espacio académico</p><h2 id="module-catalog-title">Submódulos docentes</h2><p>Accede a tus herramientas usando el contexto de tus instituciones y programas asociados.</p></div></div>
             <div className="module-context-list">{academicInstitutions.map((institution,index)=><span key={`${institution.sniesCode}-${index}`}><strong>{institution.institutionName}</strong> · {institution.programs.join(", ")}</span>)}</div>
-            <div className="module-catalog-grid">{academicModules.map(module=>{const tooltipId=`dashboard-module-tooltip-${module.slug}`;return <Link className="module-catalog-card" href={`/modulos/${module.slug}`} key={module.slug} aria-describedby={tooltipId}><span className="dashboard-module-logo-wrap"><ModuleLogo className="dashboard-module-logo" module={module} /><span className="dashboard-module-tooltip" id={tooltipId} role="tooltip"><strong>{module.name}</strong>{module.friendlyMessage}</span></span><span><small>{module.description}</small></span><span className="module-catalog-arrow">→</span></Link>;})}</div>
+            <div className="module-catalog-grid">{academicModules.map(module=>{const tooltipId=`dashboard-module-tooltip-${module.slug}`;return <Link className="module-catalog-card" href={module.route} key={module.slug} aria-describedby={tooltipId}><span className="dashboard-module-logo-wrap"><ModuleLogo className="dashboard-module-logo" module={module} /><span className="dashboard-module-tooltip" id={tooltipId} role="tooltip"><strong>{module.name}</strong>{module.friendlyMessage}</span></span><span><small>{module.description}</small></span><span className="module-catalog-arrow">→</span></Link>;})}</div>
           </section>}
 
           <section className="metrics-grid" aria-label="Resumen académico">

@@ -88,7 +88,7 @@ export default async function InstitutionsPage({
   const associatedPrograms = memberships.length ? await prisma.academicProgramCatalogEntry.findMany({
     where: { institutionId: { in: memberships.map(membership=>membership.institutionId) }, isEnabled: true, officialStatus: "ACTIVE" },
     orderBy: { officialName: "asc" },
-    select: { id: true, institutionId: true, sniesCode: true, officialName: true, localNameOverride: true, academicLevel: true, modality: true, offeringLocations: { select: { departmentName: true, municipalityName: true } } },
+    select: { id: true, institutionId: true, sniesCode: true, officialName: true, localNameOverride: true, academicLevel: true, modality: true, curricularConfiguration: { select: { periodCount: true } }, offeringLocations: { select: { departmentName: true, municipalityName: true } } },
   }) : [];
   const validAssociatedPrograms = associatedPrograms.filter(program=>isCatalogProgramName(program.localNameOverride??program.officialName,program.offeringLocations));
   const validAssociatedProgramIds = new Set(validAssociatedPrograms.map(program=>program.id));

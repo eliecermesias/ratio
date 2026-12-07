@@ -109,7 +109,7 @@ async function seed() {
   });
   const sidebarItems: Array<readonly [string, string, string | null, string, string | null, string | null, number]> = [
     ["home", "Inicio", "/dashboard", "home", null, null, 0],
-    ...Object.keys(moduleMenus).map((slug, index): readonly [string, string, string, string, string, null, number] => [`module-${slug}`, slug === "curricia" ? "CurricIA" : slug === "syllabia" ? "SyllabIA" : slug === "planeaia" ? "PlaneaIA" : slug === "generaia" ? "GeneraIA" : slug === "evalia" ? "EvalIA" : slug === "impactia" ? "ImpactIA" : slug === "governia" ? "GovernIA" : "VitaeIA", `/modulos/${slug}`, slug, slug, null, index + 1]),
+    ...Object.keys(moduleMenus).map((slug, index): readonly [string, string, string, string, string, null, number] => [`module-${slug}`, slug === "curricia" ? "CurricIA" : slug === "syllabia" ? "SyllabIA" : slug === "planeaia" ? "PlaneaIA" : slug === "generaia" ? "GeneraIA" : slug === "evalia" ? "EvalIA" : slug === "impactia" ? "ImpactIA" : slug === "governia" ? "GovernIA" : "VitaeIA", slug === "curricia" ? "/curricia" : `/modulos/${slug}`, slug, slug, null, index + 1]),
     ["settings", "Configuración", null, "settings", null, null, 20],
   ];
   const sidebarRows = new Map<string, number>();
@@ -127,6 +127,8 @@ async function seed() {
     ["settings-ai", "Servicios de IA", "/configuracion/servicios-ia", "sparkles", null, 6],
     ["settings-moodle", "Moodle e integraciones", "/configuracion/moodle-integraciones", "building", null, 7],
     ["settings-catalog", "Gestión MEN / CNA", "/configuracion/instituciones/catalogo", "reports", "catalog.sync", 8],
+    ["settings-programs", "Programas y mallas", "/configuracion/programas", "book", null, 9],
+    ["settings-periods", "Periodos académicos", "/configuracion/periodos", "calendar", null, 10],
   ] as const;
   for (const [key, label, href, iconKey, requiredPermission, sortOrder] of settingsChildren) {
     await prisma.navigationItem.upsert({ where: { menuId_key: { menuId: sidebar.id, key } }, update: { label, href, iconKey, requiredPermission, sortOrder, parentId: sidebarRows.get("settings") }, create: { menuId: sidebar.id, key, label, href, iconKey, requiredPermission, sortOrder, parentId: sidebarRows.get("settings") } });

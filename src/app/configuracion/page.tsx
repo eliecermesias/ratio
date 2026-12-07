@@ -1,5 +1,6 @@
 import {
   AcademicCapIcon,
+  CalendarDaysIcon,
   BellAlertIcon,
   BuildingLibraryIcon,
   CpuChipIcon,
@@ -74,6 +75,16 @@ export default async function ConfigurationPage() {
               </Link>
             );
           })}
+          <Link className="settings-index-card" href="/configuracion/programas">
+            <span className="settings-index-icon"><AcademicCapIcon aria-hidden="true" /></span>
+            <span className="settings-index-copy"><strong>Programas y mallas</strong><span>Define la cantidad de semestres y la nomenclatura curricular de cada programa.</span></span>
+            <span className="settings-index-arrow" aria-hidden="true">→</span>
+          </Link>
+          <Link className="settings-index-card" href="/configuracion/periodos">
+            <span className="settings-index-icon"><CalendarDaysIcon aria-hidden="true" /></span>
+            <span className="settings-index-copy"><strong>Periodos académicos</strong><span>Administra ciclos como 2026A, 2026B y 2027A por institución.</span></span>
+            <span className="settings-index-arrow" aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
     </DashboardLayout>
