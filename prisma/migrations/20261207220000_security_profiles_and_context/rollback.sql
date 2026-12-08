@@ -1,0 +1,16 @@
+ALTER TABLE "user_security_profile_assignments" DROP CONSTRAINT IF EXISTS "user_security_profile_assignments_AssignedBy_User_Id_fkey";
+ALTER TABLE "user_security_profile_assignments" DROP CONSTRAINT IF EXISTS "user_security_profile_assignments_Institution_Id_fkey";
+ALTER TABLE "user_security_profile_assignments" DROP CONSTRAINT IF EXISTS "user_security_profile_assignments_SecurityProfile_Id_fkey";
+ALTER TABLE "user_security_profile_assignments" DROP CONSTRAINT IF EXISTS "user_security_profile_assignments_User_Id_fkey";
+ALTER TABLE "responsibility_permissions" DROP CONSTRAINT IF EXISTS "responsibility_permissions_Permission_Id_fkey";
+ALTER TABLE "responsibility_permissions" DROP CONSTRAINT IF EXISTS "responsibility_permissions_InstitutionalResponsibility_Id_fkey";
+ALTER TABLE "profile_responsibilities" DROP CONSTRAINT IF EXISTS "profile_responsibilities_InstitutionalResponsibility_Id_fkey";
+ALTER TABLE "profile_responsibilities" DROP CONSTRAINT IF EXISTS "profile_responsibilities_SecurityProfile_Id_fkey";
+ALTER TABLE "security_profiles" DROP CONSTRAINT IF EXISTS "security_profiles_CreatedBy_User_Id_fkey";
+ALTER TABLE "security_profiles" DROP CONSTRAINT IF EXISTS "security_profiles_Institution_Id_fkey";
+DROP TABLE IF EXISTS "user_security_profile_assignments";
+DROP TABLE IF EXISTS "responsibility_permissions";
+DROP TABLE IF EXISTS "profile_responsibilities";
+DROP TABLE IF EXISTS "security_profiles";
+DROP TYPE IF EXISTS "SecurityProfileStatus";
+DROP TYPE IF EXISTS "SecurityProfileType";

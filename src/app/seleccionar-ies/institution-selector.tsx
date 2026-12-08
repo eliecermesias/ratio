@@ -1,0 +1,23 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { BuildingOffice2Icon, CheckCircleIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
+import { selectInstitutionContextAction } from "./actions";
+
+type Institution = { id: number; officialName: string; municipalityName: string | null; departmentName: string | null; sniesCode: string };
+
+export function InstitutionSelector({ institutions }: { institutions: Institution[] }) {
+  const [state, formAction, pending] = useActionState(selectInstitutionContextAction, { error: "" });
+  const [selected, setSelected] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (institutions.length === 1 && !pending) {
+      setSelected(institutions[0].id);
+      const timer = window.setTimeout(() => formRef.current?.requestSubmit(), 450);
+      return () => window.clearTimeout(timer);
+    }
+  }, [institutions, pending]);
+  const filteredInstitutions = institutions.filter((institution) => `${institution.officialName} ${institution.municipalityName ?? ""} ${institution.departmentName ?? ""} ${institution.sniesCode}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  return <form ref={formRef} className="institution-selector" action={formAction} aria-busy={pending}><div className="institution-selector-heading"><span className="institution-selector-icon"><BuildingOffice2Icon aria-hidden="true" /></span><div><p className="eyebrow">Contexto institucional</p><h1>¿En qué IES vas a trabajar?</h1><p>Selecciona la institución para preparar tus herramientas y permisos.</p></div></div>{institutions.length > 4 && <label className="institution-search">Buscar IES<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nombre, ciudad o SNIES" /></label>}<div className="institution-choice-grid">{filteredInstitutions.map((institution) => <button className={`institution-choice${selected === institution.id ? " is-selected" : ""}`} type="submit" name="institutionId" value={institution.id} key={institution.id} onClick={() => setSelected(institution.id)} disabled={pending}><span className="institution-choice-mark">{selected === institution.id ? <CheckCircleIcon aria-hidden="true" /> : <BuildingOffice2Icon aria-hidden="true" />}</span><span><strong>{institution.officialName}</strong><small>{[institution.municipalityName, institution.departmentName].filter(Boolean).join(" · ") || "Institución activa"}</small><small>SNIES {institution.sniesCode}</small></span></button>)}</div>{filteredInstitutions.length === 0 && <p className="security-empty-state" role="status">No encontramos una IES con esos datos.</p>}{pending && <div className="institution-loading" role="status" aria-live="polite"><ArrowPathIcon aria-hidden="true" /><span>Validando acceso y cargando tus preferencias…</span></div>}{state.error && <div className="form-error" role="alert">{state.error}</div>}</form>;
+}

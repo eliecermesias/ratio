@@ -1,0 +1,2 @@
+DROP TRIGGER IF EXISTS trg_single_non_teaching_security_profile ON user_security_profile_assignments;
+DROP FUNCTION IF EXISTS enforce_single_non_teaching_security_profile();

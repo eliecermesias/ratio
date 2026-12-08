@@ -21,6 +21,7 @@ model User {
   authSessions                   UserAuthSession[]
   passwordRecoveryTokens         PasswordRecoveryToken[]
   globalRoles                    UserGlobalRole[]
+  securityProfileAssignments     UserSecurityProfileAssignment[]
   institutionMemberships         UserInstitution[]
   activeContext                  UserActiveContext?
   createdInstitutions            Institution[]                  @relation("InstitutionCreatedBy")
@@ -55,8 +56,14 @@ model User {
   linkedMoodlePrograms           MoodleCourseProgramLink[]
   createdCurriculumMaps          CurriculumMap[]                @relation("CurriculumMapCreatedBy")
   createdCourseDocuments         CourseCurricularDocument[]     @relation("CourseDocumentCreatedBy")
-  createdCourseAttachments        CourseDocumentAttachment[]    @relation("CourseAttachmentCreatedBy")
+  createdCourseAttachments       CourseDocumentAttachment[]     @relation("CourseAttachmentCreatedBy")
   curricularDocumentEvents       CourseDocumentEvent[]          @relation("CourseDocumentEventActor")
+  institutionalResponsibilities  ResponsibilityAssignment[]     @relation("ResponsibilityAssignee")
+  assignedResponsibilities       ResponsibilityAssignment[]     @relation("ResponsibilityAssigner")
+  createdSecurityProfiles        SecurityProfile[]              @relation("SecurityProfileCreatedBy")
+  assignedSecurityProfiles       UserSecurityProfileAssignment[] @relation("SecurityProfileAssigner")
+  teachingAssignments            TeachingAssignment[]           @relation("TeachingAssignee")
+  assignedTeachingAssignments    TeachingAssignment[]           @relation("TeachingAssigner")
 
   @@map("users")
 }
@@ -229,6 +236,50 @@ enum UserInstitutionRole {
   DOCENTE
 }
 
+enum ResponsibilityCode {
+  DOCENTE
+  COORDINADOR_CURRICULAR
+  DIRECTOR_PROGRAMA
+  DECANO
+  VICERRECTOR_ACADEMICO
+  RECTOR
+  ADMINISTRADOR_CURRICULAR
+}
+
+enum ResponsibilityScopeType {
+  INSTITUTION
+  FACULTY
+  PROGRAM
+  COURSE
+  GROUP
+  ACADEMIC_PERIOD
+  DOCUMENT
+}
+
+enum ResponsibilityAssignmentStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+  EXPIRED
+}
+
+enum SecurityProfileType {
+  PLATFORM
+  INSTITUTIONAL
+}
+
+enum SecurityProfileStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum TeachingAssignmentStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+  COMPLETED
+}
+
 enum MembershipOrigin {
   SELF_DECLARED
   FEDERATED_INSTITUTION
@@ -382,67 +433,71 @@ enum AiConnectionStatus {
 }
 
 model Institution {
-  id                       Int                              @id @default(autoincrement()) @map("Id")
-  sniesCode                String                           @unique @map("snies_code")
-  nit                      String?
-  nitCheckDigit            String?                          @map("nit_check_digit")
-  officialName             String                           @map("official_name")
-  normalizedName           String                           @map("normalized_name")
-  shortName                String?                          @map("short_name")
-  localNameOverride        String?                          @map("local_name_override")
-  correctionEvidence       String?                          @map("correction_evidence") @db.Text
-  parentInstitutionId      Int?                             @map("Institution_Id")
-  campusType               InstitutionCampusType            @map("campus_type")
-  sector                   InstitutionSector
-  academicCharacter        AcademicCharacter                @map("academic_character")
-  legalNature              String                           @map("legal_nature")
-  officialStatus           OfficialRecordStatus             @map("official_status")
-  countryCode              String                           @default("CO") @map("country_code")
-  departmentCode           String?                          @map("department_code")
-  departmentName           String                           @map("department_name")
-  municipalityCode         String?                          @map("municipality_code")
-  municipalityName         String                           @map("municipality_name")
-  address                  String?
-  websiteUrl               String?                          @map("website_url")
-  legalActType             String?                          @map("legal_act_type")
-  legalActNumber           String?                          @map("legal_act_number")
-  legalActDate             DateTime?                        @map("legal_act_date") @db.Date
-  sourceKind               CatalogSourceKind                @map("source_kind")
-  sourceRecordId           String?                          @map("source_record_id")
-  sourceUpdatedAt          DateTime?                        @map("source_updated_at")
-  lastSyncedAt             DateTime?                        @map("last_synced_at")
-  sourceHash               String?                          @map("source_hash")
-  verificationEvidence     String?                          @map("verification_evidence") @db.Text
-  isEnabled                Boolean                          @default(true) @map("is_enabled")
-  version                  Int                              @default(1)
-  createdById              Int?                             @map("CreatedBy_User_Id")
-  updatedById              Int?                             @map("UpdatedBy_User_Id")
-  createdAt                DateTime                         @default(now()) @map("created_at")
-  updatedAt                DateTime                         @updatedAt @map("updated_at")
-  parent                   Institution?                     @relation("InstitutionHierarchy", fields: [parentInstitutionId], references: [id], onDelete: Restrict)
-  children                 Institution[]                    @relation("InstitutionHierarchy")
-  createdBy                User?                            @relation("InstitutionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy                User?                            @relation("InstitutionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  programs                 AcademicProgramCatalogEntry[]
-  accreditations           InstitutionalAccreditation[]
-  memberships              UserInstitution[]
-  activeContexts           UserActiveContext[]
-  missingRequests          CatalogMissingProgramRequest[]
-  auditEvents              AuditEvent[]
-  preferredBy              UserPreference[]
-  corporateUsers           User[]                           @relation("CorporateInstitution")
-  domainEvidence           InstitutionDomainEvidence[]
-  domainCandidates         InstitutionDomainCandidate[]
-  domainBindings           InstitutionDomainBinding[]
-  moodleInstances          MoodleInstance[]
-  moodleConnections        MoodleUserConnection[]
-  courseCatalog            AcademicCourseCatalog[]
-  curricularConfigurations ProgramCurricularConfiguration[]
-  academicPeriods          AcademicPeriod[]
-  curriculumMaps           CurriculumMap[]
-  courseDocuments          CourseCurricularDocument[]
-  courseAttachments        CourseDocumentAttachment[]
-  curricularReferences     CurricularReference[]
+  id                        Int                              @id @default(autoincrement()) @map("Id")
+  sniesCode                 String                           @unique @map("snies_code")
+  nit                       String?
+  nitCheckDigit             String?                          @map("nit_check_digit")
+  officialName              String                           @map("official_name")
+  normalizedName            String                           @map("normalized_name")
+  shortName                 String?                          @map("short_name")
+  localNameOverride         String?                          @map("local_name_override")
+  correctionEvidence        String?                          @map("correction_evidence") @db.Text
+  parentInstitutionId       Int?                             @map("Institution_Id")
+  campusType                InstitutionCampusType            @map("campus_type")
+  sector                    InstitutionSector
+  academicCharacter         AcademicCharacter                @map("academic_character")
+  legalNature               String                           @map("legal_nature")
+  officialStatus            OfficialRecordStatus             @map("official_status")
+  countryCode               String                           @default("CO") @map("country_code")
+  departmentCode            String?                          @map("department_code")
+  departmentName            String                           @map("department_name")
+  municipalityCode          String?                          @map("municipality_code")
+  municipalityName          String                           @map("municipality_name")
+  address                   String?
+  websiteUrl                String?                          @map("website_url")
+  legalActType              String?                          @map("legal_act_type")
+  legalActNumber            String?                          @map("legal_act_number")
+  legalActDate              DateTime?                        @map("legal_act_date") @db.Date
+  sourceKind                CatalogSourceKind                @map("source_kind")
+  sourceRecordId            String?                          @map("source_record_id")
+  sourceUpdatedAt           DateTime?                        @map("source_updated_at")
+  lastSyncedAt              DateTime?                        @map("last_synced_at")
+  sourceHash                String?                          @map("source_hash")
+  verificationEvidence      String?                          @map("verification_evidence") @db.Text
+  isEnabled                 Boolean                          @default(true) @map("is_enabled")
+  version                   Int                              @default(1)
+  createdById               Int?                             @map("CreatedBy_User_Id")
+  updatedById               Int?                             @map("UpdatedBy_User_Id")
+  createdAt                 DateTime                         @default(now()) @map("created_at")
+  updatedAt                 DateTime                         @updatedAt @map("updated_at")
+  parent                    Institution?                     @relation("InstitutionHierarchy", fields: [parentInstitutionId], references: [id], onDelete: Restrict)
+  children                  Institution[]                    @relation("InstitutionHierarchy")
+  createdBy                 User?                            @relation("InstitutionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy                 User?                            @relation("InstitutionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  programs                  AcademicProgramCatalogEntry[]
+  accreditations            InstitutionalAccreditation[]
+  memberships               UserInstitution[]
+  activeContexts            UserActiveContext[]
+  missingRequests           CatalogMissingProgramRequest[]
+  auditEvents               AuditEvent[]
+  preferredBy               UserPreference[]
+  corporateUsers            User[]                           @relation("CorporateInstitution")
+  domainEvidence            InstitutionDomainEvidence[]
+  domainCandidates          InstitutionDomainCandidate[]
+  domainBindings            InstitutionDomainBinding[]
+  moodleInstances           MoodleInstance[]
+  moodleConnections         MoodleUserConnection[]
+  courseCatalog             AcademicCourseCatalog[]
+  curricularConfigurations  ProgramCurricularConfiguration[]
+  academicPeriods           AcademicPeriod[]
+  curriculumMaps            CurriculumMap[]
+  courseDocuments           CourseCurricularDocument[]
+  courseAttachments         CourseDocumentAttachment[]
+  curricularReferences      CurricularReference[]
+  responsibilityAssignments  ResponsibilityAssignment[]
+  securityProfiles            SecurityProfile[]             @relation("InstitutionSecurityProfiles")
+  securityProfileAssignments  UserSecurityProfileAssignment[]
+  teachingAssignments        TeachingAssignment[]
 
   @@index([normalizedName])
   @@index([nit])
@@ -687,46 +742,48 @@ model UserAiConnection {
 }
 
 model AcademicProgramCatalogEntry {
-  id                      Int                             @id @default(autoincrement()) @map("Id")
-  institutionId           Int                             @map("Institution_Id")
-  sniesCode               String                          @map("snies_code")
-  uniqueRegistration      String?                         @map("unique_registration")
-  officialName            String                          @map("official_name")
-  localNameOverride       String?                         @map("local_name_override")
-  correctionEvidence      String?                         @map("correction_evidence") @db.Text
-  normalizedName          String                          @map("normalized_name")
-  officialStatus          OfficialRecordStatus            @map("official_status")
-  academicLevel           String                          @map("academic_level")
-  educationLevel          String                          @map("education_level")
-  modality                String
-  menRecognition          String?                         @map("men_recognition")
-  cineBroadField          String?                         @map("cine_broad_field")
-  cineNarrowField         String?                         @map("cine_narrow_field")
-  cineDetailedField       String?                         @map("cine_detailed_field")
-  sourceKind              CatalogSourceKind               @map("source_kind")
-  sourceRecordId          String?                         @map("source_record_id")
-  sourceUpdatedAt         DateTime?                       @map("source_updated_at")
-  lastSyncedAt            DateTime?                       @map("last_synced_at")
-  sourceHash              String?                         @map("source_hash")
-  verificationEvidence    String?                         @map("verification_evidence") @db.Text
-  isEnabled               Boolean                         @default(true) @map("is_enabled")
-  version                 Int                             @default(1)
-  createdById             Int?                            @map("CreatedBy_User_Id")
-  updatedById             Int?                            @map("UpdatedBy_User_Id")
-  createdAt               DateTime                        @default(now()) @map("created_at")
-  updatedAt               DateTime                        @updatedAt @map("updated_at")
-  institution             Institution                     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  createdBy               User?                           @relation("ProgramCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy               User?                           @relation("ProgramUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  offeringLocations       ProgramOfferingLocation[]
-  userSelections          UserProgram[]
-  moodleCourseLinks       MoodleCourseProgramLink[]
-  resolvedRequests        CatalogMissingProgramRequest[]
-  curricularConfiguration ProgramCurricularConfiguration?
-  courseCatalogLinks      ProgramCourseCatalogLink[]
-  curriculumMaps          CurriculumMap[]
-  courseDocuments         CourseCurricularDocument[]
-  curricularReferences    CurricularReference[]
+  id                        Int                             @id @default(autoincrement()) @map("Id")
+  institutionId             Int                             @map("Institution_Id")
+  sniesCode                 String                          @map("snies_code")
+  uniqueRegistration        String?                         @map("unique_registration")
+  officialName              String                          @map("official_name")
+  localNameOverride         String?                         @map("local_name_override")
+  correctionEvidence        String?                         @map("correction_evidence") @db.Text
+  normalizedName            String                          @map("normalized_name")
+  officialStatus            OfficialRecordStatus            @map("official_status")
+  academicLevel             String                          @map("academic_level")
+  educationLevel            String                          @map("education_level")
+  modality                  String
+  menRecognition            String?                         @map("men_recognition")
+  cineBroadField            String?                         @map("cine_broad_field")
+  cineNarrowField           String?                         @map("cine_narrow_field")
+  cineDetailedField         String?                         @map("cine_detailed_field")
+  sourceKind                CatalogSourceKind               @map("source_kind")
+  sourceRecordId            String?                         @map("source_record_id")
+  sourceUpdatedAt           DateTime?                       @map("source_updated_at")
+  lastSyncedAt              DateTime?                       @map("last_synced_at")
+  sourceHash                String?                         @map("source_hash")
+  verificationEvidence      String?                         @map("verification_evidence") @db.Text
+  isEnabled                 Boolean                         @default(true) @map("is_enabled")
+  version                   Int                             @default(1)
+  createdById               Int?                            @map("CreatedBy_User_Id")
+  updatedById               Int?                            @map("UpdatedBy_User_Id")
+  createdAt                 DateTime                        @default(now()) @map("created_at")
+  updatedAt                 DateTime                        @updatedAt @map("updated_at")
+  institution               Institution                     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  createdBy                 User?                           @relation("ProgramCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy                 User?                           @relation("ProgramUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  offeringLocations         ProgramOfferingLocation[]
+  userSelections            UserProgram[]
+  moodleCourseLinks         MoodleCourseProgramLink[]
+  resolvedRequests          CatalogMissingProgramRequest[]
+  curricularConfiguration   ProgramCurricularConfiguration?
+  courseCatalogLinks        ProgramCourseCatalogLink[]
+  curriculumMaps            CurriculumMap[]
+  courseDocuments           CourseCurricularDocument[]
+  curricularReferences      CurricularReference[]
+  responsibilityAssignments ResponsibilityAssignment[]
+  teachingAssignments       TeachingAssignment[]
 
   @@unique([institutionId, sniesCode])
   @@index([normalizedName])
@@ -780,17 +837,18 @@ enum CurricularReferenceType {
 }
 
 model AcademicPeriod {
-  id            Int                 @id @default(autoincrement()) @map("Id")
-  institutionId Int                 @map("Institution_Id")
-  code          String              @map("period_code")
-  name          String              @map("period_name")
-  startsAt      DateTime            @map("starts_at") @db.Date
-  endsAt        DateTime            @map("ends_at") @db.Date
-  status        AcademicPeriodStatus @default(PLANNED)
-  isCurrent     Boolean             @default(false) @map("is_current")
-  createdAt     DateTime            @default(now()) @map("created_at")
-  updatedAt     DateTime            @updatedAt @map("updated_at")
-  institution   Institution         @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  id                  Int                  @id @default(autoincrement()) @map("Id")
+  institutionId       Int                  @map("Institution_Id")
+  code                String               @map("period_code")
+  name                String               @map("period_name")
+  startsAt            DateTime             @map("starts_at") @db.Date
+  endsAt              DateTime             @map("ends_at") @db.Date
+  status              AcademicPeriodStatus @default(PLANNED)
+  isCurrent           Boolean              @default(false) @map("is_current")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  institution         Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  teachingAssignments TeachingAssignment[]
 
   @@unique([institutionId, code])
   @@index([institutionId, startsAt])
@@ -815,20 +873,21 @@ model ProgramCurricularConfiguration {
 }
 
 model AcademicCourseCatalog {
-  id            Int                        @id @default(autoincrement()) @map("Id")
-  institutionId Int                        @map("Institution_Id")
-  code          String?                    @map("course_code")
-  abbreviation  String?                    @map("course_abbreviation")
-  name          String                     @map("course_name")
-  credits       Int
-  isEnabled     Boolean                    @default(true) @map("is_enabled")
-  createdAt     DateTime                   @default(now()) @map("created_at")
-  updatedAt     DateTime                   @updatedAt @map("updated_at")
-  institution   Institution                @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  programs      ProgramCourseCatalogLink[]
-  mapCourses    CurriculumMapCourse[]
-  documents     CourseCurricularDocument[]
-  attachment    CourseDocumentAttachment?
+  id                  Int                        @id @default(autoincrement()) @map("Id")
+  institutionId       Int                        @map("Institution_Id")
+  code                String?                    @map("course_code")
+  abbreviation        String?                    @map("course_abbreviation")
+  name                String                     @map("course_name")
+  credits             Int
+  isEnabled           Boolean                    @default(true) @map("is_enabled")
+  createdAt           DateTime                   @default(now()) @map("created_at")
+  updatedAt           DateTime                   @updatedAt @map("updated_at")
+  institution         Institution                @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  programs            ProgramCourseCatalogLink[]
+  mapCourses          CurriculumMapCourse[]
+  documents           CourseCurricularDocument[]
+  attachment          CourseDocumentAttachment?
+  teachingAssignments TeachingAssignment[]
 
   @@index([institutionId, code])
   @@index([institutionId, isEnabled])
@@ -908,15 +967,15 @@ model CurriculumMapCourse {
 }
 
 model CurriculumPrerequisite {
-  id                   Int                 @id @default(autoincrement()) @map("Id")
-  mapId                Int                 @map("CurriculumMap_Id")
-  prerequisiteCourseId Int                 @map("Prerequisite_CurriculumMapCourse_Id")
-  dependentCourseId    Int                 @map("Dependent_CurriculumMapCourse_Id")
+  id                   Int                      @id @default(autoincrement()) @map("Id")
+  mapId                Int                      @map("CurriculumMap_Id")
+  prerequisiteCourseId Int                      @map("Prerequisite_CurriculumMapCourse_Id")
+  dependentCourseId    Int                      @map("Dependent_CurriculumMapCourse_Id")
   dependencyType       CurriculumDependencyType @default(PREREQUISITE) @map("dependency_type")
-  createdAt            DateTime            @default(now()) @map("created_at")
-  map                  CurriculumMap       @relation(fields: [mapId], references: [id], onDelete: Cascade)
-  prerequisiteCourse   CurriculumMapCourse @relation("PrerequisiteCourse", fields: [prerequisiteCourseId], references: [id], onDelete: Cascade)
-  dependentCourse      CurriculumMapCourse @relation("DependentCourse", fields: [dependentCourseId], references: [id], onDelete: Cascade)
+  createdAt            DateTime                 @default(now()) @map("created_at")
+  map                  CurriculumMap            @relation(fields: [mapId], references: [id], onDelete: Cascade)
+  prerequisiteCourse   CurriculumMapCourse      @relation("PrerequisiteCourse", fields: [prerequisiteCourseId], references: [id], onDelete: Cascade)
+  dependentCourse      CurriculumMapCourse      @relation("DependentCourse", fields: [dependentCourseId], references: [id], onDelete: Cascade)
 
   @@unique([mapId, prerequisiteCourseId, dependentCourseId])
   @@index([dependentCourseId])
@@ -954,21 +1013,21 @@ model CourseCurricularDocument {
 }
 
 model CourseDocumentAttachment {
-  id             Int                  @id @default(autoincrement()) @map("Id")
-  institutionId  Int                  @map("Institution_Id")
-  courseId       Int                  @unique @map("AcademicCourseCatalog_Id")
-  originalName   String               @map("original_name")
-  storedName     String               @map("stored_name")
-  mimeType       String               @map("mime_type")
-  size           Int
-  storagePath    String               @map("storage_path")
-  pdfPath        String?              @map("pdf_path")
-  createdById    Int                  @map("CreatedBy_User_Id")
-  createdAt      DateTime             @default(now()) @map("created_at")
-  updatedAt      DateTime             @updatedAt @map("updated_at")
-  institution    Institution          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  course         AcademicCourseCatalog @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  createdBy      User                 @relation("CourseAttachmentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  id            Int                   @id @default(autoincrement()) @map("Id")
+  institutionId Int                   @map("Institution_Id")
+  courseId      Int                   @unique @map("AcademicCourseCatalog_Id")
+  originalName  String                @map("original_name")
+  storedName    String                @map("stored_name")
+  mimeType      String                @map("mime_type")
+  size          Int
+  storagePath   String                @map("storage_path")
+  pdfPath       String?               @map("pdf_path")
+  createdById   Int                   @map("CreatedBy_User_Id")
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+  institution   Institution           @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  course        AcademicCourseCatalog @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy     User                  @relation("CourseAttachmentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([institutionId])
   @@map("course_document_attachments")
@@ -1085,6 +1144,7 @@ model Permission {
   code        String           @unique
   description String
   roles       RolePermission[]
+  responsibilityLinks ResponsibilityPermission[]
 
   @@map("permissions")
 }
@@ -1164,6 +1224,144 @@ model UserProgram {
   @@index([userInstitutionId, isArchived])
   @@index([userInstitutionId, disabledByInstitution])
   @@map("user_programs")
+}
+
+model InstitutionalResponsibility {
+  id          Int                        @id @default(autoincrement()) @map("Id")
+  code        ResponsibilityCode         @unique
+  name        String
+  description String
+  permissions String[]                   @default([])
+  createdAt   DateTime                   @default(now()) @map("created_at")
+  updatedAt   DateTime                   @updatedAt @map("updated_at")
+  assignments ResponsibilityAssignment[]
+  permissionLinks ResponsibilityPermission[]
+  profileLinks ProfileResponsibility[]
+  auditEvents AuditEvent[]
+
+  @@map("institutional_responsibilities")
+}
+
+model SecurityProfile {
+  id              Int                        @id @default(autoincrement()) @map("Id")
+  code            String                     @unique
+  name            String
+  description     String?
+  type            SecurityProfileType        @default(INSTITUTIONAL)
+  institutionId   Int?                       @map("Institution_Id")
+  status          SecurityProfileStatus      @default(ACTIVE)
+  createdById     Int?                       @map("CreatedBy_User_Id")
+  createdAt       DateTime                   @default(now()) @map("created_at")
+  updatedAt       DateTime                   @updatedAt @map("updated_at")
+  institution     Institution?               @relation("InstitutionSecurityProfiles", fields: [institutionId], references: [id], onDelete: Restrict)
+  createdBy       User?                      @relation("SecurityProfileCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  responsibilities ProfileResponsibility[]
+  assignments     UserSecurityProfileAssignment[]
+
+  @@index([institutionId, status])
+  @@index([type, status])
+  @@map("security_profiles")
+}
+
+model ProfileResponsibility {
+  id               Int                         @id @default(autoincrement()) @map("Id")
+  profileId        Int                         @map("SecurityProfile_Id")
+  responsibilityId Int                         @map("InstitutionalResponsibility_Id")
+  profile          SecurityProfile             @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  responsibility   InstitutionalResponsibility @relation(fields: [responsibilityId], references: [id], onDelete: Restrict)
+
+  @@unique([profileId, responsibilityId])
+  @@index([responsibilityId])
+  @@map("profile_responsibilities")
+}
+
+model ResponsibilityPermission {
+  id               Int                         @id @default(autoincrement()) @map("Id")
+  responsibilityId Int                         @map("InstitutionalResponsibility_Id")
+  permissionId     Int                         @map("Permission_Id")
+  responsibility   InstitutionalResponsibility @relation(fields: [responsibilityId], references: [id], onDelete: Cascade)
+  permission       Permission                  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([responsibilityId, permissionId])
+  @@index([permissionId])
+  @@map("responsibility_permissions")
+}
+
+model UserSecurityProfileAssignment {
+  id            Int                            @id @default(autoincrement()) @map("Id")
+  userId        Int                            @map("User_Id")
+  profileId     Int                            @map("SecurityProfile_Id")
+  institutionId Int?                           @map("Institution_Id")
+  scopeType     ResponsibilityScopeType?
+  scopeId       Int?                           @map("scope_id")
+  startsAt      DateTime                       @default(now()) @map("starts_at")
+  endsAt        DateTime?                      @map("ends_at")
+  status        ResponsibilityAssignmentStatus @default(ACTIVE)
+  assignedById  Int                            @map("AssignedBy_User_Id")
+  createdAt     DateTime                       @default(now()) @map("created_at")
+  updatedAt     DateTime                       @updatedAt @map("updated_at")
+  user          User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile       SecurityProfile                @relation(fields: [profileId], references: [id], onDelete: Restrict)
+  institution   Institution?                   @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  assignedBy    User                           @relation("SecurityProfileAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, institutionId, status, startsAt, endsAt])
+  @@index([profileId, status])
+  @@index([institutionId, scopeType, scopeId, status])
+  @@map("user_security_profile_assignments")
+}
+
+model ResponsibilityAssignment {
+  id                            Int                            @id @default(autoincrement()) @map("Id")
+  userId                        Int                            @map("User_Id")
+  institutionId                 Int                            @map("Institution_Id")
+  responsibilityId              Int                            @map("InstitutionalResponsibility_Id")
+  scopeType                     ResponsibilityScopeType        @map("scope_type")
+  scopeId                       Int?                           @map("scope_id")
+  startsAt                      DateTime                       @default(now()) @map("starts_at")
+  endsAt                        DateTime?                      @map("ends_at")
+  status                        ResponsibilityAssignmentStatus @default(ACTIVE)
+  assignedById                  Int                            @map("AssignedBy_User_Id")
+  createdAt                     DateTime                       @default(now()) @map("created_at")
+  updatedAt                     DateTime                       @updatedAt @map("updated_at")
+  user                          User                           @relation("ResponsibilityAssignee", fields: [userId], references: [id], onDelete: Cascade)
+  institution                   Institution                    @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  responsibility                InstitutionalResponsibility    @relation(fields: [responsibilityId], references: [id], onDelete: Restrict)
+  assignedBy                    User                           @relation("ResponsibilityAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+  academicProgramCatalogEntry   AcademicProgramCatalogEntry?   @relation(fields: [academicProgramCatalogEntryId], references: [id])
+  academicProgramCatalogEntryId Int?
+
+  @@index([userId, institutionId, status, startsAt, endsAt])
+  @@index([institutionId, scopeType, scopeId, status])
+  @@index([responsibilityId, status])
+  @@map("responsibility_assignments")
+}
+
+model TeachingAssignment {
+  id               Int                         @id @default(autoincrement()) @map("Id")
+  userId           Int                         @map("User_Id")
+  institutionId    Int                         @map("Institution_Id")
+  programId        Int                         @map("AcademicProgramCatalogEntry_Id")
+  courseId         Int                         @map("AcademicCourseCatalog_Id")
+  groupCode        String?                     @map("group_code")
+  academicPeriodId Int                         @map("AcademicPeriod_Id")
+  startsAt         DateTime                    @map("starts_at")
+  endsAt           DateTime?                   @map("ends_at")
+  status           TeachingAssignmentStatus    @default(ACTIVE)
+  assignedById     Int                         @map("AssignedBy_User_Id")
+  createdAt        DateTime                    @default(now()) @map("created_at")
+  updatedAt        DateTime                    @updatedAt @map("updated_at")
+  user             User                        @relation("TeachingAssignee", fields: [userId], references: [id], onDelete: Cascade)
+  institution      Institution                 @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program          AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Restrict)
+  course           AcademicCourseCatalog       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicPeriod   AcademicPeriod              @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
+  assignedBy       User                        @relation("TeachingAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, institutionId, status, startsAt, endsAt])
+  @@index([programId, courseId, academicPeriodId, status])
+  @@index([institutionId, groupCode, academicPeriodId])
+  @@map("teaching_assignments")
 }
 
 model UserActiveContext {
@@ -1309,22 +1507,25 @@ model OutboxEvent {
 }
 
 model AuditEvent {
-  id            Int          @id @default(autoincrement()) @map("Id")
-  actorId       Int?         @map("User_Id")
-  institutionId Int?         @map("Institution_Id")
-  action        String
-  resourceType  String       @map("resource_type")
-  resourceId    String?      @map("resource_id")
-  result        AuditResult
-  changes       Json?
-  technicalData Json?        @map("technical_data")
-  occurredAt    DateTime     @default(now()) @map("occurred_at")
-  actor         User?        @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
-  institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  id               Int                          @id @default(autoincrement()) @map("Id")
+  actorId          Int?                         @map("User_Id")
+  institutionId    Int?                         @map("Institution_Id")
+  action           String
+  resourceType     String                       @map("resource_type")
+  resourceId       String?                      @map("resource_id")
+  result           AuditResult
+  changes          Json?
+  technicalData    Json?                        @map("technical_data")
+  responsibilityId Int?                         @map("InstitutionalResponsibility_Id")
+  occurredAt       DateTime                     @default(now()) @map("occurred_at")
+  actor            User?                        @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  institution      Institution?                 @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  responsibility   InstitutionalResponsibility? @relation(fields: [responsibilityId], references: [id], onDelete: SetNull)
 
   @@index([actorId, occurredAt])
   @@index([institutionId, occurredAt])
   @@index([resourceType, resourceId])
+  @@index([responsibilityId, occurredAt])
   @@map("audit_events")
 }
 

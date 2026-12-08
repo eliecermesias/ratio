@@ -21,7 +21,7 @@ export async function createCurricularCourse(form: FormData) {
   if (!Number.isInteger(programId) || !Number.isInteger(termNumber) || termNumber < 1 || !name || !Number.isInteger(credits) || credits < 1 || credits > 30) {
     throw new Error("Completa nombre y créditos válidos.");
   }
-  const program = await requireProgramScope(userId, programId);
+  const program = await requireProgramScope(userId, programId, "curricular.edit");
   const configuration = await prisma.programCurricularConfiguration.findUnique({ where: { programId }, select: { periodCount: true, periodLabel: true, periodDurationWeeks: true } });
   if (!configuration || configuration.periodCount < 1) throw new Error("Configura primero la cantidad de períodos del programa.");
   if (termNumber > configuration.periodCount) throw new Error("El período seleccionado no existe en la configuración del programa.");
@@ -67,7 +67,7 @@ export async function removeCurricularCourse(form: FormData) {
   const mapId = Number(text(form, "mapId"));
   const mapCourseId = Number(text(form, "courseId"));
   if (!programId || !mapId || !mapCourseId) throw new Error("No se pudo identificar el curso.");
-  const program = await requireProgramScope(userId, programId);
+  const program = await requireProgramScope(userId, programId, "curricular.edit");
   const mapCourse = await prisma.curriculumMapCourse.findFirst({ where: { id: mapCourseId, mapId, map: { programId, institutionId: program.institutionId }, course: { institutionId: program.institutionId } }, select: { id: true, courseId: true } });
   if (!mapCourse) throw new Error("El curso no pertenece a la malla seleccionada.");
   const documents = await prisma.courseCurricularDocument.count({ where: { programId, courseId: mapCourse.courseId } });
@@ -91,7 +91,7 @@ export async function addPrerequisite(form: FormData) {
   const dependentCourseId = Number(text(form, "dependentCourseId"));
   const dependencyType = text(form, "dependencyType") === "COREQUISITE" ? "COREQUISITE" : "PREREQUISITE";
   if (!Number.isInteger(programId) || !Number.isInteger(mapId) || !Number.isInteger(dependentCourseId)) throw new Error("Relación de prerrequisito inválida.");
-  await requireProgramScope(userId, programId);
+  await requireProgramScope(userId, programId, "curricular.edit");
   const map = await prisma.curriculumMap.findFirst({ where: { id: mapId, programId }, select: { id: true } });
   if (!map) throw new Error("La malla no pertenece al programa seleccionado.");
   const courses = await prisma.curriculumMapCourse.findMany({ where: { mapId }, select: { id: true } });
@@ -117,7 +117,7 @@ export async function removePrerequisite(form: FormData) {
   const programId = Number(text(form, "programId"));
   const mapId = Number(text(form, "mapId"));
   const relationId = Number(text(form, "relationId"));
-  await requireProgramScope(userId, programId);
+  await requireProgramScope(userId, programId, "curricular.edit");
   await prisma.curriculumPrerequisite.deleteMany({ where: { id: relationId, mapId, map: { programId } } });
   revalidatePath("/curricia");
 }
@@ -133,7 +133,7 @@ export async function moveCurricularCourse(form: FormData) {
   const posX = posXValue ? Number(posXValue) : null;
   const posY = posYValue ? Number(posYValue) : null;
   if (!Number.isInteger(programId) || !Number.isInteger(mapId) || !Number.isInteger(courseId) || !Number.isInteger(termNumber) || termNumber < 1 || (posX !== null && !Number.isFinite(posX)) || (posY !== null && !Number.isFinite(posY))) throw new Error("Movimiento de curso inválido.");
-  await requireProgramScope(userId, programId);
+  await requireProgramScope(userId, programId, "curricular.edit");
   const config = await prisma.programCurricularConfiguration.findUnique({ where: { programId }, select: { periodCount: true, periodLabel: true, periodDurationWeeks: true } });
   if (!config || termNumber > config.periodCount) throw new Error("El período destino no existe.");
   const target = await prisma.curriculumMapTerm.findUnique({ where: { mapId_number: { mapId, number: termNumber } } });
@@ -158,7 +158,7 @@ export async function updateCurricularCourse(form: FormData) {
   if (!Number.isInteger(programId) || !Number.isInteger(mapId) || !Number.isInteger(mapCourseId) || !Number.isInteger(termNumber) || termNumber < 1 || !name || !Number.isInteger(credits) || credits < 1 || credits > 30) {
     throw new Error("Completa el nombre y los créditos válidos del curso.");
   }
-  const program = await requireProgramScope(userId, programId);
+  const program = await requireProgramScope(userId, programId, "curricular.edit");
   const configuration = await prisma.programCurricularConfiguration.findUnique({ where: { programId }, select: { periodCount: true } });
   if (!configuration || termNumber > configuration.periodCount) throw new Error("El período destino no existe en la configuración del programa.");
   const mapCourse = await prisma.curriculumMapCourse.findFirst({
@@ -193,7 +193,7 @@ export async function uploadCourseDocument(form: FormData) {
   const file = form.get("file");
   if (!Number.isInteger(programId) || !Number.isInteger(mapId) || !Number.isInteger(mapCourseId) || !(file instanceof File) || file.size < 1) throw new Error("Selecciona un documento del curso.");
   if (!isAllowedCourseFile(file)) throw new Error("Adjunta un archivo PDF, Word o Excel.");
-  const program = await requireProgramScope(userId, programId);
+  const program = await requireProgramScope(userId, programId, "curricular.edit");
   const mapCourse = await prisma.curriculumMapCourse.findFirst({ where: { id: mapCourseId, mapId, map: { programId, institutionId: program.institutionId }, course: { institutionId: program.institutionId } }, select: { courseId: true, course: { select: { code: true } } } });
   if (!mapCourse) throw new Error("El curso no pertenece a la malla seleccionada.");
   const attachment = await storeCourseAttachment({ institutionId: program.institutionId, courseId: mapCourse.courseId, courseCode: mapCourse.course.code, userId, file });
@@ -205,7 +205,7 @@ export async function publishCurriculumMap(form: FormData) {
   const userId = await requireCurriciaUser();
   const programId = Number(text(form, "programId"));
   const mapId = Number(text(form, "mapId"));
-  const program = await requireProgramScope(userId, programId);
+  const program = await requireProgramScope(userId, programId, "curricular.publish");
   const map = await prisma.curriculumMap.findFirst({ where: { id: mapId, programId, institutionId: program.institutionId, status: "DRAFT" }, include: { terms: true, courses: { include: { course: true } }, prerequisites: true } });
   if (!map) throw new Error("Solo se puede publicar una malla borrador del programa.");
   const snapshot = { version: map.version, terms: map.terms.map(({ id, number, label, durationWeeks }) => ({ id, number, label, durationWeeks })), courses: map.courses.map(({ id, termId, courseId, type, area, position, posX, posY, course }) => ({ id, termId, courseId, type, area, position, posX, posY, code: course.code, name: course.name, credits: course.credits })), prerequisites: map.prerequisites.map(({ id, prerequisiteCourseId, dependentCourseId }) => ({ id, prerequisiteCourseId, dependentCourseId })) };
@@ -220,7 +220,7 @@ export async function createCurriculumMapVersion(form: FormData) {
   const userId = await requireCurriciaUser();
   const programId = Number(text(form, "programId"));
   const sourceMapId = Number(text(form, "mapId"));
-  const program = await requireProgramScope(userId, programId);
+  const program = await requireProgramScope(userId, programId, "curricular.edit");
   const source = await prisma.curriculumMap.findFirst({ where: { id: sourceMapId, programId, institutionId: program.institutionId }, include: { terms: true, courses: true, prerequisites: true } });
   if (!source) throw new Error("Malla de origen no encontrada.");
   await prisma.$transaction(async (tx) => {

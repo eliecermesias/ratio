@@ -63,7 +63,7 @@ export async function loginAction(
   }
 
   try {
-    await signIn("credentials", { email, password, redirectTo: "/dashboard" });
+    await signIn("credentials", { email, password, redirectTo: "/seleccionar-ies" });
   } catch (error) {
     if (error instanceof AuthError) {
       return { error: authErrorMessage(error) };
@@ -120,7 +120,7 @@ export async function registerAction(
   }
 
   try {
-    await signIn("credentials", { email, password, redirectTo: "/dashboard" });
+    await signIn("credentials", { email, password, redirectTo: "/seleccionar-ies" });
   } catch (error) {
     if (error instanceof AuthError) {
       return { error: authErrorMessage(error) };
@@ -132,7 +132,7 @@ export async function registerAction(
 }
 
 export async function githubLoginAction() {
-  await signIn("github", { redirectTo: "/dashboard" });
+  await signIn("github", { redirectTo: "/seleccionar-ies" });
 }
 
 export async function googleLoginAction() {

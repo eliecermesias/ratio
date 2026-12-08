@@ -12,11 +12,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!session?.user?.id) return new NextResponse("No autorizado", { status: 401 });
   const attachmentId = Number((await params).id);
   if (!Number.isInteger(attachmentId) || attachmentId < 1) return new NextResponse("Documento inválido", { status: 400 });
-  const attachment = await prisma.courseDocumentAttachment.findUnique({ where: { id: attachmentId }, select: { storagePath: true, pdfPath: true, mimeType: true, originalName: true, course: { select: { programs: { select: { programId: true } } } } } });
+  const attachment = await prisma.courseDocumentAttachment.findUnique({ where: { id: attachmentId }, select: { courseId: true, storagePath: true, pdfPath: true, mimeType: true, originalName: true, course: { select: { programs: { select: { programId: true } } } } } });
   if (!attachment) return new NextResponse("Documento no encontrado", { status: 404 });
   let authorized = false;
   for (const relation of attachment.course.programs) {
-    try { await requireProgramScope(Number(session.user.id), relation.programId); authorized = true; break; } catch { /* prueba el siguiente programa asociado */ }
+    try { await requireProgramScope(Number(session.user.id), relation.programId, "curricular.read_assigned", attachment.courseId); authorized = true; break; } catch { /* prueba el siguiente programa asociado */ }
   }
   if (!authorized) return new NextResponse("No autorizado", { status: 403 });
   const relativePath = attachment.pdfPath ?? attachment.storagePath;

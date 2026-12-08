@@ -15,6 +15,9 @@ test("el esquema declara el agregado institucional y sus relaciones", async () =
     "UserInstitution",
     "UserProgram",
     "UserActiveContext",
+    "InstitutionalResponsibility",
+    "ResponsibilityAssignment",
+    "TeachingAssignment",
   ]) {
     assert.match(schema, new RegExp(`model ${model} \\{`));
   }
@@ -25,6 +28,10 @@ test("el esquema declara el agregado institucional y sus relaciones", async () =
   assert.match(schema, /@@unique\(\[institutionId, sniesCode\]\)/);
   assert.match(schema, /isArchived\s+Boolean\s+@default\(false\) @map\("is_archived"\)/);
   assert.match(schema, /disabledByInstitution\s+Boolean\s+@default\(false\) @map\("disabled_by_institution"\)/);
+  assert.match(schema, /enum ResponsibilityCode/);
+  assert.match(schema, /enum ResponsibilityScopeType/);
+  assert.match(schema, /enum TeachingAssignmentStatus/);
+  assert.match(schema, /@@index\(\[userId, institutionId, status, startsAt, endsAt\]\)/);
 });
 
 test("el esquema incluye sincronización, permisos, solicitudes y auditoría", async () => {

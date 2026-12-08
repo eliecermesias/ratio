@@ -4,6 +4,7 @@ import { UserAiConnectionRepository } from "./connections-repository.ts";
 import { AiProviderError, canUseFallback, createApiKeyAdapter, type AiFailureKind } from "./provider-adapters.ts";
 import { copilotPreviewIsEnabled, createCopilotChatPreviewAdapter, parseCopilotTokenBundle, refreshCopilotToken } from "./copilot-chat-preview.ts";
 import { secretStoreFromEnvironment } from "../security/secret-store.ts";
+import { authorizeInstitutionalAction } from "../institutional-authorization.ts";
 
 export class AiExecutionError extends Error {
   readonly code: "NOT_CONFIGURED" | "CONTEXT_CHANGED" | "PROVIDER_FAILED";
@@ -21,6 +22,8 @@ export async function executePersonalAiRequest(db: PrismaClient, input: {
   userId: number;
   prompt: string;
   institutionId?: number;
+  programId?: number;
+  courseId?: number;
   fetcher?: typeof fetch;
 }) {
   if (!input.userId || !input.prompt.trim() || input.prompt.length > 200_000) throw new AiExecutionError("PROVIDER_FAILED", "USER_INPUT");
@@ -39,6 +42,10 @@ export async function executePersonalAiRequest(db: PrismaClient, input: {
   const activeInstitutionId = user.activeContext?.activeInstitutionId;
   if (input.institutionId !== undefined && activeInstitutionId !== input.institutionId) throw new AiExecutionError("CONTEXT_CHANGED");
   if (activeInstitutionId && !(user.accountMode === "CORPORATE" && user.corporateInstitutionId === activeInstitutionId) && !user.institutionMemberships.some((membership) => membership.institutionId === activeInstitutionId)) throw new AiExecutionError("CONTEXT_CHANGED");
+  if (input.programId && activeInstitutionId) {
+    try { await authorizeInstitutionalAction(input.userId, "curricular.read", { institutionId: activeInstitutionId, programId: input.programId, courseId: input.courseId }); }
+    catch { throw new AiExecutionError("CONTEXT_CHANGED"); }
+  }
   const repo = new UserAiConnectionRepository(db as never);
   const primary = await repo.getExecutionMaterial(input.userId, user.defaultAiConnectionId);
   const store = secretStoreFromEnvironment();

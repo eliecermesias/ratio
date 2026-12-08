@@ -18,7 +18,7 @@ export default async function AuthPage() {
   const session = await auth();
 
   if (session?.user) {
-    redirect("/dashboard");
+    redirect("/seleccionar-ies");
   }
 
   const githubEnabled = Boolean(

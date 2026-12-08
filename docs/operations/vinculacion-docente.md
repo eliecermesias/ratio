@@ -41,3 +41,17 @@ Cuando el docente tiene una configuración válida de IES y programas, el dashbo
 ## Confirmaciones, errores y auditoría
 
 SweetAlert2 comunica confirmaciones y resultados en español. El mensaje de éxito aparece solo después de la respuesta exitosa del servidor. Los errores visibles no exponen información técnica ni datos de otras instituciones. La autorización, propiedad y cascada se aplican en servidor; la interfaz solo guía la interacción.
+# Responsabilidades y asignaciones docentes
+
+La vinculación a una IES o programa identifica una relación personal; no concede por sí sola acceso privado ni gobierno curricular.
+
+## Flujo operativo
+
+1. Configuración mantiene la membresía y la institución activa.
+2. Una persona con permiso de delegación crea una responsabilidad con IES, alcance y vigencia.
+3. Un responsable con alcance sobre el programa crea una asignación docente para curso, grupo y período.
+4. PlaneaIA y los módulos docentes consultan únicamente asignaciones vigentes.
+5. CurricIA usa responsabilidades separadas para editar, revisar, aprobar y publicar.
+6. Al cerrar o revocar una asignación, las consultas nuevas se rechazan; el historial queda disponible solo para usuarios autorizados.
+
+El cambio de institución activa invalida el contexto derivado anterior. Las rutas, Server Actions, APIs, archivos y servicios de IA vuelven a resolver la autorización en servidor.

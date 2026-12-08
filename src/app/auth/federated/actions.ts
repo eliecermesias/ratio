@@ -21,7 +21,7 @@ export async function chooseFederatedAccountMode(_state: FederatedOnboardingStat
 
   if (mode === "INDIVIDUAL") {
     await prisma.user.update({ where: { id: userId }, data: { accountMode: "INDIVIDUAL", corporateInstitutionId: null, federatedOnboardingCompletedAt: new Date() } });
-    redirect("/dashboard");
+    redirect("/seleccionar-ies");
   }
 
   const provider = user.accounts.find((account) => account.provider === "google" || account.provider === "microsoft-entra-id")?.provider;
@@ -34,5 +34,5 @@ export async function chooseFederatedAccountMode(_state: FederatedOnboardingStat
     if (error instanceof Error && error.message.startsWith("CORPORATE_")) return { error: "No hay una asociación institucional única y validada para esta cuenta. Puedes continuar como cuenta individual o solicitar revisión." };
     return { error: "No pudimos completar el alta corporativa. No se aplicaron cambios; inténtalo nuevamente." };
   }
-  redirect("/dashboard");
+  redirect("/seleccionar-ies");
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getCurriciaPrograms } from "@/lib/curricia/access";
+import { getCurriciaPrograms, requireProgramScope } from "@/lib/curricia/access";
 import { redirect } from "next/navigation";
 import { createCourseDocument, transitionCourseDocument } from "../document-actions";
 
@@ -17,6 +17,11 @@ export default async function CurricularDocumentsPage({ searchParams }: { search
   const selectedStatus = ["DRAFT", "IN_REVIEW", "APPROVED", "CURRENT", "OBSOLETE", "ARCHIVED"].includes(query.status ?? "") ? query.status : undefined;
   const program = programs.find((item) => item.program.id === programId)?.program;
   if (!program) return <main className="curricia-page"><section className="curricia-empty"><h1>No hay programas asociados</h1></section></main>;
+  try {
+    await requireProgramScope(Number(session.user.id), program.id);
+  } catch {
+    return <main className="curricia-page"><section className="curricia-empty"><h1>Acceso no disponible</h1><p>No tienes una responsabilidad vigente para consultar este programa.</p></section></main>;
+  }
   const map = await prisma.curriculumMap.findFirst({ where: { programId, status: { in: ["DRAFT", "CURRENT"] } }, orderBy: { version: "desc" }, include: { courses: { include: { course: true, term: true }, orderBy: { term: { number: "asc" } } } } });
   const academicPeriods = await prisma.academicPeriod.findMany({ where: { institutionId: program.institutionId, status: { not: "ARCHIVED" } }, orderBy: { startsAt: "desc" } });
   const labelConfiguration = program.curricularConfiguration?.documentLabel ?? "Microcurrículo";

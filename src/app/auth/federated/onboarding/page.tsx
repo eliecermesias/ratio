@@ -10,7 +10,7 @@ export default async function FederatedOnboardingPage() {
   if (!userId) redirect("/auth");
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, federatedOnboardingCompletedAt: true } });
   if (!user) redirect("/auth");
-  if (user.federatedOnboardingCompletedAt) redirect("/dashboard");
+  if (user.federatedOnboardingCompletedAt) redirect("/seleccionar-ies");
   const domain = user.email ? normalizeInstitutionDomain(user.email) : null;
   const candidates = domain ? await prisma.institutionDomainCandidate.findMany({ where: { domain, status: "HIGH_CONFIDENCE" }, include: { institution: { select: { officialName: true, officialStatus: true, isEnabled: true } } }, take: 2 }) : [];
   const eligible = candidates.length === 1 && candidates[0]?.institution.officialStatus === "ACTIVE" && candidates[0].institution.isEnabled;

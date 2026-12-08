@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { isSuperadmin } from "@/lib/catalog/access";
+import { getEffectiveInstitutionalPermissions } from "@/lib/institutional-authorization";
 
 import { Dashboard } from "./dashboard";
 
@@ -13,9 +14,13 @@ export default async function DashboardPage() {
     redirect("/auth");
   }
 
-  const [account, isAdmin] = await Promise.all([
+  const activeContext = await prisma.userActiveContext.findUnique({ where: { userId: Number(session.user.id) }, select: { activeInstitution: { select: { isEnabled: true, officialStatus: true } } } });
+  if (!activeContext || !activeContext.activeInstitution.isEnabled || activeContext.activeInstitution.officialStatus !== "ACTIVE") redirect("/seleccionar-ies");
+
+  const [account, isAdmin, institutionalPermissions] = await Promise.all([
     prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { accountMode: true, corporateInstitutionId: true } }),
     isSuperadmin(Number(session.user.id)),
+    getEffectiveInstitutionalPermissions(Number(session.user.id)),
   ]);
   const memberships = await prisma.userInstitution.findMany({
       where: { userId: Number(session.user.id), isActive: true, ...(account?.accountMode === "CORPORATE" ? { institutionId: account.corporateInstitutionId ?? -1 } : {}), programs: { some: { isActive: true, program: { isEnabled: true, officialStatus: "ACTIVE" } } } },
@@ -35,6 +40,7 @@ export default async function DashboardPage() {
       userName={session.user.name ?? session.user.email ?? "Docente"}
       onboardingPending={!academicInstitutions.length}
       isAdmin={isAdmin}
+      institutionalPermissions={[...institutionalPermissions]}
       academicInstitutions={academicInstitutions}
     />
   );

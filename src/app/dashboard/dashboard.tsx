@@ -88,16 +88,19 @@ export async function DashboardLayout({
   children,
   activePath = "/dashboard",
   isAdmin = false,
+  institutionalPermissions = [],
   breadcrumbLabel,
 }: {
   userName: string;
   children: ReactNode;
   activePath?: string;
   isAdmin?: boolean;
+  institutionalPermissions?: string[];
   breadcrumbLabel?: string;
 }) {
   const navigation = await getTranslations("Navigation");
-  const globalNavigation = await getResolvedNavigation({ key: "global-sidebar", activePath, permissions: new Set(isAdmin ? ["*"] : []), fallback: true });
+  const permissions = new Set(isAdmin ? ["*", ...institutionalPermissions] : institutionalPermissions);
+  const globalNavigation = await getResolvedNavigation({ key: "global-sidebar", activePath, permissions, fallback: true });
   const initials = userName.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   const institutionsActive = activePath.startsWith("/configuracion/instituciones");
   const catalogActive = activePath.startsWith("/configuracion/instituciones/catalogo");
@@ -128,6 +131,9 @@ export async function DashboardLayout({
     } else {
       breadcrumbItems.push({ label: navigation("settings"), icon: <Icon name="settings" size={16} /> });
     }
+  } else if (activePath.startsWith("/seguridad")) {
+    breadcrumbItems.push({ label: "Seguridad", href: activePath === "/seguridad" ? undefined : "/seguridad", icon: <Icon name="shield" size={16} /> });
+    if (breadcrumbLabel && activePath !== "/seguridad") breadcrumbItems.push({ label: breadcrumbLabel, icon: <Icon name="document" size={16} /> });
   } else if (institutionsActive) {
     if (breadcrumbLabel) breadcrumbItems.push({ label: navigation("institutions"), href: "/configuracion/instituciones", icon: <Icon name="building" size={16} /> });
     else breadcrumbItems.push({ label: navigation("institutions"), icon: <Icon name="building" size={16} /> });
@@ -158,6 +164,7 @@ export async function DashboardLayout({
             </div>
           </div>
           <div className="header-actions">
+            <Link className="context-switcher" href="/seleccionar-ies" aria-label="Cambiar institución activa">Cambiar IES</Link>
             <button aria-label="Notificaciones"><Icon name="bell" size={19} /></button>
             <span className="avatar">{initials}</span>
             <form action={async () => { "use server"; await signOut({ redirectTo: "/" }); }}>
@@ -176,14 +183,16 @@ export function Dashboard({
   onboardingPending = false,
   isAdmin = false,
   academicInstitutions = [],
+  institutionalPermissions = [],
 }: {
   userName: string;
   onboardingPending?: boolean;
   isAdmin?: boolean;
   academicInstitutions?: { institutionName:string; sniesCode:string; programs:string[] }[];
+  institutionalPermissions?: string[];
 }) {
   return (
-    <DashboardLayout userName={userName} isAdmin={isAdmin}>
+    <DashboardLayout userName={userName} isAdmin={isAdmin} institutionalPermissions={institutionalPermissions}>
       {onboardingPending ? (
         <section className="onboarding-dashboard-card">
           <p className="eyebrow">Primer paso</p>
@@ -201,7 +210,7 @@ export function Dashboard({
           {academicInstitutions.length>0&&<section className="module-catalog" aria-labelledby="module-catalog-title">
             <div className="module-catalog-heading"><div><p className="eyebrow">Tu espacio académico</p><h2 id="module-catalog-title">Submódulos docentes</h2><p>Accede a tus herramientas usando el contexto de tus instituciones y programas asociados.</p></div></div>
             <div className="module-context-list">{academicInstitutions.map((institution,index)=><span key={`${institution.sniesCode}-${index}`}><strong>{institution.institutionName}</strong> · {institution.programs.join(", ")}</span>)}</div>
-            <div className="module-catalog-grid">{academicModules.map(module=>{const tooltipId=`dashboard-module-tooltip-${module.slug}`;return <Link className="module-catalog-card" href={module.route} key={module.slug} aria-describedby={tooltipId}><span className="dashboard-module-logo-wrap"><ModuleLogo className="dashboard-module-logo" module={module} /><span className="dashboard-module-tooltip" id={tooltipId} role="tooltip"><strong>{module.name}</strong>{module.friendlyMessage}</span></span><span><small>{module.description}</small></span><span className="module-catalog-arrow">→</span></Link>;})}</div>
+            <div className="module-catalog-grid">{academicModules.filter(module => module.slug !== "curricia" || isAdmin || institutionalPermissions.includes("curricular.read") || institutionalPermissions.includes("curricular.read_assigned")).map(module=>{const tooltipId=`dashboard-module-tooltip-${module.slug}`;return <Link className="module-catalog-card" href={module.route} key={module.slug} aria-describedby={tooltipId}><span className="dashboard-module-logo-wrap"><ModuleLogo className="dashboard-module-logo" module={module} /><span className="dashboard-module-tooltip" id={tooltipId} role="tooltip"><strong>{module.name}</strong>{module.friendlyMessage}</span></span><span><small>{module.description}</small></span><span className="module-catalog-arrow">→</span></Link>;})}</div>
           </section>}
 
           <section className="metrics-grid" aria-label="Resumen académico">

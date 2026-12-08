@@ -16,7 +16,7 @@ export async function createCourseDocument(form: FormData) {
   const label = value(form, "label");
   const replacesId = Number(value(form, "replacesId")) || null;
   if (!programId || !mapId || !courseId || !academicPeriod) throw new Error("Curso, malla y período académico son obligatorios.");
-  const program = await requireProgramScope(userId, programId);
+  const program = await requireProgramScope(userId, programId, "curricular.edit");
   const configuration = await prisma.programCurricularConfiguration.findUnique({ where: { programId }, select: { documentLabel: true } });
   const courseInMap = await prisma.curriculumMapCourse.findFirst({ where: { id: courseId, mapId, map: { programId } }, select: { courseId: true } });
   if (!courseInMap) throw new Error("El curso no pertenece a la malla seleccionada.");
@@ -34,7 +34,7 @@ export async function transitionCourseDocument(form: FormData) {
   const toStatus = value(form, "toStatus") as "DRAFT" | "IN_REVIEW" | "APPROVED" | "CURRENT" | "OBSOLETE" | "ARCHIVED";
   const document = await prisma.courseCurricularDocument.findUnique({ where: { id }, select: { id: true, programId: true, courseId: true, replacesId: true, status: true } });
   if (!document) throw new Error("Documento no encontrado.");
-  await requireProgramScope(userId, document.programId);
+  await requireProgramScope(userId, document.programId, toStatus === "CURRENT" ? "curricular.publish" : "curricular.review");
   if (!canTransitionDocument(document.status, toStatus)) throw new Error("La transición de estado no está permitida.");
   await prisma.$transaction(async (tx) => {
     await tx.courseCurricularDocument.update({ where: { id }, data: { status: toStatus } });
@@ -54,7 +54,7 @@ export async function saveCourseDocumentContent(form: FormData) {
   const id = Number(value(form, "documentId"));
   const document = await prisma.courseCurricularDocument.findUnique({ where: { id }, select: { id: true, programId: true, status: true, content: true } });
   if (!document) throw new Error("Documento no encontrado.");
-  await requireProgramScope(userId, document.programId);
+  await requireProgramScope(userId, document.programId, "curricular.edit");
   if (document.status === "ARCHIVED" || document.status === "OBSOLETE") throw new Error("Los documentos obsoletos o archivados son de solo lectura.");
   const content = { results: value(form, "results"), contents: value(form, "contents"), activities: value(form, "activities"), evidences: value(form, "evidences"), evaluation: value(form, "evaluation"), resources: value(form, "resources"), bibliography: value(form, "bibliography") };
   await prisma.courseCurricularDocument.update({ where: { id }, data: { content } });
@@ -70,7 +70,7 @@ export async function addDocumentReference(form: FormData) {
   const frameworkCode = value(form, "frameworkCode") || null;
   const document = await prisma.courseCurricularDocument.findUnique({ where: { id: documentId }, select: { id: true, programId: true, institutionId: true, status: true } });
   if (!document || !type || !code || !title) throw new Error("Referencia curricular incompleta.");
-  await requireProgramScope(userId, document.programId);
+  await requireProgramScope(userId, document.programId, "curricular.edit");
   if (document.status === "ARCHIVED" || document.status === "OBSOLETE") throw new Error("No se puede editar un documento histórico.");
   const reference = await prisma.curricularReference.upsert({ where: { programId_type_code: { programId: document.programId, type, code } }, create: { institutionId: document.institutionId, programId: document.programId, type, code, title, frameworkCode }, update: { title, frameworkCode, isActive: true } });
   await prisma.courseDocumentReference.upsert({ where: { documentId_referenceId: { documentId, referenceId: reference.id } }, create: { documentId, referenceId: reference.id, relationLabel: frameworkCode ? "Marco " + frameworkCode : null }, update: { relationLabel: frameworkCode ? "Marco " + frameworkCode : null } });
@@ -83,7 +83,7 @@ export async function removeDocumentReference(form: FormData) {
   const referenceId = Number(value(form, "referenceId"));
   const document = await prisma.courseCurricularDocument.findUnique({ where: { id: documentId }, select: { programId: true, status: true } });
   if (!document) throw new Error("Documento no encontrado.");
-  await requireProgramScope(userId, document.programId);
+  await requireProgramScope(userId, document.programId, "curricular.edit");
   if (document.status === "ARCHIVED" || document.status === "OBSOLETE") throw new Error("No se puede editar un documento histórico.");
   await prisma.courseDocumentReference.deleteMany({ where: { documentId, referenceId } });
   revalidatePath("/curricia/documentos/" + documentId);

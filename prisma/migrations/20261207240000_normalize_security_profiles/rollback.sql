@@ -1,0 +1,3 @@
+UPDATE security_profiles
+SET status = 'INACTIVE'
+WHERE code IN ('TEST_USBCALI_RECTOR', 'TEST_USC_RECTOR');
