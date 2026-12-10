@@ -5,7 +5,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { ModuleLogo } from "@/components/module-logo";
 import { academicModules } from "@/lib/academic-modules";
 
-import brandBoard from "../../Context/Designer (1).png";
+import brandBoard from "../../public/images/pantalla_ratio.png";
 
 type IconName =
   | (typeof academicModules)[number]["icon"]

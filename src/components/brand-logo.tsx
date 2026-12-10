@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import ratioLogo from "../../Context/Logo_Ratio.png";
+import ratioLogo from "../../public/images/RATIO.png";
 
 type BrandLogoProps = {
   className?: string;
