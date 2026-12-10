@@ -30,9 +30,9 @@ test("Mis instituciones muestra desasociación, vínculos archivados y confirmac
 
 test("la administración está protegida y distingue controles globales",async()=>{
   const page=await readFile(new URL("../../src/app/configuracion/instituciones/catalogo/page.tsx",import.meta.url),"utf8");
-  const sidebar=await readFile(new URL("../../src/app/dashboard/sidebar-configuration-menu.tsx",import.meta.url),"utf8");
+  const navigation=await readFile(new URL("../../src/components/dynamic-navigation.tsx",import.meta.url),"utf8");
   assert.match(page,/isSuperadmin/);assert.match(page,/runManualSync/);assert.match(page,/updateSyncSchedule/);assert.match(page,/activePath="\/configuracion\/instituciones\/catalogo"/);
-  assert.doesNotMatch(page,/Revisar dominios institucionales/);assert.doesNotMatch(sidebar,/Revisión de dominios/);
+  assert.doesNotMatch(page,/Revisar dominios institucionales/);assert.match(navigation,/export function DynamicNavigation/);assert.match(navigation,/aria-expanded/);assert.match(navigation,/aria-current/);
 });
 
 test("dashboard mantiene un acceso institucional responsive",async()=>{

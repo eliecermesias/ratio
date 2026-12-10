@@ -187,17 +187,21 @@ export function Dashboard({
   onboardingPending = false,
   isAdmin = false,
   academicInstitutions = [],
+  activeInstitutionName = "",
   institutionalPermissions = [],
+  curriciaAvailable = false,
 }: {
   userName: string;
   onboardingPending?: boolean;
   isAdmin?: boolean;
   academicInstitutions?: { institutionName:string; sniesCode:string; programs:string[] }[];
+  activeInstitutionName?: string;
   institutionalPermissions?: string[];
+  curriciaAvailable?: boolean;
 }) {
   return (
     <DashboardLayout userName={userName} isAdmin={isAdmin} institutionalPermissions={institutionalPermissions}>
-      {onboardingPending ? (
+      {onboardingPending && !curriciaAvailable ? (
         <section className="onboarding-dashboard-card">
           <p className="eyebrow">Primer paso</p>
           <h1>Completa tu perfil institucional</h1>
@@ -208,13 +212,13 @@ export function Dashboard({
       ) : (
         <>
           <section className="welcome-row">
-            <div><p className="eyebrow">Panel docente</p><h1>Hola, {userName.split(" ")[0]}</h1><p>{academicInstitutions.length} IES asociadas <i /> {academicInstitutions.reduce((total,institution)=>total+institution.programs.length,0)} programas académicos</p></div>
+            <div><p className="eyebrow">Panel docente</p><h1>Hola, {userName.split(" ")[0]}</h1><p>IES activa: <strong>{activeInstitutionName}</strong> <i /> {academicInstitutions.length} IES asociadas <i /> {academicInstitutions.reduce((total,institution)=>total+institution.programs.length,0)} programas académicos</p></div>
           </section>
 
-          {academicInstitutions.length>0&&<section className="module-catalog" aria-labelledby="module-catalog-title">
+          {(academicInstitutions.length > 0 || curriciaAvailable) && <section className="module-catalog" aria-labelledby="module-catalog-title">
             <div className="module-catalog-heading"><div><p className="eyebrow">Tu espacio académico</p><h2 id="module-catalog-title">Submódulos docentes</h2><p>Accede a tus herramientas usando el contexto de tus instituciones y programas asociados.</p></div></div>
             <div className="module-context-list">{academicInstitutions.map((institution,index)=><span key={`${institution.sniesCode}-${index}`}><strong>{institution.institutionName}</strong></span>)}</div>
-            <div className="module-catalog-grid">{academicModules.filter(module => module.slug !== "curricia" || isAdmin || institutionalPermissions.includes("curricular.read") || institutionalPermissions.includes("curricular.read_assigned")).map(module=>{const tooltipId=`dashboard-module-tooltip-${module.slug}`;return <Link className="module-catalog-card" href={module.route} key={module.slug} aria-describedby={tooltipId}><span className="dashboard-module-logo-wrap"><ModuleLogo className="dashboard-module-logo" module={module} /><span className="dashboard-module-tooltip" id={tooltipId} role="tooltip"><strong>{module.name}</strong>{module.friendlyMessage}</span></span><span><small>{module.description}</small></span><span className="module-catalog-arrow">→</span></Link>;})}</div>
+            <div className="module-catalog-grid">{academicModules.filter(module => module.slug !== "curricia" || isAdmin || curriciaAvailable || institutionalPermissions.includes("curricular.read") || institutionalPermissions.includes("curricular.read_assigned")).map(module=>{const tooltipId=`dashboard-module-tooltip-${module.slug}`;return <Link className="module-catalog-card" href={module.route} key={module.slug} aria-describedby={tooltipId}><span className="dashboard-module-logo-wrap"><ModuleLogo className="dashboard-module-logo" module={module} /><span className="dashboard-module-tooltip" id={tooltipId} role="tooltip"><strong>{module.name}</strong>{module.friendlyMessage}</span></span><span><small>{module.description}</small></span><span className="module-catalog-arrow">→</span></Link>;})}</div>
           </section>}
 
           <section className="metrics-grid" aria-label="Resumen académico">

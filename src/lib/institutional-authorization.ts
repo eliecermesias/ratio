@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/prisma";
-import { isWithinDates, scopeMatches, type ScopeInput } from "@/lib/institutional-authorization-policy";
+import { prisma } from "./prisma.ts";
+import { isWithinDates, scopeMatches, type ScopeInput } from "./institutional-authorization-policy.ts";
 
 export type InstitutionalAction =
   | "curricular.read"
@@ -75,27 +75,41 @@ export async function resolveInstitutionalContext(userId: number, institutionId:
 async function hasResponsibility(userId: number, action: InstitutionalAction, resource: ScopeInput, now: Date) {
   const assignments = await prisma.responsibilityAssignment.findMany({
     where: { userId, institutionId: resource.institutionId, ...activeStatuses, responsibility: { isActive: true, permissionLinks: { some: { permission: { code: action } } } } },
-    select: { id: true, responsibilityId: true, scopeType: true, scopeId: true, startsAt: true, endsAt: true },
+    select: { id: true, responsibilityId: true, scopeType: true, scopeId: true, startsAt: true, endsAt: true, responsibility: { select: { code: true } } },
   });
-  const direct = assignments.find((assignment) => isWithinDates(assignment.startsAt, assignment.endsAt, now) && scopeMatches(assignment.scopeType, assignment.scopeId, resource));
+  const direct = assignments.find((assignment) => isWithinDates(assignment.startsAt, assignment.endsAt, now) && (scopeMatches(assignment.scopeType, assignment.scopeId, resource) || (action === "curricular.read" && assignment.responsibility.code === "DOCENTE")));
   if (direct) return direct;
   const profiles = await prisma.userSecurityProfileAssignment.findMany({
     where: { userId, institutionId: resource.institutionId, ...activeStatuses, profile: { status: "ACTIVE", type: "INSTITUTIONAL", responsibilities: { some: { responsibility: { isActive: true, permissionLinks: { some: { permission: { code: action } } } } } } } },
-    select: { id: true, scopeType: true, scopeId: true, startsAt: true, endsAt: true, profile: { select: { responsibilities: { where: { responsibility: { isActive: true, permissionLinks: { some: { permission: { code: action } } } } }, select: { responsibilityId: true } } } } },
+    select: { id: true, scopeType: true, scopeId: true, startsAt: true, endsAt: true, profile: { select: { responsibilities: { where: { responsibility: { isActive: true, permissionLinks: { some: { permission: { code: action } } } } }, select: { responsibilityId: true, responsibility: { select: { code: true } } } } } } },
   });
-  const profile = profiles.find((assignment) => isWithinDates(assignment.startsAt, assignment.endsAt, now) && scopeMatches(assignment.scopeType ?? "INSTITUTION", assignment.scopeId, resource));
+  const profile = profiles.find((assignment) => isWithinDates(assignment.startsAt, assignment.endsAt, now) && (scopeMatches(assignment.scopeType ?? "INSTITUTION", assignment.scopeId, resource) || (action === "curricular.read" && assignment.profile.responsibilities.some(({ responsibility }) => responsibility.code === "DOCENTE"))));
   if (!profile) return null;
   const responsibilityId = profile.profile.responsibilities[0]?.responsibilityId;
   return responsibilityId ? { id: profile.id, responsibilityId, scopeType: profile.scopeType ?? "INSTITUTION", scopeId: profile.scopeId, startsAt: profile.startsAt, endsAt: profile.endsAt } : null;
 }
 
 async function hasTeachingRead(userId: number, resource: ScopeInput, now: Date) {
-  if (!resource.programId || !resource.courseId) return null;
-  const assignments = await prisma.teachingAssignment.findMany({
-    where: { userId, institutionId: resource.institutionId, programId: resource.programId, courseId: resource.courseId, ...activeStatuses },
-    select: { id: true, startsAt: true, endsAt: true },
-  });
-  return assignments.find((assignment) => isWithinDates(assignment.startsAt, assignment.endsAt, now)) ?? null;
+  if (!resource.programId) return null;
+  if (resource.courseId) {
+    const assignments = await prisma.teachingAssignment.findMany({
+      where: { userId, institutionId: resource.institutionId, programId: resource.programId, courseId: resource.courseId, ...activeStatuses },
+      select: { id: true, startsAt: true, endsAt: true },
+    });
+    return assignments.find((assignment) => isWithinDates(assignment.startsAt, assignment.endsAt, now)) ?? null;
+  }
+  const [programLink, teachingAssignment] = await Promise.all([
+    prisma.userProgram.findFirst({
+      where: { programId: resource.programId, isActive: true, isArchived: false, disabledByInstitution: false, userInstitution: { userId, institutionId: resource.institutionId, isActive: true, isArchived: false } },
+      select: { id: true },
+    }),
+    prisma.teachingAssignment.findFirst({
+      where: { userId, institutionId: resource.institutionId, programId: resource.programId, ...activeStatuses },
+      select: { id: true, startsAt: true, endsAt: true },
+    }),
+  ]);
+  if (programLink) return { id: programLink.id, startsAt: now, endsAt: null };
+  return teachingAssignment && isWithinDates(teachingAssignment.startsAt, teachingAssignment.endsAt, now) ? teachingAssignment : null;
 }
 
 export async function authorizeInstitutionalAction(userId: number, action: InstitutionalAction, resource: ScopeInput) {
@@ -120,6 +134,21 @@ export async function authorizeInstitutionalAction(userId: number, action: Insti
   const assignedRead = platformOperator ? null : action === "curricular.read_assigned" || action === "curricular.read" ? await hasTeachingRead(userId, resource, now) : null;
   if (!platformOperator && !responsibility && !assignedRead) {
     await writeDenied(userId, resource, action, platformOperator ? "operador de plataforma no identificado" : "sin responsabilidad o asignación vigente");
+    const shadowMode = process.env.RATIO_AUTH_ENFORCEMENT_MODE === "SHADOW" && process.env.NODE_ENV !== "production";
+    if (shadowMode) {
+      await prisma.auditEvent.create({
+        data: {
+          actorId: userId,
+          institutionId: resource.institutionId,
+          action: "INSTITUTIONAL_AUTHORIZATION_SHADOW_ALLOWED",
+          resourceType: resource.documentId ? "CourseCurricularDocument" : resource.courseId ? "AcademicCourseCatalog" : "AcademicProgramCatalogEntry",
+          resourceId: String(resource.documentId ?? resource.courseId ?? resource.programId ?? resource.institutionId),
+          result: "SUCCESS",
+          changes: { action, reason: "shadow mode operativo; requiere migración controlada", enforcementMode: "SHADOW" },
+        },
+      });
+      return { responsibility: null, teachingAssignment: null, superadmin: false, institutionId: resource.institutionId, enforcementMode: "SHADOW" as const };
+    }
     throw new Error("No tienes una responsabilidad o asignación vigente para esta operación.");
   }
   await prisma.auditEvent.create({

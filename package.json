@@ -20,7 +20,8 @@
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "data:reconcile-academic-structure": "node --env-file-if-exists=.env scripts/reconcile-official-academic-structure.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

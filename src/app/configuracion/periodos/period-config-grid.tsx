@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArchiveBoxIcon, CheckIcon, ChevronDownIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { TemporaryUpdateNotification, useTemporaryUpdateNotification } from "@/components/temporary-update-notification";
+import { confirmTableDelete, notifyTableError, notifyTableSaved } from "@/components/sweet-alert-feedback";
 import { archiveAcademicPeriod, saveAcademicPeriod } from "./actions";
 
 type Period = {
@@ -22,16 +22,21 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
   const [openInstitution, setOpenInstitution] = useState<number | null>(institutions[0]?.id ?? null);
   const [addingInstitution, setAddingInstitution] = useState<number | null>(null);
   const [editing, setEditing] = useState<Record<string, boolean>>({});
-  const { notification, notify } = useTemporaryUpdateNotification();
   const groupedPeriods = (institutionId: number) => periods.filter((period) => period.institutionId === institutionId);
 
   async function save(period: Period, form: HTMLFormElement) {
     try {
       await saveAcademicPeriod(new FormData(form));
-      notify("El período académico se actualizó.");
+      await notifyTableSaved("Período actualizado");
     } catch (error) {
-      notify(error instanceof Error ? error.message : "No se pudo guardar el período.", "error");
+      const message = error instanceof Error ? error.message : "No se pudo guardar el período.";
+      await notifyTableError(message);
     }
+  }
+  async function addPeriod(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try { await saveAcademicPeriod(new FormData(event.currentTarget)); setAddingInstitution(null); await notifyTableSaved("Período creado"); }
+    catch (error) { await notifyTableError(error instanceof Error ? error.message : "No se pudo crear el período."); }
   }
 
   const editKey = (periodId: number, field: string) => `${field}-${periodId}`;
@@ -46,7 +51,6 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
   const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString("es-CO");
 
   return <div className="settings-period-groups">
-    <TemporaryUpdateNotification notification={notification} />
     {institutions.map((institution) => {
       const institutionPeriods = groupedPeriods(institution.id);
       return <details className="settings-period-group" key={institution.id} open={openInstitution === institution.id}>
@@ -64,7 +68,7 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
               <caption className="sr-only">Periodos registrados de {institution.name}</caption>
               <thead><tr><th>Código</th><th>Nombre</th><th>Fecha inicial</th><th>Fecha final</th><th>Actual</th><th>Estado</th><th>Acciones</th></tr></thead>
               <tbody>{addingInstitution === institution.id && <tr className="settings-period-add-row">
-                <td data-label="Código"><form id={`period-add-${institution.id}`} action={saveAcademicPeriod}><input type="hidden" name="institutionId" value={institution.id} /><input className="settings-period-inline-input" name="code" placeholder="2026A" pattern="[0-9]{4}[A-Za-z]" aria-label="Código del nuevo periodo" required /></form></td>
+                <td data-label="Código"><form id={`period-add-${institution.id}`} onSubmit={addPeriod}><input type="hidden" name="institutionId" value={institution.id} /><input className="settings-period-inline-input" name="code" placeholder="2026A" pattern="[0-9]{4}[A-Za-z]" aria-label="Código del nuevo periodo" required /></form></td>
                 <td data-label="Nombre"><input form={`period-add-${institution.id}`} className="settings-period-inline-input" name="name" placeholder="Nombre del periodo" aria-label="Nombre del nuevo periodo" required /></td>
                 <td data-label="Fecha inicial"><input form={`period-add-${institution.id}`} className="settings-period-inline-input" type="date" name="startsAt" aria-label="Fecha inicial del nuevo periodo" required /></td>
                 <td data-label="Fecha final"><input form={`period-add-${institution.id}`} className="settings-period-inline-input" type="date" name="endsAt" aria-label="Fecha final del nuevo periodo" required /></td>
@@ -77,7 +81,7 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
                 <td data-label="Fecha final">{editing[editKey(period.id, "endsAt")] ? <input autoFocus form={`period-config-${period.id}`} className="settings-period-inline-input" type="date" name="endsAt" defaultValue={period.endsAt} aria-label={`Fecha final de ${period.code}`} onBlur={() => { void finishEdit(period, "endsAt", document.getElementById(`period-config-${period.id}`) as HTMLFormElement); }} /> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "endsAt")} onKeyDown={(event) => activateOnKey(event, period.id, "endsAt")} title="Doble clic para editar">{formatDate(period.endsAt)}</span>}</td>
                 <td data-label="Actual"><input className="settings-period-current-field" type="checkbox" checked={period.isCurrent} readOnly aria-label={period.isCurrent ? `${period.code} es el periodo actual` : `${period.code} no es el periodo actual`} /></td>
                 <td data-label="Estado"><span className={`settings-period-chip status-${period.status.toLowerCase()}`}><i aria-hidden="true" />{statusLabel[period.status]}</span></td>
-                <td data-label="Acciones">{period.status !== "ARCHIVED" && <form action={archiveAcademicPeriod} onSubmit={(event) => { if (!window.confirm(`¿Archivar el periodo ${period.code}?`)) event.preventDefault(); }}><input type="hidden" name="id" value={period.id} /><button className="settings-tertiary-button settings-period-icon-button settings-period-archive-button" type="submit" aria-label={`Archivar ${period.code}`} data-tooltip="Archivar" title="Archivar"><ArchiveBoxIcon aria-hidden="true" /></button></form>}</td>
+                <td data-label="Acciones">{period.status !== "ARCHIVED" && <form onSubmit={async (event) => { event.preventDefault(); if (!await confirmTableDelete(`El período ${period.code} quedará archivado y conservará su historial.`)) return; try { await archiveAcademicPeriod(new FormData(event.currentTarget)); await notifyTableSaved("Período archivado"); } catch (error) { await notifyTableError(error instanceof Error ? error.message : "No se pudo archivar el período."); } }}><input type="hidden" name="id" value={period.id} /><button className="settings-tertiary-button settings-period-icon-button settings-period-archive-button" type="submit" aria-label={`Archivar ${period.code}`} data-tooltip="Archivar" title="Archivar"><ArchiveBoxIcon aria-hidden="true" /></button></form>}</td>
               </tr>)}</tbody>
             </table>
           </div>

@@ -68,7 +68,7 @@ const responsibilities = [
     code: "DOCENTE",
     name: "Docente",
     description: "Consulta cursos asignados y sus recursos curriculares.",
-    permissions: ["security.access.read", "curricular.read_assigned"],
+    permissions: ["security.access.read", "curricular.read", "curricular.read_assigned"],
   },
   {
     code: "COORDINADOR_CURRICULAR",

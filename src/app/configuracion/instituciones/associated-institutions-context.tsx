@@ -2,7 +2,7 @@
 
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
-import { AcademicCapIcon, EyeIcon, PowerIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { EyeIcon, PowerIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { ActionMenu } from "@/components/action-menu";
 import { CheckControl, RadioControl } from "@/components/selection-controls";
 import { permanentlyDeleteAffiliation, permanentlyDeleteAffiliations, permanentlyDeleteProgramAffiliation, permanentlyDeleteProgramAffiliations, reactivateAffiliation, reactivateAffiliations, reactivateProgram, reactivatePrograms, selectAffiliations, setActiveInstitution, withdrawAffiliation, withdrawAffiliations } from "@/app/configuracion/instituciones/actions";
@@ -131,7 +131,7 @@ export function AssociatedInstitutionsContext({
   const programGrid=(selectable:boolean)=><><div className="program-dialog-table-wrap"><table className="program-dialog-table"><thead><tr>{selectable&&<th>En mi catálogo</th>}<th>Nombre del programa</th><th>SNIES</th><th>Nivel</th><th>Modalidad</th><th>Ciudad(es)</th></tr></thead><tbody>{visiblePrograms.map(program=><tr key={program.id}>{selectable&&<td><CheckControl label={`Asociar ${program.localNameOverride??program.officialName}`} checked={selectedPrograms.has(program.id)} onChange={checked=>toggleProgram(program.id,checked)} /></td>}<td><strong>{program.localNameOverride??program.officialName}</strong></td><td>{programCodeLabel(program.sniesCode)}</td><td>{program.academicLevel}</td><td>{program.modality}</td><td>{program.offeringLocations.map(place=>`${place.municipalityName}, ${place.departmentName}`).join(" · ")||"No informada"}</td></tr>)}{filteredPrograms.length===0&&<tr><td colSpan={selectable?6:5} className="program-dialog-empty">{modalMode==="view"?"No hay programas asociados a esta institución.":"No hay programas que coincidan con esos filtros."}</td></tr>}</tbody></table></div>{filteredPrograms.length>0&&<nav className="catalog-grid-pagination program-grid-pagination" aria-label="Paginación de programas"><span>Mostrando {firstProgram}–{lastProgram} de {filteredPrograms.length} programas</span><span className="program-page-limit">10 por página</span><div className="catalog-page-controls"><button type="button" disabled={programPage<=1} onClick={()=>setProgramPage(value=>Math.max(1,value-1))}>Anterior</button><span>Página {programPage} de {programPageCount}</span><button type="button" disabled={programPage>=programPageCount} onClick={()=>setProgramPage(value=>Math.min(programPageCount,value+1))}>Siguiente</button></div></nav>}</>;
 
   return <section className="associated-institutions-panel" aria-labelledby="associated-institutions-title">
-    <header><div><p className="eyebrow">Contexto académico</p><h2 id="associated-institutions-title">Mis instituciones asociadas</h2><p>Selecciona el contexto activo y administra los programas vinculados a cada sede.</p></div><span>{institutions.length} vinculadas</span></header>
+    <header><div><p className="eyebrow">Contexto académico</p><h2 id="associated-institutions-title">Mis instituciones asociadas</h2><p>Selecciona el contexto activo. La asociación de programas a facultades se administra desde Configuración → Facultades.</p></div><span>{institutions.length} vinculadas</span></header>
     {institutions.length===0?<div className="associated-institutions-empty"><p>Aún no tienes instituciones asociadas. Agrégalas a tu catálogo y guárdalo; aquí aparecerán para que puedas consultar y seleccionar sus programas académicos.</p><a className="button button-secondary" href="#catalogo-instituciones">Buscar instituciones</a></div>:<>
     <div className="affiliation-removal-note"><strong>¿Ya no trabajas en una institución?</strong><span>Desactívala de tu lista. El catálogo oficial no se modifica; tus programas permanecerán asociados a la IES y se desactivarán en cascada.</span></div>
     <form action={setActiveInstitution} onClick={event=>{const target=event.target as HTMLElement;if(target.closest("button,a,input,summary,label"))return;const row=target.closest("tr");const radio=row?.querySelector<HTMLInputElement>('input[type="radio"]');if(radio&&!radio.checked)radio.click();}}>
@@ -145,7 +145,6 @@ export function AssociatedInstitutionsContext({
         <td data-label="SNIES">{institution.sniesCode}</td>
         <td data-label="Acciones"><ActionMenu label={institution.officialName} actions={[
           { label: "Ver programas", icon: <EyeIcon aria-hidden="true" />, onSelect: () => openPrograms(institution.institutionId, "view") },
-          { label: "Seleccionar programas", icon: <AcademicCapIcon aria-hidden="true" />, onSelect: () => openPrograms(institution.institutionId, "select") },
           { label: "Desactivar", icon: <PowerIcon aria-hidden="true" />, onSelect: () => { void handleWithdraw(institution); }, variant: "warning", dividerBefore: true },
           { label: "Eliminar", icon: <TrashIcon aria-hidden="true" />, onSelect: () => { void handleDeleteInstitution(institution); }, variant: "danger" },
         ]} /></td>

@@ -173,10 +173,12 @@ export function MallaBoard({
           )}
         </div>
       )}
-      <div className="curricia-board-help" role="note">
-        Doble clic en una columna para crear un curso. También puedes enfocarla
-        y pulsar Enter.
-      </div>
+      {editable && (
+        <div className="curricia-board-help" role="note">
+          Doble clic en una columna para crear un curso. También puedes enfocarla
+          y pulsar Enter.
+        </div>
+      )}
       {editable && (
         <div className="curricia-board-actions">
           <button
@@ -254,10 +256,10 @@ export function MallaBoard({
                 <article
                   className="curricia-course-card"
                   key={item.id}
-                  draggable
-                  onDoubleClick={() => setEditingCourse(item)}
+                  draggable={editable}
+                  onDoubleClick={() => editable && setEditingCourse(item)}
                 >
-                  <form
+                  {editable && <form
                     className="curricia-course-remove"
                     action={async (form) => {
                       const answer = await Swal.fire({
@@ -304,7 +306,7 @@ export function MallaBoard({
                     >
                       <XMarkIcon aria-hidden="true" />
                     </button>
-                  </form>
+                  </form>}
                   <span className="curricia-course-code">
                     {item.course.code || "Sin código"}
                   </span>
@@ -313,7 +315,7 @@ export function MallaBoard({
                     {item.course.abbreviation || "Sin sigla"} ·{" "}
                     {item.course.credits} créditos
                   </span>
-                  <button
+                  {editable && <button
                     className="curricia-card-action curricia-card-action-primary"
                     type="button"
                     onClick={() => {
@@ -338,10 +340,10 @@ export function MallaBoard({
                     title="Gestionar prerrequisitos"
                   >
                     <ArrowsRightLeftIcon aria-hidden="true" />
-                  </button>
+                  </button>}
                 </article>
               ))}
-              {coursesByTerm(term).length === 0 && (
+              {editable && coursesByTerm(term).length === 0 && (
                 <p className="curricia-term-empty">Doble clic para agregar</p>
               )}
             </div>
@@ -359,6 +361,7 @@ export function MallaBoard({
         programName={program.name}
         mapVersion={map?.version ?? 0}
         mapId={map?.id ?? 0}
+        editable={editable}
         onCourseDoubleClick={(courseId) => {
           if (!editable || !map) return;
           const course = map.courses.find(

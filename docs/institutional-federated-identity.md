@@ -9,7 +9,7 @@ Cada persona elige en el primer ingreso:
 - **Cuenta individual:** puede asociar varias IES y elegir el contexto activo.
 - **Cuenta corporativa:** queda limitada a la IES asignada; la primera membresía usa el rol DOCENTE. No puede cambiar de IES desde su configuración.
 
-La membresía no equivale a autorización académica. `UserInstitution` y `UserProgram` representan relación o selección personal; las capacidades privadas requieren una responsabilidad institucional o una asignación docente vigente con institución, alcance, vigencia y permisos compatibles.
+La membresía no equivale a autorización académica. `UserInstitution` y `UserProgram` representan relación o selección personal; las capacidades privadas requieren una responsabilidad institucional o una asignación docente vigente con institución, alcance, vigencia y permisos compatibles. Una misma persona puede tener DOCENTE en varias IES y combinarlo con un perfil administrativo en otra: las asignaciones se evalúan de forma independiente por `institutionId` y el perfil DOCENTE permite consulta de CurricIA, nunca edición por sí solo.
 
 GitHub y credenciales locales siguen disponibles. El enlace implícito de cuentas por coincidencia de correo está desactivado para proveedores OAuth.
 

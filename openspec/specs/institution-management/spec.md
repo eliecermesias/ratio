@@ -56,11 +56,19 @@ El sistema MUST mostrar las IES personales en una tabla distinta de los resultad
 - **THEN** el sistema abre el formulario de solicitud en una ventana modal y no crea un registro provisional
 
 ### Requirement: Acceso a módulos tras configurar el perfil académico
-El sistema MUST mostrar en el dashboard accesos a los submódulos académicos disponibles cuando el docente tenga IES y programas asociados.
+El sistema MUST mostrar accesos de trabajo académico según las capacidades efectivas del contexto institucional, no únicamente porque existan IES y programas asociados.
+
+#### Scenario: Perfil con responsabilidad vigente
+- **WHEN** el docente abre el dashboard y tiene una membresía activa, un programa asociado y una responsabilidad o asignación docente vigente
+- **THEN** el sistema presenta únicamente los módulos y acciones compatibles con ese alcance
+
+#### Scenario: Perfil sin responsabilidad
+- **WHEN** una persona tiene IES y programas asociados pero no una responsabilidad ni asignación vigente
+- **THEN** el sistema no muestra accesos privados de autoría o gobierno curricular y orienta a completar la habilitación institucional correspondiente
 
 #### Scenario: Perfil académico configurado
 - **WHEN** el docente abre el dashboard y tiene una IES y programas asociados activos
-- **THEN** el sistema presenta accesos enlazados a los submódulos académicos disponibles
+- **THEN** el sistema presenta accesos enlazados a los submódulos académicos disponibles, limitados por sus capacidades efectivas
 
 #### Scenario: Perfil académico sin configurar
 - **WHEN** el docente abre el dashboard sin una configuración válida de IES y programas
@@ -291,15 +299,27 @@ El sistema MUST registrar cada corrida con origen, fechas, versión o huella de 
 - **THEN** el sistema advierte la antigüedad sin reemplazar datos con una fuente no validada
 
 ### Requirement: Vinculación autodeclarada del docente
-El sistema MUST permitir que cada docente seleccione una o varias IES y uno o varios programas activos por IES, creando vínculos inmediatos con rol inicial `DOCENTE` y origen autodeclarado.
+El sistema MUST permitir seleccionar IES y programas como vínculos personales o de membresía, pero MUST NOT convertir esa selección en autorización automática para consultar, editar o aprobar información privada.
 
 #### Scenario: Selección válida de IES y programas
-- **WHEN** un docente selecciona una IES activa y al menos uno de sus programas activos
-- **THEN** el sistema crea los vínculos sin aprobación administrativa y permite modificarlos posteriormente
+- **WHEN** un docente selecciona una IES activa y uno de sus programas activos
+- **THEN** el sistema conserva el vínculo personal con origen autodeclarado, sin crear una responsabilidad curricular distinta de la asignación inicial definida por política
 
 #### Scenario: Docente trabaja en varias instituciones
-- **WHEN** un docente selecciona programas pertenecientes a más de una IES
-- **THEN** el sistema conserva las vinculaciones separadas por institución
+- **WHEN** un docente selecciona programas de más de una IES
+- **THEN** el sistema conserva las vinculaciones separadas y exige responsabilidades o asignaciones independientes por institución para acceder a recursos privados
+
+#### Scenario: Docente multi-IES con perfil contextual
+- **WHEN** una misma persona tiene membresía y perfil DOCENTE vigente en varias IES
+- **THEN** puede seleccionar cualquiera de sus IES activas y consultar CurricIA en modo lectura dentro del contexto seleccionado, sin mezclar facultades, programas o permisos de otra IES
+
+#### Scenario: Perfil administrativo en una IES y DOCENTE en otra
+- **WHEN** una persona tiene un cargo administrativo en una IES y DOCENTE en otra
+- **THEN** la selección de contexto activa el conjunto de permisos correspondiente a esa IES: edición administrativa donde corresponda y solo lectura docente en la otra
+
+#### Scenario: Asociar una nueva IES como docente
+- **WHEN** una persona selecciona una IES nueva desde su perfil institucional con membresía DOCENTE
+- **THEN** la plataforma activa DOCENTE para esa IES, registra el contexto y muestra CurricIA en consulta sin habilitar edición
 
 #### Scenario: Selección incompatible
 - **WHEN** un docente intenta vincular a una IES un programa que pertenece a otra
@@ -401,11 +421,19 @@ El sistema MUST mostrar a todo docente autenticado un enlace `Instituciones` en 
 - **THEN** el sistema muestra además un enlace protegido a las funciones administrativas autorizadas que abre `/configuracion/instituciones/catalogo`
 
 ### Requirement: Institución activa y aislamiento operativo
-El sistema MUST mantener una institución activa perteneciente al docente, validar ese vínculo en cada operación y filtrar por ella los programas y datos académicos accesibles.
+El sistema MUST mantener una institución activa perteneciente al usuario, pero MUST validar además responsabilidad, alcance, permiso y pertenencia del recurso en cada operación sensible.
+
+#### Scenario: Cambiar institución activa
+- **WHEN** el usuario cambia de IES activa
+- **THEN** el sistema invalida permisos y recursos derivados de la IES anterior y resuelve las siguientes operaciones únicamente con el contexto nuevo
+
+#### Scenario: Membresía sin permiso
+- **WHEN** el usuario tiene la IES activa pero no una asignación vigente para el recurso solicitado
+- **THEN** el sistema rechaza la operación sin revelar datos del recurso
 
 #### Scenario: Selección de institución activa
 - **WHEN** un docente con varias IES selecciona una de sus vinculaciones activas
-- **THEN** el sistema cambia el contexto y muestra únicamente programas y operaciones de esa institución
+- **THEN** el sistema cambia el contexto y muestra únicamente programas y operaciones de esa institución autorizadas por su alcance
 
 #### Scenario: Contexto manipulado
 - **WHEN** una solicitud intenta usar una institución que no pertenece al docente
@@ -416,7 +444,15 @@ El sistema MUST mantener una institución activa perteneciente al docente, valid
 - **THEN** el sistema exige seleccionar un nuevo contexto antes de continuar
 
 ### Requirement: Privacidad entre docentes
-El sistema MUST tratar la selección de IES y programas como contexto personal y MUST impedir que esa selección conceda acceso al trabajo privado, roles o permisos de otros usuarios de la misma institución.
+El sistema MUST impedir que la selección de IES o programas conceda acceso al trabajo privado, responsabilidades, asignaciones o permisos de otros usuarios de la misma institución.
+
+#### Scenario: Consultar trabajo privado de otro usuario
+- **WHEN** un docente intenta abrir una malla, documento, prompt, asignación o configuración privada de otro usuario sin permiso y alcance compatibles
+- **THEN** el sistema rechaza la consulta y registra el intento según la política de auditoría
+
+#### Scenario: Administración multiinstitucional explícita
+- **WHEN** un usuario requiere reportes agregados o gestión sobre varias IES
+- **THEN** el sistema exige una capacidad multiinstitucional separada, explícita, limitada y auditable
 
 #### Scenario: Docentes vinculados a la misma IES
 - **WHEN** dos docentes autodeclaran la misma institución y programa
@@ -451,3 +487,85 @@ El sistema MUST permitir que un superadministrador resuelva una solicitud median
 #### Scenario: Reporte rechazado
 - **WHEN** la validación determina que el programa no existe o no pertenece a la IES indicada
 - **THEN** el sistema registra el motivo, marca la solicitud rechazada y notifica al docente
+
+### Requirement: Descubrimiento trazable de dominios institucionales
+El sistema MUST extraer dominios candidatos desde sitios web, correos y otras fuentes oficiales vinculables a una IES, y MUST conservar fuente, fecha, valor original y resultado de normalización.
+
+#### Scenario: Dominio obtenido del sitio oficial
+- **WHEN** una sincronización recibe una URL institucional válida
+- **THEN** el sistema extrae su dominio registrable como evidencia asociada a la IES sin activarlo por ese único hecho
+
+#### Scenario: Dominio obtenido de un correo oficial
+- **WHEN** una fuente complementaria del MEN contiene un correo que puede cruzarse de forma confiable con una IES
+- **THEN** el sistema extrae el dominio, descarta la parte local y registra la procedencia sin almacenar el correo como credencial
+
+#### Scenario: Fuente sin clave de conciliación
+- **WHEN** un correo o dominio no puede relacionarse de forma inequívoca con un código institucional
+- **THEN** el sistema lo omite de la activación automática y registra una incidencia revisable
+
+### Requirement: Clasificación de confianza de dominios
+El sistema MUST clasificar cada relación dominio-IES según la cantidad, independencia, consistencia y exclusividad de sus evidencias.
+
+#### Scenario: Confianza alta y única
+- **WHEN** fuentes oficiales concordantes relacionan un dominio no público con una sola IES activa
+- **THEN** el sistema marca la relación como candidata de confianza alta para validación durante el primer inicio federado
+
+#### Scenario: Dominio compartido o contradictorio
+- **WHEN** el mismo dominio aparece en IES no relacionadas o las fuentes discrepan
+- **THEN** el sistema marca la relación como ambigua y prohíbe su activación automática
+
+#### Scenario: Dominio público o desechable
+- **WHEN** una fuente contiene un dominio de correo público, temporal o excluido
+- **THEN** el sistema conserva como máximo la incidencia y no lo propone como identidad institucional
+
+### Requirement: Preservación de dominios validados
+El sistema MUST conservar una relación dominio-IES ya validada cuando una sincronización posterior omita o cambie su evidencia, y MUST señalar la divergencia para revisión antes de revocarla.
+
+#### Scenario: Evidencia desaparece de la fuente
+- **WHEN** una sincronización válida deja de publicar un dominio previamente activado
+- **THEN** el sistema conserva la relación activa, registra la ausencia y evita bloquear cuentas existentes automáticamente
+
+#### Scenario: Nueva evidencia contradictoria
+- **WHEN** una fuente posterior relaciona el dominio activo con otra IES
+- **THEN** el sistema crea una incidencia de alta prioridad y suspende nuevas activaciones automáticas sin trasladar cuentas existentes
+
+### Requirement: Progreso real de la sincronización manual
+El sistema MUST mostrar al superadministrador que inicia una sincronización manual sus etapas reales, porcentaje, registros procesados, tiempo transcurrido y resultado, mediante un estado durable recuperable al recargar.
+
+#### Scenario: Ejecución manual en curso
+- **WHEN** el superadministrador inicia una sincronización desde la interfaz administrativa
+- **THEN** el sistema muestra el avance de descarga, validación, dominios, comparación, aplicación y finalización con conteos verificables
+
+#### Scenario: Recargar o cerrar la vista
+- **WHEN** el superadministrador abandona y vuelve a la página durante una corrida manual
+- **THEN** el sistema recupera la ejecución activa y continúa mostrando su última etapa confirmada sin iniciar otra corrida
+
+#### Scenario: Sincronización manual fallida
+- **WHEN** la ejecución falla en una etapa
+- **THEN** el sistema identifica la etapa, muestra un mensaje seguro, conserva el último catálogo válido y permite consultar las incidencias
+
+#### Scenario: Sincronización manual completada
+- **WHEN** la ejecución termina
+- **THEN** el sistema muestra altas, cambios, registros sin cambios, dominios candidatos, ambigüedades e incidencias y fija el progreso en finalizado
+
+### Requirement: Visibilidad restringida del progreso manual
+El sistema MUST restringir la vista de progreso detallado de una sincronización manual a superadministración y MUST impedir que docentes o usuarios anónimos consulten su estado interno.
+
+#### Scenario: Docente solicita el progreso
+- **WHEN** un usuario sin permiso administrativo consulta la ejecución o su detalle
+- **THEN** el sistema rechaza la solicitud sin revelar fuentes, conteos, etapas ni errores
+
+#### Scenario: Sincronización automática
+- **WHEN** se ejecuta la sincronización programada de enero o julio
+- **THEN** el sistema conserva su estado e informe operativo sin abrir ni publicar la experiencia de progreso manual
+
+### Requirement: Exclusión mutua de sincronizaciones
+El sistema MUST impedir una segunda sincronización mientras exista una ejecución vigente y MUST distinguir una corrida activa de otra abandonada mediante señales persistentes de actividad.
+
+#### Scenario: Segundo inicio manual
+- **WHEN** un superadministrador intenta iniciar otra sincronización mientras una corrida mantiene actividad válida
+- **THEN** el sistema conserva la primera ejecución y dirige la interfaz hacia su estado actual
+
+#### Scenario: Ejecución abandonada
+- **WHEN** una corrida permanece sin actividad más allá del umbral operativo
+- **THEN** el sistema la marca para recuperación o fallo controlado antes de permitir un reintento
