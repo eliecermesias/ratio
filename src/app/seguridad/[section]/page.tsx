@@ -1,19 +1,22 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   CheckCircleIcon,
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
+import type { AuditResult } from "@/generated/prisma/client";
 import { requireUser } from "@/lib/catalog/access";
 import { isPlatformOperator } from "@/lib/catalog/access";
 import { getEffectiveInstitutionalPermissions } from "@/lib/institutional-authorization";
 import { prisma } from "@/lib/prisma";
+import { listSecurityPermissions } from "@/lib/security-governance";
 import {
   assignSecurityProfileAction,
-  createSecurityProfileAction,
   revokeSecurityProfileAction,
 } from "../actions";
 import { SecurityShell } from "../security-shell";
 import { SecurityProfilePicker } from "../security-profile-picker";
+import { ProfileManagement } from "../profile-management";
+import { ResponsibilityManagement } from "../responsibility-management";
 import {
   SecurityUserPagination,
   SecurityUserSearch,
@@ -27,7 +30,7 @@ const sections = {
   ],
   perfiles: [
     "Perfiles",
-    "Agrupa responsabilidades para una IES o para la plataforma.",
+    "Catálogo global de perfiles y responsabilidades para todas las IES.",
     "security.profiles.read",
   ],
   responsabilidades: [
@@ -45,6 +48,11 @@ const sections = {
     "Gestiona vigencia, alcance y estado de perfiles.",
     "security.profiles.read",
   ],
+  facultades: [
+    "Facultades",
+    "Clasifica los programas de la IES para aplicar el alcance del decano.",
+    "security.responsibilities.read",
+  ],
   auditoria: [
     "Auditoría",
     "Consulta decisiones y cambios del módulo de Seguridad.",
@@ -57,10 +65,10 @@ export default async function SecuritySectionPage({
   searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<{ q?: string; page?: string; pageSize?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; pageSize?: string; status?: string; programId?: string; actorId?: string }>;
 }) {
   const { section } = await params;
-  const { q, page, pageSize } = await searchParams;
+  const { q, page, pageSize, status, programId, actorId } = await searchParams;
   const item = sections[section as keyof typeof sections];
   if (!item) notFound();
   const userId = await requireUser();
@@ -69,6 +77,10 @@ export default async function SecuritySectionPage({
     isPlatformOperator(userId),
   ]);
   const canView = platformOperator || permissions.has(item[2]);
+  const canManage =
+    platformOperator ||
+    permissions.has("security.profiles.manage") ||
+    permissions.has("security.users.manage");
   return (
     <SecurityShell activePath={`/seguridad/${section}`} breadcrumbLabel={item[0]}>
       <section
@@ -85,6 +97,8 @@ export default async function SecuritySectionPage({
             q?.trim() ?? "",
             Number(page) || 1,
             [10, 15, 20, 0].includes(Number(pageSize)) ? Number(pageSize) : 10,
+            canManage,
+            { status: status ?? "", programId: Number(programId) || 0, actorId: Number(actorId) || 0 },
           )
         ) : (
           <div className="security-panel security-placeholder-panel">
@@ -110,7 +124,10 @@ async function renderSecuritySection(
   searchTerm = "",
   requestedPage = 1,
   pageSize = 10,
+  canManage = false,
+  filters: { status: string; programId: number; actorId: number } = { status: "", programId: 0, actorId: 0 },
 ) {
+  const { status: statusFilter, programId, actorId } = filters;
   const context = await prisma.userActiveContext.findUnique({
     where: { userId },
     select: {
@@ -132,113 +149,37 @@ async function renderSecuritySection(
             { institutionId: context.activeInstitutionId },
             { institutionId: null },
           ],
-          status: "ACTIVE",
         },
         orderBy: { name: "asc" },
         include: {
           responsibilities: {
-            include: { responsibility: { select: { name: true } } },
+            select: { responsibilityId: true, responsibility: { select: { code: true, name: true } } },
           },
         },
       }),
       prisma.institutionalResponsibility.findMany({
+        where: { isActive: true },
         orderBy: { name: "asc" },
-        select: { id: true, name: true },
+        select: { id: true, code: true, name: true },
       }),
     ]);
+    return <ProfileManagement institutionId={context.activeInstitutionId} canManage={canManage} responsibilities={responsibilities} profiles={profiles.map((profile) => ({ id: profile.id, code: profile.code, name: profile.name, description: profile.description, type: profile.type, status: profile.status, responsibilityIds: profile.responsibilities.map((item) => item.responsibilityId), responsibilityNames: profile.responsibilities.map((item) => item.responsibility.name) }))} />;
+  }
+  if (section === "responsabilidades") {
+    const [responsibilities, permissions] = await Promise.all([
+      prisma.institutionalResponsibility.findMany({ orderBy: { name: "asc" }, select: { id: true, code: true, name: true, description: true, isActive: true, permissionLinks: { select: { permissionId: true } } } }),
+      listSecurityPermissions(),
+    ]);
     return (
-      <div className="security-admin-grid">
-        <div className="security-panel">
-          <h2>Perfiles vigentes</h2>
-          <div className="security-admin-list">
-            {profiles.map((profile) => (
-              <article key={profile.id}>
-                <strong>{profile.name}</strong>
-                <span>
-                  {profile.type === "PLATFORM" ? "Plataforma" : "Institucional"}{" "}
-                  ·{" "}
-                  {profile.responsibilities
-                    .map((item) => item.responsibility.name)
-                    .join(", ") || "Sin responsabilidades"}
-                </span>
-              </article>
-            ))}
-          </div>
-        </div>
-        <div className="security-panel">
-          <h2>Crear perfil institucional</h2>
-          <form className="security-form" action={createSecurityProfileAction}>
-            <input
-              type="hidden"
-              name="institutionId"
-              value={context.activeInstitutionId}
-            />
-            <label>
-              Código
-              <input name="code" required placeholder="COORDINACION_FACULTAD" />
-            </label>
-            <label>
-              Nombre
-              <input name="name" required />
-            </label>
-            <label>
-              Descripción
-              <textarea name="description" rows={3} />
-            </label>
-            <fieldset>
-              <legend>Responsabilidades</legend>
-              {responsibilities.map((responsibility) => (
-                <label className="security-check" key={responsibility.id}>
-                  <input
-                    type="checkbox"
-                    name="responsibilityId"
-                    value={responsibility.id}
-                  />
-                  {responsibility.name}
-                </label>
-              ))}
-            </fieldset>
-            <button className="button" type="submit">
-              Crear perfil
-            </button>
-          </form>
-        </div>
-      </div>
+      <ResponsibilityManagement institutionId={context.activeInstitutionId} canManage={canManage} responsibilities={responsibilities.map((item) => ({ ...item, permissionIds: item.permissionLinks.map((link) => link.permissionId) }))} permissions={permissions} />
     );
   }
-  if (section === "responsabilidades" || section === "permisos") {
-    const responsibilities = await prisma.institutionalResponsibility.findMany({
-      orderBy: { name: "asc" },
-      include: {
-        permissionLinks: {
-          include: {
-            permission: { select: { code: true, description: true } },
-          },
-        },
-      },
-    });
-    return (
-      <div className="security-panel">
-        <h2>
-          {section === "permisos"
-            ? "Permisos por responsabilidad"
-            : "Catálogo de responsabilidades"}
-        </h2>
-        <div className="security-admin-list">
-          {responsibilities.map((responsibility) => (
-            <article key={responsibility.id}>
-              <strong>{responsibility.name}</strong>
-              <span>{responsibility.description}</span>
-              <small>
-                {responsibility.permissionLinks
-                  .map((item) => item.permission.code)
-                  .join(" · ") || "Sin permisos asociados"}
-              </small>
-            </article>
-          ))}
-        </div>
-      </div>
-    );
+  if (section === "permisos") {
+    const permissions = await listSecurityPermissions();
+    return <div className="security-panel"><h2>Catálogo de permisos</h2><div className="security-admin-list">{permissions.map((permission) => <article key={permission.id}><strong>{permission.code}</strong><span>{permission.description}</span></article>)}</div></div>;
+  }
+  if (section === "facultades") {
+    redirect("/configuracion/facultades");
   }
   if (section === "usuarios") {
     const userWhere = {
@@ -428,7 +369,7 @@ async function renderSecuritySection(
                       </div>
                     </td>
                     <td data-label="Asignar perfil">
-                      <SecurityProfilePicker
+                  <SecurityProfilePicker
                         institutionId={context.activeInstitutionId}
                         userId={membership.user.id}
                         profiles={profiles.map((profile) => ({
@@ -442,6 +383,7 @@ async function renderSecuritySection(
                           (assignment) => assignment.profile.id,
                         )}
                         hasActiveNonTeaching={activeNonTeaching.length > 0}
+                        disabled={!canManage || membership.user.id === userId}
                       />
                     </td>
                   </tr>
@@ -461,7 +403,7 @@ async function renderSecuritySection(
     );
   }
   if (section === "asignaciones") {
-    const [profiles, users, assignments] = await Promise.all([
+    const [profiles, users, assignments, faculties, programs] = await Promise.all([
       prisma.securityProfile.findMany({
         where: {
           OR: [
@@ -485,7 +427,13 @@ async function renderSecuritySection(
         select: { userId: true, user: { select: { name: true, email: true } } },
       }),
       prisma.userSecurityProfileAssignment.findMany({
-        where: { institutionId: context.activeInstitutionId },
+        where: {
+          institutionId: context.activeInstitutionId,
+          ...(statusFilter === "ACTIVE" || statusFilter === "REVOKED" ? { status: statusFilter } : {}),
+          ...(statusFilter === "CURRENT" ? { endsAt: { gte: new Date() } } : {}),
+          ...(statusFilter === "EXPIRED" ? { endsAt: { lt: new Date() } } : {}),
+          ...(programId > 0 ? { scopeType: "PROGRAM", scopeId: programId } : {}),
+        },
         orderBy: { createdAt: "desc" },
         take: 20,
         select: {
@@ -495,11 +443,26 @@ async function renderSecuritySection(
           profile: { select: { name: true } },
         },
       }),
+      prisma.academicFaculty.findMany({
+        where: { institutionId: context.activeInstitutionId, isEnabled: true },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true, code: true },
+      }),
+      prisma.academicProgramCatalogEntry.findMany({
+        where: { institutionId: context.activeInstitutionId, isEnabled: true, officialStatus: "ACTIVE" },
+        orderBy: { officialName: "asc" },
+        select: { id: true, officialName: true, localNameOverride: true, modality: true },
+      }),
     ]);
     return (
       <div className="security-admin-grid">
         <div className="security-panel">
           <h2>Asignar perfil</h2>
+          <form className="security-filter-bar" method="get">
+            <label>Estado / vigencia<select name="status" defaultValue={statusFilter}><option value="">Todos</option><option value="ACTIVE">Activas</option><option value="REVOKED">Revocadas</option><option value="CURRENT">Vigentes</option><option value="EXPIRED">Vencidas</option></select></label>
+            <label>Programa<select name="programId" defaultValue={programId || ""}><option value="">Todos los alcances</option><option value="0">Institución</option>{programs.map((program) => <option value={program.id} key={program.id}>{program.localNameOverride ?? program.officialName} · {program.modality}</option>)}</select></label>
+            <button className="button button-secondary button-small" type="submit">Filtrar</button>
+          </form>
           <form className="security-form" action={assignSecurityProfileAction}>
             <input
               type="hidden"
@@ -532,13 +495,23 @@ async function renderSecuritySection(
               Alcance
               <select name="scopeType" defaultValue="INSTITUTION">
                 <option value="INSTITUTION">Institución</option>
+                <option value="FACULTY">Facultad</option>
                 <option value="PROGRAM">Programa</option>
                 <option value="COURSE">Curso</option>
               </select>
             </label>
-            <button className="button" type="submit">
+            <label>
+              Facultad o programa
+              <select name="scopeId" defaultValue="">
+                <option value="">Sin alcance específico</option>
+                {faculties.map((faculty) => <option value={faculty.id} key={`faculty-${faculty.id}`}>Facultad · {faculty.name}</option>)}
+                {programs.map((program) => <option value={program.id} key={`program-${program.id}`}>Programa · {program.localNameOverride ?? program.officialName} · {program.modality}</option>)}
+              </select>
+            </label>
+            <button className="button" type="submit" disabled={!canManage}>
               Asignar perfil
             </button>
+            {!canManage && <p className="security-form-hint" role="status">Solo consulta: necesitas security.profiles.manage para asignar.</p>}
           </form>
         </div>
         <div className="security-panel">
@@ -561,6 +534,7 @@ async function renderSecuritySection(
                     <button
                       className="button button-secondary button-small"
                       type="submit"
+                      disabled={!canManage}
                     >
                       Revocar
                     </button>
@@ -574,19 +548,26 @@ async function renderSecuritySection(
     );
   }
   if (section === "auditoria") {
+    const [auditActors, auditPrograms] = await Promise.all([
+      prisma.user.findMany({ where: { auditEvents: { some: { institutionId: context.activeInstitutionId } } }, distinct: ["id"], orderBy: { name: "asc" }, select: { id: true, name: true, email: true } }),
+      prisma.academicProgramCatalogEntry.findMany({ where: { institutionId: context.activeInstitutionId, isEnabled: true, officialStatus: "ACTIVE" }, orderBy: { officialName: "asc" }, select: { id: true, officialName: true } }),
+    ]);
+    const auditWhere = {
+      institutionId: context.activeInstitutionId,
+      resourceType: { in: ["SecurityProfile", "UserSecurityProfileAssignment", "ResponsibilityAssignment"] },
+      ...(statusFilter === "SUCCESS" || statusFilter === "DENIED" || statusFilter === "FAILURE" ? { result: statusFilter as AuditResult } : {}),
+      ...(actorId > 0 ? { actorId } : {}),
+      ...(programId > 0 ? { changes: { path: ["programId"], equals: programId } } : {}),
+    };
+    const totalEvents = await prisma.auditEvent.count({ where: auditWhere });
+    const auditPageSize = pageSize > 0 ? pageSize : 20;
+    const totalPages = Math.max(1, Math.ceil(totalEvents / auditPageSize));
+    const currentPage = Math.min(Math.max(requestedPage, 1), totalPages);
     const events = await prisma.auditEvent.findMany({
-      where: {
-        institutionId: context.activeInstitutionId,
-        resourceType: {
-          in: [
-            "SecurityProfile",
-            "UserSecurityProfileAssignment",
-            "ResponsibilityAssignment",
-          ],
-        },
-      },
+      where: auditWhere,
       orderBy: { occurredAt: "desc" },
-      take: 50,
+      skip: (currentPage - 1) * auditPageSize,
+      take: auditPageSize,
       select: {
         id: true,
         action: true,
@@ -594,11 +575,19 @@ async function renderSecuritySection(
         occurredAt: true,
         actor: { select: { name: true, email: true } },
         resourceType: true,
+        changes: true,
+        institution: { select: { officialName: true } },
       },
     });
     return (
       <div className="security-panel">
         <h2>Actividad reciente</h2>
+        <form className="security-filter-bar" method="get">
+          <label>Resultado<select name="status" defaultValue={statusFilter}><option value="">Todos</option><option value="SUCCESS">Exitoso</option><option value="DENIED">Denegado</option><option value="FAILURE">Fallido</option></select></label>
+          <label>Actor<select name="actorId" defaultValue={actorId || ""}><option value="">Todos</option>{auditActors.map((actor) => <option key={actor.id} value={actor.id}>{actor.name || actor.email}</option>)}</select></label>
+          <label>Programa<select name="programId" defaultValue={programId || ""}><option value="">Todos</option>{auditPrograms.map((program) => <option key={program.id} value={program.id}>{program.officialName}</option>)}</select></label>
+          <button className="button button-secondary button-small" type="submit">Filtrar</button>
+        </form>
         <div className="security-admin-list">
           {events.map((event) => (
             <article key={event.id}>
@@ -608,8 +597,13 @@ async function renderSecuritySection(
                 {event.result} · {event.occurredAt.toLocaleString("es-CO")}
               </span>
               <small>{event.resourceType}</small>
+              <small>{event.institution?.officialName ?? "Sin IES"} · alcance registrado</small>
             </article>
           ))}
+        </div>
+        <div className="security-user-controls security-user-controls-bottom">
+          <span className="security-result-count">{totalEvents} eventos</span>
+          {totalPages > 1 && <nav className="security-pagination" aria-label="Paginación de auditoría"><a className="button button-secondary button-small" aria-disabled={currentPage <= 1} href={`/seguridad/auditoria?status=${statusFilter}&actorId=${actorId || ""}&programId=${programId || ""}&page=${Math.max(1, currentPage - 1)}`}>Anterior</a><span>Página {currentPage} de {totalPages}</span><a className="button button-secondary button-small" aria-disabled={currentPage >= totalPages} href={`/seguridad/auditoria?status=${statusFilter}&actorId=${actorId || ""}&programId=${programId || ""}&page=${Math.min(totalPages, currentPage + 1)}`}>Siguiente</a></nav>}
         </div>
       </div>
     );

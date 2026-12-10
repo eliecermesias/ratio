@@ -91,6 +91,10 @@ const responsibilities = [
     description: "Gobierna la malla curricular de un programa asignado.",
     permissions: [
       "security.access.read",
+      "security.users.read",
+      "security.profiles.read",
+      "security.responsibilities.read",
+      "security.audit.read",
       "curricular.read",
       "curricular.edit",
       "curricular.review",
@@ -102,7 +106,12 @@ const responsibilities = [
     description: "Supervisa las capacidades curriculares de su facultad.",
     permissions: [
       "security.access.read",
+      "security.users.read",
+      "security.profiles.read",
+      "security.responsibilities.read",
+      "security.audit.read",
       "curricular.read",
+      "curricular.edit",
       "curricular.review",
       "curricular.publish",
     ],
@@ -113,7 +122,12 @@ const responsibilities = [
     description: "Supervisa la gestión académica institucional.",
     permissions: [
       "security.access.read",
+      "security.users.read",
+      "security.profiles.read",
+      "security.responsibilities.read",
+      "security.audit.read",
       "curricular.read",
+      "curricular.edit",
       "curricular.review",
       "curricular.publish",
     ],
@@ -125,6 +139,10 @@ const responsibilities = [
       "Supervisa la gestión institucional y sus decisiones académicas.",
     permissions: [
       "security.access.read",
+      "security.users.read",
+      "security.profiles.read",
+      "security.responsibilities.read",
+      "security.audit.read",
       "curricular.read",
       "curricular.review",
       "curricular.publish",
@@ -523,78 +541,22 @@ async function seed() {
     sidebarRows.set(key, row.id);
   }
   const settingsChildren = [
-    ["settings-profile", "Perfil", "/configuracion/perfil", "user", null, 0],
-    [
-      "settings-preferences",
-      "Preferencias",
-      "/configuracion/preferencias",
-      "settings",
-      null,
-      1,
-    ],
     [
       "settings-institutions",
       "Instituciones",
       "/configuracion/instituciones",
       "building",
       null,
-      2,
+      0,
     ],
-    [
-      "settings-notifications",
-      "Notificaciones",
-      "/configuracion/notificaciones",
-      "bell",
-      null,
-      3,
-    ],
-    [
-      "settings-accessibility",
-      "Accesibilidad",
-      "/configuracion/accesibilidad",
-      "eye",
-      null,
-      4,
-    ],
-    [
-      "settings-security",
-      "Cuenta y seguridad",
-      "/configuracion/cuenta-seguridad",
-      "shield",
-      null,
-      5,
-    ],
-    [
-      "settings-ai",
-      "Servicios de IA",
-      "/configuracion/servicios-ia",
-      "sparkles",
-      null,
-      6,
-    ],
-    [
-      "settings-moodle",
-      "Moodle e integraciones",
-      "/configuracion/moodle-integraciones",
-      "building",
-      null,
-      7,
-    ],
-    [
-      "settings-catalog",
-      "Gestión MEN / CNA",
-      "/configuracion/instituciones/catalogo",
-      "reports",
-      "catalog.sync",
-      8,
-    ],
+    ["settings-faculties", "Facultades", "/configuracion/facultades", "building", null, 1],
     [
       "settings-programs",
       "Programas y mallas",
       "/configuracion/programas",
       "book",
       null,
-      9,
+      2,
     ],
     [
       "settings-periods",
@@ -602,8 +564,16 @@ async function seed() {
       "/configuracion/periodos",
       "calendar",
       null,
-      10,
+      3,
     ],
+    ["settings-catalog", "Gestión MEN / CNA", "/configuracion/instituciones/catalogo", "reports", "catalog.sync", 4],
+    ["settings-profile", "Perfil", "/configuracion/perfil", "user", null, 5],
+    ["settings-preferences", "Preferencias", "/configuracion/preferencias", "settings", null, 6],
+    ["settings-notifications", "Notificaciones", "/configuracion/notificaciones", "bell", null, 7],
+    ["settings-accessibility", "Accesibilidad", "/configuracion/accesibilidad", "eye", null, 8],
+    ["settings-security", "Cuenta y seguridad", "/configuracion/cuenta-seguridad", "shield", null, 9],
+    ["settings-ai", "Servicios de IA", "/configuracion/servicios-ia", "sparkles", null, 10],
+    ["settings-moodle", "Moodle e integraciones", "/configuracion/moodle-integraciones", "building", null, 11],
   ] as const;
   for (const [
     key,
@@ -913,6 +883,14 @@ async function seed() {
       },
     ] as const;
 
+    const canonicalProfileNames: Record<string, string> = {
+      RECTOR: "Rector",
+      VICERRECTOR_ACADEMICO: "Vicerrector",
+      DECANO: "Decano",
+      DIRECTOR_PROGRAMA: "Director de programa",
+      DOCENTE: "Docente",
+    };
+
     for (const item of testUsers) {
       const user = await prisma.user.upsert({
         where: { email: item.email },
@@ -968,20 +946,20 @@ async function seed() {
         create: { userInstitutionId: membership.id, programId: item.programId },
       });
       const profile = await prisma.securityProfile.upsert({
-        where: { code: item.profileCode },
+        where: { code: item.responsibility },
         update: {
-          name: item.profileName,
+          name: canonicalProfileNames[item.responsibility],
           type: SecurityProfileType.INSTITUTIONAL,
-          institutionId: item.institutionId,
+          institutionId: null,
           status: "ACTIVE",
           createdById: operator.id,
         },
         create: {
-          code: item.profileCode,
-          name: item.profileName,
-          description: "Perfil generado para pruebas de seguridad contextual.",
+          code: item.responsibility,
+          name: canonicalProfileNames[item.responsibility],
+          description: "Perfil global del catálogo de Seguridad.",
           type: SecurityProfileType.INSTITUTIONAL,
-          institutionId: item.institutionId,
+          institutionId: null,
           createdById: operator.id,
         },
       });
@@ -1001,6 +979,15 @@ async function seed() {
         },
         update: {},
         create: { profileId: profile.id, responsibilityId: responsibility.id },
+      });
+      await prisma.userSecurityProfileAssignment.updateMany({
+        where: {
+          userId: user.id,
+          institutionId: item.institutionId,
+          status: "ACTIVE",
+          profileId: { not: profile.id },
+        },
+        data: { status: "REVOKED" },
       });
       const existingAssignment =
         await prisma.userSecurityProfileAssignment.findFirst({

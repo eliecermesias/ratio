@@ -2,6 +2,7 @@
 
 import { useState, type KeyboardEvent } from "react";
 import { ArchiveBoxIcon, CheckIcon, ChevronDownIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { TemporaryUpdateNotification, useTemporaryUpdateNotification } from "@/components/temporary-update-notification";
 import { archiveAcademicPeriod, saveAcademicPeriod } from "./actions";
 
 type Period = {
@@ -21,16 +22,15 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
   const [openInstitution, setOpenInstitution] = useState<number | null>(institutions[0]?.id ?? null);
   const [addingInstitution, setAddingInstitution] = useState<number | null>(null);
   const [editing, setEditing] = useState<Record<string, boolean>>({});
-  const [statuses, setStatuses] = useState<Record<number, string>>({});
+  const { notification, notify } = useTemporaryUpdateNotification();
   const groupedPeriods = (institutionId: number) => periods.filter((period) => period.institutionId === institutionId);
 
   async function save(period: Period, form: HTMLFormElement) {
-    setStatuses((current) => ({ ...current, [period.id]: "Guardando…" }));
     try {
       await saveAcademicPeriod(new FormData(form));
-      setStatuses((current) => ({ ...current, [period.id]: "Guardado" }));
+      notify("El período académico se actualizó.");
     } catch (error) {
-      setStatuses((current) => ({ ...current, [period.id]: error instanceof Error ? error.message : "No se pudo guardar" }));
+      notify(error instanceof Error ? error.message : "No se pudo guardar el período.", "error");
     }
   }
 
@@ -46,6 +46,7 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
   const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString("es-CO");
 
   return <div className="settings-period-groups">
+    <TemporaryUpdateNotification notification={notification} />
     {institutions.map((institution) => {
       const institutionPeriods = groupedPeriods(institution.id);
       return <details className="settings-period-group" key={institution.id} open={openInstitution === institution.id}>
@@ -76,7 +77,7 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
                 <td data-label="Fecha final">{editing[editKey(period.id, "endsAt")] ? <input autoFocus form={`period-config-${period.id}`} className="settings-period-inline-input" type="date" name="endsAt" defaultValue={period.endsAt} aria-label={`Fecha final de ${period.code}`} onBlur={() => { void finishEdit(period, "endsAt", document.getElementById(`period-config-${period.id}`) as HTMLFormElement); }} /> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "endsAt")} onKeyDown={(event) => activateOnKey(event, period.id, "endsAt")} title="Doble clic para editar">{formatDate(period.endsAt)}</span>}</td>
                 <td data-label="Actual"><input className="settings-period-current-field" type="checkbox" checked={period.isCurrent} readOnly aria-label={period.isCurrent ? `${period.code} es el periodo actual` : `${period.code} no es el periodo actual`} /></td>
                 <td data-label="Estado"><span className={`settings-period-chip status-${period.status.toLowerCase()}`}><i aria-hidden="true" />{statusLabel[period.status]}</span></td>
-                <td data-label="Acciones"><span className="settings-period-save-status" role="status">{statuses[period.id] ?? ""}</span>{period.status !== "ARCHIVED" && <form action={archiveAcademicPeriod} onSubmit={(event) => { if (!window.confirm(`¿Archivar el periodo ${period.code}?`)) event.preventDefault(); }}><input type="hidden" name="id" value={period.id} /><button className="settings-tertiary-button settings-period-icon-button settings-period-archive-button" type="submit" aria-label={`Archivar ${period.code}`} data-tooltip="Archivar" title="Archivar"><ArchiveBoxIcon aria-hidden="true" /></button></form>}</td>
+                <td data-label="Acciones">{period.status !== "ARCHIVED" && <form action={archiveAcademicPeriod} onSubmit={(event) => { if (!window.confirm(`¿Archivar el periodo ${period.code}?`)) event.preventDefault(); }}><input type="hidden" name="id" value={period.id} /><button className="settings-tertiary-button settings-period-icon-button settings-period-archive-button" type="submit" aria-label={`Archivar ${period.code}`} data-tooltip="Archivar" title="Archivar"><ArchiveBoxIcon aria-hidden="true" /></button></form>}</td>
               </tr>)}</tbody>
             </table>
           </div>

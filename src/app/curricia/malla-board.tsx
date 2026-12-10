@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { ArrowsRightLeftIcon, XMarkIcon } from "@heroicons/react/24/outline";
@@ -104,6 +104,14 @@ export function MallaBoard({
   const [prerequisiteTerm, setPrerequisiteTerm] = useState<number | null>(null);
   const [error, setError] = useState("");
   const focusReturn = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    setModalTerm(null);
+    setEditingCourse(null);
+    setDependentCourse(null);
+    setSelectedPrerequisites(new Set());
+    setPrerequisiteTerm(null);
+    setError("");
+  }, [program.id]);
   const terms = Array.from(
     { length: program.periodCount },
     (_, index) => index + 1,
@@ -341,6 +349,7 @@ export function MallaBoard({
         ))}
       </div>
       <MallaFlow
+        key={`${program.id}-${map?.id ?? 0}-${map?.version ?? 0}-${map?.courses.map((item) => `${item.id}:${item.course.name}:${item.termNumber}:${item.posX ?? ""}:${item.posY ?? ""}`).join("|") ?? "empty"}-${map?.prerequisites.map((item) => `${item.id}:${item.prerequisiteCourseId}:${item.dependentCourseId}`).join("|") ?? ""}`}
         courses={map?.courses ?? []}
         prerequisites={map?.prerequisites ?? []}
         periodCount={program.periodCount}

@@ -25,6 +25,15 @@ export function ResponsiveSidebarFrame({ className = "", children }: { className
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    const saved = window.localStorage.getItem("ratio.sidebar.collapsed");
+    if (saved === "true" || saved === "false") setCollapsed(saved === "true");
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem("ratio.sidebar.collapsed", String(collapsed));
+  }, [collapsed]);
+
+  useEffect(() => {
     if (!mobileOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {

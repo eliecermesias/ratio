@@ -6,6 +6,7 @@ import {
   PaperClipIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { TemporaryUpdateNotification, useTemporaryUpdateNotification } from "@/components/temporary-update-notification";
 import { updateCurricularCourse, uploadCourseDocument } from "./actions";
 
 type Course = {
@@ -25,7 +26,6 @@ type Course = {
   };
 };
 type Field = "name" | "code" | "abbreviation" | "credits" | "termNumber";
-type SaveState = "idle" | "saving" | "saved" | "error";
 const pageSize = 8;
 
 export function CourseMovePanel({
@@ -52,7 +52,7 @@ export function CourseMovePanel({
     { field: "termNumber", direction: "asc" },
   );
   const [page, setPage] = useState(1);
-  const [saveStates, setSaveStates] = useState<Record<number, SaveState>>({});
+  const { notification, notify } = useTemporaryUpdateNotification();
   const [viewerAttachment, setViewerAttachment] =
     useState<Course["course"]["attachment"]>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -126,7 +126,6 @@ export function CourseMovePanel({
   }
   async function saveRow(row: Course) {
     setEditing(null);
-    setSaveStates((current) => ({ ...current, [row.id]: "saving" }));
     const form = new FormData();
     form.set("programId", String(programId));
     form.set("mapId", String(mapId));
@@ -138,9 +137,9 @@ export function CourseMovePanel({
     form.set("termNumber", String(row.termNumber));
     try {
       await updateCurricularCourse(form);
-      setSaveStates((current) => ({ ...current, [row.id]: "saved" }));
-    } catch {
-      setSaveStates((current) => ({ ...current, [row.id]: "error" }));
+      notify("El curso se actualizó.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "No se pudo actualizar el curso.", "error");
     }
   }
   async function attachFile(row: Course, file: File) {
@@ -149,7 +148,6 @@ export function CourseMovePanel({
     form.set("mapId", String(mapId));
     form.set("courseId", String(row.id));
     form.set("file", file);
-    setSaveStates((current) => ({ ...current, [row.id]: "saving" }));
     try {
       const attachment = await uploadCourseDocument(form);
       setRows((current) =>
@@ -159,9 +157,9 @@ export function CourseMovePanel({
             : item,
         ),
       );
-      setSaveStates((current) => ({ ...current, [row.id]: "saved" }));
-    } catch {
-      setSaveStates((current) => ({ ...current, [row.id]: "error" }));
+      notify("El documento del curso se actualizó.");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "No se pudo adjuntar el documento.", "error");
     }
   }
 
@@ -314,7 +312,6 @@ export function CourseMovePanel({
             <tbody>
               {visibleRows.length ? (
                 visibleRows.map((item) => {
-                  const state = saveStates[item.id] ?? "idle";
                   return (
                     <tr key={item.id}>
                       <td data-label="Nombre del curso">
@@ -329,19 +326,6 @@ export function CourseMovePanel({
                       </td>
                       <td data-label="Período">
                         {renderEditor(item, "termNumber")}
-                        {state !== "idle" && (
-                          <span
-                            className={`curricia-course-editor-status is-${state}`}
-                            role="status"
-                            aria-live="polite"
-                          >
-                            {state === "saving"
-                              ? "Guardando…"
-                              : state === "saved"
-                                ? "Guardado"
-                                : "Error"}
-                          </span>
-                        )}
                       </td>
                       <td
                         data-label="Documentos"
@@ -413,6 +397,7 @@ export function CourseMovePanel({
           </button>
         </nav>
       </details>
+      <TemporaryUpdateNotification notification={notification} />
       {viewerAttachment && (
         <div
           className="curricia-modal-backdrop"

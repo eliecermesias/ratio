@@ -27,7 +27,7 @@ export function SecurityUserSearch({
       });
     }, 140);
     return () => window.clearTimeout(timer);
-  }, [value]);
+  }, [pageSize, router, value]);
   return (
     <div className="security-user-search" role="search">
       <label htmlFor="security-user-query">Buscar usuario</label>

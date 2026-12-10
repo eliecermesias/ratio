@@ -45,7 +45,8 @@ export async function createCurricularCourse(form: FormData) {
       });
     }
     const term = await tx.curriculumMapTerm.findUniqueOrThrow({ where: { mapId_number: { mapId: map.id, number: termNumber } } });
-    const position = await tx.curriculumMapCourse.count({ where: { mapId: map.id, termId: term.id } });
+    const latestPosition = await tx.curriculumMapCourse.aggregate({ where: { mapId: map.id, termId: term.id }, _max: { position: true } });
+    const position = (latestPosition._max.position ?? -1) + 1;
     await tx.curriculumMapCourse.upsert({
       where: { mapId_courseId: { mapId: map.id, courseId: course.id } },
       create: { mapId: map.id, termId: term.id, courseId: course.id, position },
@@ -140,7 +141,8 @@ export async function moveCurricularCourse(form: FormData) {
   if (!target) throw new Error("La columna destino no pertenece a la malla.");
   const course = await prisma.curriculumMapCourse.findFirst({ where: { id: courseId, mapId } });
   if (!course) throw new Error("El curso no pertenece a la malla.");
-  const position = await prisma.curriculumMapCourse.count({ where: { mapId, termId: target.id, id: { not: courseId } } });
+  const latestPosition = await prisma.curriculumMapCourse.aggregate({ where: { mapId, termId: target.id, id: { not: courseId } }, _max: { position: true } });
+  const position = (latestPosition._max.position ?? -1) + 1;
   await prisma.curriculumMapCourse.update({ where: { id: courseId }, data: { termId: target.id, position, ...(posX !== null && posY !== null ? { posX, posY } : {}) } });
   revalidatePath("/curricia");
 }

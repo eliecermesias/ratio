@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ComponentType, SVGProps } from "react";
 import {
   AcademicCapIcon,
@@ -81,32 +81,8 @@ function NavItem({
         className={`dynamic-nav-group ${open ? "expanded" : ""} ${item.active ? "active" : ""}`}
       >
         <div className="dynamic-nav-group-header">
-          {item.href ? (
-            <Link
-              aria-label={item.label}
-              data-tooltip={item.label}
-              className="dynamic-nav-group-main"
-              aria-current={
-                item.active && item.href === "/seguridad" ? "page" : undefined
-              }
-              href={item.href}
-            >
-              {content}
-            </Link>
-          ) : (
-            <button
-              aria-label={item.label}
-              data-tooltip={item.label}
-              type="button"
-              aria-expanded={open}
-              aria-controls={`navigation-group-${item.key}`}
-              onClick={() => onToggleGroup(item.key)}
-            >
-              {content}
-            </button>
-          )}
           <button
-            className="dynamic-nav-group-toggle"
+            className="dynamic-nav-group-main"
             aria-label={`${open ? "Ocultar" : "Mostrar"} ${item.label}`}
             data-tooltip={`${open ? "Ocultar" : "Mostrar"} ${item.label}`}
             type="button"
@@ -114,9 +90,7 @@ function NavItem({
             aria-controls={`navigation-group-${item.key}`}
             onClick={() => onToggleGroup(item.key)}
           >
-            <span aria-hidden="true" className="dynamic-nav-chevron">
-              ⌄
-            </span>
+            {content}
           </button>
         </div>
         {open && (
@@ -167,6 +141,9 @@ export function DynamicNavigation({
     normalizedItems.find((item) => item.active && item.children.length)?.key ??
     null;
   const [openGroupKey, setOpenGroupKey] = useState<string | null>(activeGroup);
+  useEffect(() => {
+    if (activeGroup) setOpenGroupKey(activeGroup);
+  }, [activeGroup]);
   const onToggleGroup = (key: string) =>
     setOpenGroupKey((value) => (value === key ? null : key));
   return (

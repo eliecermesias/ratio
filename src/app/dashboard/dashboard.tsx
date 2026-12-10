@@ -105,6 +105,7 @@ export async function DashboardLayout({
   const institutionsActive = activePath.startsWith("/configuracion/instituciones");
   const catalogActive = activePath.startsWith("/configuracion/instituciones/catalogo");
   const domainReviewActive = activePath.startsWith("/configuracion/instituciones/dominios");
+  const facultyConfigurationActive = activePath === "/configuracion/facultades";
   const configurationActive = activePath.startsWith("/configuracion");
   const activeModule = academicModules.find(module => activePath === module.route || activePath === `/modulos/${module.slug}`);
   const configurationSlug = configurationActive ? activePath.split("/")[2] as ConfigurationSectionSlug | undefined : undefined;
@@ -124,6 +125,9 @@ export async function DashboardLayout({
       breadcrumbItems.push({ label: navigation("settings"), href: "/configuracion", icon: <Icon name="settings" size={16} /> });
       breadcrumbItems.push({ label: navigation("catalogManagement"), href: "/configuracion/instituciones/catalogo", icon: <Icon name="building" size={16} /> });
       breadcrumbItems.push({ label: navigation("domainReview"), icon: <Icon name="shield" size={16} /> });
+    } else if (facultyConfigurationActive) {
+      breadcrumbItems.push({ label: navigation("settings"), href: "/configuracion", icon: <Icon name="settings" size={16} /> });
+      breadcrumbItems.push({ label: breadcrumbLabel ?? "Facultades", icon: <Icon name="building" size={16} /> });
     } else if (configurationSection) {
       breadcrumbItems.push({ label: navigation("settings"), href: "/configuracion", icon: <Icon name="settings" size={16} /> });
       breadcrumbItems.push({ label: navigation(settingsNavigationKey[configurationSection.slug]), href: breadcrumbLabel ? `/configuracion/${configurationSection.slug}` : undefined, icon: <Icon name={settingsIcon[configurationSection.slug]} size={16} /> });
@@ -209,7 +213,7 @@ export function Dashboard({
 
           {academicInstitutions.length>0&&<section className="module-catalog" aria-labelledby="module-catalog-title">
             <div className="module-catalog-heading"><div><p className="eyebrow">Tu espacio académico</p><h2 id="module-catalog-title">Submódulos docentes</h2><p>Accede a tus herramientas usando el contexto de tus instituciones y programas asociados.</p></div></div>
-            <div className="module-context-list">{academicInstitutions.map((institution,index)=><span key={`${institution.sniesCode}-${index}`}><strong>{institution.institutionName}</strong> · {institution.programs.join(", ")}</span>)}</div>
+            <div className="module-context-list">{academicInstitutions.map((institution,index)=><span key={`${institution.sniesCode}-${index}`}><strong>{institution.institutionName}</strong></span>)}</div>
             <div className="module-catalog-grid">{academicModules.filter(module => module.slug !== "curricia" || isAdmin || institutionalPermissions.includes("curricular.read") || institutionalPermissions.includes("curricular.read_assigned")).map(module=>{const tooltipId=`dashboard-module-tooltip-${module.slug}`;return <Link className="module-catalog-card" href={module.route} key={module.slug} aria-describedby={tooltipId}><span className="dashboard-module-logo-wrap"><ModuleLogo className="dashboard-module-logo" module={module} /><span className="dashboard-module-tooltip" id={tooltipId} role="tooltip"><strong>{module.name}</strong>{module.friendlyMessage}</span></span><span><small>{module.description}</small></span><span className="module-catalog-arrow">→</span></Link>;})}</div>
           </section>}
 

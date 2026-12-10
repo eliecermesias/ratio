@@ -11,12 +11,14 @@ export function SecurityProfilePicker({
   profiles,
   currentProfileIds,
   hasActiveNonTeaching,
+  disabled = false,
 }: {
   institutionId: number;
   userId: number;
   profiles: PickerProfile[];
   currentProfileIds: number[];
   hasActiveNonTeaching: boolean;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -31,7 +33,7 @@ export function SecurityProfilePicker({
         open={open}
         onToggle={(event) => setOpen(event.currentTarget.open)}
       >
-        <summary>Seleccionar perfiles</summary>
+        <summary aria-disabled={disabled}>Seleccionar perfiles</summary>
         <div className="security-profile-picker-options">
           {profiles.map((profile) => (
             <label key={profile.id}>
@@ -41,9 +43,10 @@ export function SecurityProfilePicker({
                 value={profile.id}
                 defaultChecked={currentProfileIds.includes(profile.id)}
                 disabled={
-                  profile.nonTeaching &&
+                  disabled ||
+                  (profile.nonTeaching &&
                   hasActiveNonTeaching &&
-                  !currentProfileIds.includes(profile.id)
+                  !currentProfileIds.includes(profile.id))
                 }
                 onChange={(event) => {
                   const form = event.currentTarget.form;

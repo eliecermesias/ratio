@@ -25,18 +25,16 @@ export async function getEffectiveInstitutionalPermissions(userId: number) {
   const context = await prisma.userActiveContext.findUnique({ where: { userId }, select: { activeInstitutionId: true } });
   if (!context) return new Set<string>();
   const [responsibilities, profiles, teaching] = await Promise.all([
-    prisma.responsibilityAssignment.findMany({ where: { userId, institutionId: context.activeInstitutionId, ...activeStatuses }, select: { startsAt: true, endsAt: true, responsibility: { select: { permissions: true, permissionLinks: { select: { permission: { select: { code: true } } } } } } } }),
-    prisma.userSecurityProfileAssignment.findMany({ where: { userId, institutionId: context.activeInstitutionId, ...activeStatuses, profile: { status: "ACTIVE", type: "INSTITUTIONAL" } }, select: { startsAt: true, endsAt: true, scopeType: true, scopeId: true, profile: { select: { responsibilities: { select: { responsibility: { select: { permissions: true, permissionLinks: { select: { permission: { select: { code: true } } } } } } } } } } } }),
+    prisma.responsibilityAssignment.findMany({ where: { userId, institutionId: context.activeInstitutionId, ...activeStatuses, responsibility: { isActive: true } }, select: { startsAt: true, endsAt: true, responsibility: { select: { permissionLinks: { select: { permission: { select: { code: true } } } } } } } }),
+    prisma.userSecurityProfileAssignment.findMany({ where: { userId, institutionId: context.activeInstitutionId, ...activeStatuses, profile: { status: "ACTIVE", type: "INSTITUTIONAL", responsibilities: { some: { responsibility: { isActive: true } } } } }, select: { startsAt: true, endsAt: true, scopeType: true, scopeId: true, profile: { select: { responsibilities: { where: { responsibility: { isActive: true } }, select: { responsibility: { select: { permissionLinks: { select: { permission: { select: { code: true } } } } } } } } } } } }),
     prisma.teachingAssignment.count({ where: { userId, institutionId: context.activeInstitutionId, ...activeStatuses } }),
   ]);
   const now = new Date();
   const permissions = new Set<string>();
   for (const assignment of responsibilities) if (isWithinDates(assignment.startsAt, assignment.endsAt, now)) {
-    for (const permission of assignment.responsibility.permissions) permissions.add(permission);
     for (const link of assignment.responsibility.permissionLinks) permissions.add(link.permission.code);
   }
   for (const assignment of profiles) if (isWithinDates(assignment.startsAt, assignment.endsAt, now) && scopeMatches(assignment.scopeType ?? "INSTITUTION", assignment.scopeId, { institutionId: context.activeInstitutionId })) for (const profileResponsibility of assignment.profile.responsibilities) {
-    for (const permission of profileResponsibility.responsibility.permissions) permissions.add(permission);
     for (const link of profileResponsibility.responsibility.permissionLinks) permissions.add(link.permission.code);
   }
   if (teaching > 0) permissions.add("curricular.read_assigned");
@@ -76,14 +74,14 @@ export async function resolveInstitutionalContext(userId: number, institutionId:
 
 async function hasResponsibility(userId: number, action: InstitutionalAction, resource: ScopeInput, now: Date) {
   const assignments = await prisma.responsibilityAssignment.findMany({
-    where: { userId, institutionId: resource.institutionId, ...activeStatuses, responsibility: { OR: [{ permissions: { has: action } }, { permissionLinks: { some: { permission: { code: action } } } }] } },
+    where: { userId, institutionId: resource.institutionId, ...activeStatuses, responsibility: { isActive: true, permissionLinks: { some: { permission: { code: action } } } } },
     select: { id: true, responsibilityId: true, scopeType: true, scopeId: true, startsAt: true, endsAt: true },
   });
   const direct = assignments.find((assignment) => isWithinDates(assignment.startsAt, assignment.endsAt, now) && scopeMatches(assignment.scopeType, assignment.scopeId, resource));
   if (direct) return direct;
   const profiles = await prisma.userSecurityProfileAssignment.findMany({
-    where: { userId, institutionId: resource.institutionId, ...activeStatuses, profile: { status: "ACTIVE", type: "INSTITUTIONAL", responsibilities: { some: { responsibility: { OR: [{ permissions: { has: action } }, { permissionLinks: { some: { permission: { code: action } } } }] } } } } },
-    select: { id: true, scopeType: true, scopeId: true, startsAt: true, endsAt: true, profile: { select: { responsibilities: { where: { responsibility: { OR: [{ permissions: { has: action } }, { permissionLinks: { some: { permission: { code: action } } } }] } }, select: { responsibilityId: true } } } } },
+    where: { userId, institutionId: resource.institutionId, ...activeStatuses, profile: { status: "ACTIVE", type: "INSTITUTIONAL", responsibilities: { some: { responsibility: { isActive: true, permissionLinks: { some: { permission: { code: action } } } } } } } },
+    select: { id: true, scopeType: true, scopeId: true, startsAt: true, endsAt: true, profile: { select: { responsibilities: { where: { responsibility: { isActive: true, permissionLinks: { some: { permission: { code: action } } } } }, select: { responsibilityId: true } } } } },
   });
   const profile = profiles.find((assignment) => isWithinDates(assignment.startsAt, assignment.endsAt, now) && scopeMatches(assignment.scopeType ?? "INSTITUTION", assignment.scopeId, resource));
   if (!profile) return null;
@@ -142,12 +140,12 @@ export async function authorizeInstitutionalAction(userId: number, action: Insti
 export async function requireInstitutionalProgramAction(userId: number, programId: number, action: InstitutionalAction = "curricular.read_assigned", courseId?: number) {
   const program = await prisma.academicProgramCatalogEntry.findFirst({
     where: { id: programId, isEnabled: true, officialStatus: "ACTIVE" },
-    select: { id: true, institutionId: true },
+    select: { id: true, institutionId: true, facultyId: true },
   });
   if (!program) {
     await writeDenied(userId, { institutionId: -1, programId }, action, "programa inexistente o inactivo");
     throw new Error("El programa no está disponible.");
   }
-  const authorization = await authorizeInstitutionalAction(userId, action, { institutionId: program.institutionId, programId, courseId });
+  const authorization = await authorizeInstitutionalAction(userId, action, { institutionId: program.institutionId, programId, facultyId: program.facultyId, courseId });
   return { ...program, ...authorization };
 }

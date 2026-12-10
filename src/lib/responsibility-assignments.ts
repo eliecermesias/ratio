@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { ResponsibilityAssignmentStatus, ResponsibilityCode, ResponsibilityScopeType } from "@/generated/prisma/client";
+import type { ResponsibilityAssignmentStatus, ResponsibilityScopeType } from "@/generated/prisma/client";
 import { authorizeInstitutionalAction } from "@/lib/institutional-authorization";
 
 type Scope = { type: ResponsibilityScopeType; id?: number | null };
@@ -9,10 +9,12 @@ async function assertScopeBelongsToInstitution(institutionId: number, scope: Sco
     if (scope.id !== null && scope.id !== undefined && scope.id !== institutionId) throw new Error("El alcance institucional no pertenece a la IES.");
     return;
   }
-  if (!scope.id || ["FACULTY", "GROUP", "ACADEMIC_PERIOD"].includes(scope.type)) throw new Error("El alcance seleccionado no está disponible.");
+  if (!scope.id || ["GROUP", "ACADEMIC_PERIOD"].includes(scope.type)) throw new Error("El alcance seleccionado no está disponible.");
   const matches = scope.type === "PROGRAM"
     ? await prisma.academicProgramCatalogEntry.count({ where: { id: scope.id, institutionId } })
-    : scope.type === "COURSE"
+    : scope.type === "FACULTY"
+      ? await prisma.academicFaculty.count({ where: { id: scope.id, institutionId, isEnabled: true } })
+      : scope.type === "COURSE"
       ? await prisma.academicCourseCatalog.count({ where: { id: scope.id, institutionId } })
       : scope.type === "DOCUMENT"
         ? await prisma.courseCurricularDocument.count({ where: { id: scope.id, institutionId } })
@@ -32,7 +34,7 @@ export async function createResponsibilityAssignment(input: {
   actorId: number;
   userId: number;
   institutionId: number;
-  responsibility: ResponsibilityCode;
+  responsibility: string;
   scope: Scope;
   startsAt?: Date;
   endsAt?: Date | null;

@@ -1,0 +1,2 @@
+-- The legacy links are intentionally not restored automatically because they
+-- represented corrupted profile composition.

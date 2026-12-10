@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { createCurricularCourse, updateCurricularCourse } from "./actions";
 
@@ -35,7 +35,19 @@ export function CourseEditorModal({
   onClose: () => void;
 }) {
   const [error, setError] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const selectFile = (file: File | undefined) => {
+    if (!file) return;
+    setSelectedFile(file);
+    if (fileInputRef.current) {
+      const transfer = new DataTransfer();
+      transfer.items.add(file);
+      fileInputRef.current.files = transfer.files;
+    }
+  };
   return (
     <div
       className="curricia-modal-backdrop"
@@ -154,17 +166,41 @@ export function CourseEditorModal({
               required
             />
           </label>
-          <label>
-            Documento del curso{" "}
-            <span className="field-optional">
-              PDF, Word o Excel · máximo 20 MB
-            </span>
+          <div
+            className={`curricia-file-dropzone${isDragging ? " is-dragging" : ""}`}
+            role="button"
+            tabIndex={0}
+            aria-label="Adjuntar documento del curso"
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDragging(false);
+              selectFile(event.dataTransfer.files[0]);
+            }}
+          >
             <input
+              ref={fileInputRef}
+              className="curricia-file-input"
               name="file"
               type="file"
               accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx"
+              onChange={(event) => selectFile(event.currentTarget.files?.[0])}
             />
-          </label>
+            <strong>{selectedFile ? selectedFile.name : "Arrastra el archivo aquí"}</strong>
+            <span>{selectedFile ? "Haz clic para reemplazarlo" : "o haz clic para seleccionar"}</span>
+            <small>PDF, Word o Excel · máximo 20 MB · opcional</small>
+          </div>
           {course?.course.attachment && (
             <p className="curricia-file-current">
               Documento actual:{" "}

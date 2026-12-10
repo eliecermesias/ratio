@@ -14,8 +14,11 @@ export async function setActiveInstitution(userId: number, institutionId: number
   const institutions = await getSelectableInstitutions(userId);
   const institution = institutions.find((item) => item.id === institutionId);
   if (!institution) throw new Error("La IES seleccionada no está disponible para tu cuenta.");
-  await prisma.userActiveContext.upsert({ where: { userId }, update: { activeInstitutionId: institutionId }, create: { userId, activeInstitutionId: institutionId } });
-  await prisma.auditEvent.create({ data: { actorId: userId, institutionId, action: "INSTITUTION_CONTEXT_SELECTED", resourceType: "UserActiveContext", resourceId: String(userId), result: "SUCCESS", changes: { institutionId } } });
+  const previous = await prisma.userActiveContext.findUnique({ where: { userId }, select: { activeInstitutionId: true } });
+  await prisma.$transaction(async (tx) => {
+    await tx.userActiveContext.upsert({ where: { userId }, update: { activeInstitutionId: institutionId }, create: { userId, activeInstitutionId: institutionId } });
+    await tx.auditEvent.create({ data: { actorId: userId, institutionId, action: "INSTITUTION_CONTEXT_SELECTED", resourceType: "UserActiveContext", resourceId: String(userId), result: "SUCCESS", changes: { previousInstitutionId: previous?.activeInstitutionId ?? null, institutionId, derivedContextInvalidated: true } } });
+  });
   revalidatePath("/dashboard");
   revalidatePath("/curricia");
   revalidatePath("/seguridad");

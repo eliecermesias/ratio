@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getCurriciaPrograms } from "@/lib/curricia/access";
 import { requireProgramScope } from "@/lib/curricia/access";
-import { isPlatformOperator, isSuperadmin } from "@/lib/catalog/access";
+import { isPlatformOperator } from "@/lib/catalog/access";
 import { redirect } from "next/navigation";
 import { ModuleLogo } from "@/components/module-logo";
 import { findAcademicModule } from "@/lib/academic-modules";
@@ -15,28 +15,54 @@ export default async function CurriciaPage({ searchParams }: { searchParams: Pro
   const session = await auth();
   if (!session?.user?.id) redirect("/auth");
   const academicModule = findAcademicModule("curricia")!;
-  const programs = await getCurriciaPrograms(Number(session.user.id));
+  const userId = Number(session.user.id);
+  const [programs, platformOperator] = await Promise.all([
+    getCurriciaPrograms(userId),
+    isPlatformOperator(userId),
+  ]);
   const params = await searchParams;
   const requestedProgramId = Number(params.programId);
   const requestedProgram = programs.find((item) => item.program.id === requestedProgramId)?.program;
   const selectedCandidate = requestedProgram ?? programs[0]?.program;
   const selected: typeof selectedCandidate | undefined = selectedCandidate;
-  const platformOperator = (await isSuperadmin(Number(session.user.id))) || (await isPlatformOperator(Number(session.user.id)));
   let canEdit = platformOperator;
   let accessPending = false;
   if (selectedCandidate && !platformOperator) {
     try {
-      const authorization = await requireProgramScope(Number(session.user.id), selectedCandidate.id);
-      canEdit = Boolean(authorization.responsibility || authorization.superadmin);
+      await requireProgramScope(userId, selectedCandidate.id, "curricular.read");
+      try {
+        await requireProgramScope(userId, selectedCandidate.id, "curricular.edit");
+        canEdit = true;
+      } catch {
+        canEdit = false;
+      }
     } catch {
       accessPending = true;
     }
   }
-  const map = selected && !accessPending ? await prisma.curriculumMap.findFirst({ where: { programId: selected.id, status: { in: ["DRAFT", "CURRENT"] } }, orderBy: [{ status: "asc" }, { version: "desc" }], include: { terms: { orderBy: { number: "asc" } }, courses: { include: { course: { include: { attachment: true } }, term: true }, orderBy: { position: "asc" } }, prerequisites: true } }) : null;
-  const allMaps = selected && !accessPending ? await prisma.curriculumMap.findMany({ where: { programId: selected.id, status: { in: ["DRAFT", "IN_REVIEW", "APPROVED", "CURRENT", "OBSOLETE", "ARCHIVED"] } }, orderBy: { version: "desc" }, include: { courses: { include: { course: true } }, prerequisites: true } }) : [];
+  const [map, allMaps] = selected && !accessPending ? await Promise.all([
+    prisma.curriculumMap.findFirst({ where: { programId: selected.id, status: { in: ["DRAFT", "CURRENT"] } }, orderBy: [{ status: "asc" }, { version: "desc" }], include: { terms: { orderBy: { number: "asc" } }, courses: { include: { course: { include: { attachment: true } }, term: true }, orderBy: { position: "asc" } }, prerequisites: true } }),
+    prisma.curriculumMap.findMany({ where: { programId: selected.id, status: { in: ["DRAFT", "IN_REVIEW", "APPROVED", "CURRENT", "OBSOLETE", "ARCHIVED"] } }, orderBy: { version: "desc" }, include: { courses: { include: { course: true } }, prerequisites: true } }),
+  ]) : [null, []];
   const mapHistory = allMaps.map((item) => ({ id: item.id, version: item.version, status: item.status, title: item.title, createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString(), courses: item.courses.length, credits: item.courses.reduce((total, course) => total + course.course.credits, 0), prerequisites: item.prerequisites.length }));
-  const summary = map ? { credits: map.courses.reduce((total, item) => total + item.course.credits, 0), courses: map.courses.length, documented: await prisma.courseCurricularDocument.count({ where: { mapId: map.id, status: "CURRENT" } }), raCoverage: await prisma.courseCurricularDocument.count({ where: { mapId: map.id, status: "CURRENT", references: { some: { reference: { type: "RA", isActive: true } } } } }) } : { credits: 0, courses: 0, documented: 0, raCoverage: 0 };
-  const visiblePrograms = programs.map(({ program }) => ({ id: program.id, name: program.localNameOverride ?? program.officialName }));
+  const [documented, raCoverage] = map ? await Promise.all([
+    prisma.courseCurricularDocument.count({ where: { mapId: map.id, status: "CURRENT" } }),
+    prisma.courseCurricularDocument.count({ where: { mapId: map.id, status: "CURRENT", references: { some: { reference: { type: "RA", isActive: true } } } } }),
+  ]) : [0, 0];
+  const summary = map ? { credits: map.courses.reduce((total, item) => total + item.course.credits, 0), courses: map.courses.length, documented, raCoverage } : { credits: 0, courses: 0, documented: 0, raCoverage: 0 };
+  const programBases = new Map<string, number>();
+  const usedProgramLabels = new Set<string>();
+  const modalityLabel = (modality: string) => ({ PRESENCIAL: "Presencial", VIRTUAL: "Virtual", DISTANCIA: "A distancia", DUAL: "Dual" }[modality] ?? modality.toLocaleLowerCase("es-CO"));
+  const visiblePrograms = programs.map(({ program }) => {
+    const baseName = program.localNameOverride ?? program.officialName;
+    const normalized = baseName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-CO");
+    const occurrence = programBases.get(normalized) ?? 0;
+    programBases.set(normalized, occurrence + 1);
+    const candidate = `${baseName}${occurrence === 0 ? "" : ` (${modalityLabel(program.modality)})`}`;
+    const name = usedProgramLabels.has(candidate) ? `${candidate} - ${occurrence + 1}` : candidate;
+    usedProgramLabels.add(name);
+    return { id: program.id, name };
+  });
   return <div className="curricia-page">
     <section className="module-workspace-hero"><div className="module-workspace-heading"><ModuleLogo className="module-workspace-logo" module={academicModule} variant="display" /><div><p className="eyebrow">Dashboard del módulo</p><h1>{academicModule.name}</h1><p>{academicModule.friendlyMessage}</p></div></div></section>
     <section className="curricia-context-panel" aria-label="Contexto académico"><div className="curricia-context-title"><div><strong>IES activa</strong><span>El contexto institucional se selecciona desde el menú global. Elige un programa para recargar la malla.</span></div></div><CurriciaProgramSelector programs={visiblePrograms} selectedProgramId={selected?.id} /></section>
