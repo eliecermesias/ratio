@@ -1,10 +1,10 @@
-# Spec Delta
+# dynamic-navigation Specification
 
 ## Purpose
 
 Proveer navegación persistente, jerárquica y autorizada para que RATIO comparta un sidebar global y permita que cada módulo mantenga un menú superior independiente sin enlaces duplicados en la interfaz.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Definiciones de navegación persistentes
 El sistema MUST conservar de forma persistente los menús y sus elementos con alcance, módulo asociado, clave estable, etiqueta, ruta interna, icono, orden, estado habilitado, elemento padre y permiso requerido. Los cambios válidos MUST sobrevivir reinicios y reflejarse al volver a resolver la navegación.
@@ -79,6 +79,18 @@ El sistema MUST calcular el elemento activo desde la ruta solicitada y MUST sele
 #### Scenario: Ruta interna anidada
 - **WHEN** la ruta actual pertenece a una página descendiente de una herramienta visible
 - **THEN** el sistema activa la coincidencia más específica y expande sus ancestros
+
+#### Scenario: Ruta pública de SyllabIA
+- **WHEN** una persona abre `/syllabia` y la configuración histórica contiene `/modulos/syllabia`
+- **THEN** el resolver normaliza la coincidencia al destino público `/syllabia`, marca SyllabIA como actual y expande su grupo
+
+#### Scenario: Estado actual con acento del módulo
+- **WHEN** un elemento del sidebar coincide con la ruta actual
+- **THEN** se presenta con fondo claro del tono del módulo, texto de contraste y una franja lateral interna de 6 px del tono principal, sin borde
+
+#### Scenario: Sidebar expandido en SyllabIA
+- **WHEN** una persona entra al espacio de trabajo de SyllabIA
+- **THEN** el sidebar permanece expandido y muestra la etiqueta del módulo actual junto con su contexto de navegación
 
 ### Requirement: Integridad de configuraciones de navegación
 El sistema MUST rechazar claves duplicadas dentro del mismo menú, ciclos jerárquicos, padres de otro menú, rutas externas no aprobadas y asociaciones incompatibles entre alcance y módulo. Una definición inválida MUST permanecer fuera de la navegación publicada.

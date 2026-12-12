@@ -5,6 +5,7 @@ import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon } from "@heroicons/react/
 
 type SidebarContextValue = {
   collapsed: boolean;
+  forceExpanded: boolean;
   mobileOpen: boolean;
   setCollapsed: (value: boolean) => void;
   setMobileOpen: (value: boolean) => void;
@@ -19,15 +20,19 @@ function useSidebar() {
   return context;
 }
 
-export function ResponsiveSidebarFrame({ className = "", children }: { className?: string; children: ReactNode }) {
+export function ResponsiveSidebarFrame({ className = "", forceExpanded = false, children }: { className?: string; forceExpanded?: boolean; children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    if (forceExpanded) {
+      setCollapsed(false);
+      return;
+    }
     const saved = window.localStorage.getItem("ratio.sidebar.collapsed");
     if (saved === "true" || saved === "false") setCollapsed(saved === "true");
-  }, []);
+  }, [forceExpanded]);
 
   useEffect(() => {
     window.localStorage.setItem("ratio.sidebar.collapsed", String(collapsed));
@@ -51,8 +56,8 @@ export function ResponsiveSidebarFrame({ className = "", children }: { className
   }, [mobileOpen]);
 
   return (
-    <SidebarContext.Provider value={{ collapsed, mobileOpen, setCollapsed, setMobileOpen, menuButtonRef }}>
-      <div className={`dashboard-shell-frame ${collapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "sidebar-mobile-open" : ""} ${className}`.trim()}>
+    <SidebarContext.Provider value={{ collapsed, forceExpanded, mobileOpen, setCollapsed, setMobileOpen, menuButtonRef }}>
+      <div className={`dashboard-shell-frame ${!forceExpanded && collapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "sidebar-mobile-open" : ""} ${className}`.trim()}>
         {children}
       </div>
     </SidebarContext.Provider>
@@ -64,13 +69,14 @@ function MenuIcon() {
 }
 
 export function DashboardSidebar({ children }: { children: ReactNode }) {
-  const { collapsed, mobileOpen, setCollapsed, setMobileOpen } = useSidebar();
+  const { collapsed, forceExpanded, mobileOpen, setCollapsed, setMobileOpen } = useSidebar();
+  const isCollapsed = forceExpanded ? false : collapsed;
   return (
     <>
       <aside aria-label="Menú lateral" className={`dashboard-sidebar ${mobileOpen ? "mobile-open" : ""}`} id="dashboard-sidebar">
         <div className="dashboard-sidebar-controls">
-          <button aria-expanded={!collapsed} aria-label={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"} className="sidebar-collapse-button sidebar-collapse-handle" data-tooltip={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"} onClick={() => setCollapsed(!collapsed)} title={collapsed ? "Expandir barra lateral" : "Contraer barra lateral"} type="button">
-            {collapsed ? <ChevronDoubleRightIcon aria-hidden="true" /> : <ChevronDoubleLeftIcon aria-hidden="true" />}<span aria-hidden="true" className="sidebar-control-label">{collapsed ? "Expandir" : "Contraer"}</span>
+          <button aria-expanded={!isCollapsed} aria-label={isCollapsed ? "Expandir barra lateral" : "Contraer barra lateral"} className="sidebar-collapse-button sidebar-collapse-handle" data-tooltip={isCollapsed ? "Expandir barra lateral" : "Contraer barra lateral"} onClick={() => setCollapsed(!isCollapsed)} title={isCollapsed ? "Expandir barra lateral" : "Contraer barra lateral"} type="button">
+            {isCollapsed ? <ChevronDoubleRightIcon aria-hidden="true" /> : <ChevronDoubleLeftIcon aria-hidden="true" />}<span aria-hidden="true" className="sidebar-control-label">{isCollapsed ? "Expandir" : "Contraer"}</span>
           </button>
           <button aria-label="Cerrar menú" className="sidebar-mobile-close" onClick={() => setMobileOpen(false)} type="button">×</button>
         </div>

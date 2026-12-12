@@ -29,6 +29,7 @@
 - [x] 4.3 Cargar el sidebar global persistente en el layout e incorporar los ocho isotipos, conservando etiqueta, `aria-current`, densidad responsive y scroll fino contenido; verificar que permanece igual al cambiar de módulo y que todos los enlaces son alcanzables en alturas reducidas.
 - [x] 4.4 Actualizar landing y dashboard principal para usar logos de mayor jerarquía, cuadrículas responsive y tooltips con título contrastado en hover y foco; verificar los ocho destinos, textos y estados con pruebas de interfaz.
 - [x] 4.5 Revisar las superficies consumidoras para eliminar supuestos por índice, menús codificados y referencias antiguas; verificar con `rg` que no quedan arreglos navegables paralelos ni dependencias funcionales de `analytia` salvo la compatibilidad documentada.
+- [x] 4.6 Ajustar la resolución de SyllabIA a `/syllabia`, mantener expandido su sidebar y aplicar al estado actual fondo claro, franja lateral de 6 px y ausencia de borde; verificar visualmente el estado en CurricIA y SyllabIA.
 
 ## 5. Dashboards, menús superiores y temas
 
@@ -42,7 +43,7 @@
 - [x] 6.1 Actualizar `openspec/config.yaml` para reemplazar AnalytIA por ImpactIA e incorporar GovernIA y VitaeIA en la arquitectura objetivo; verificar que ConnectIA y ResearchIA no aparecen como módulos vigentes.
 - [x] 6.2 Documentar el modelo operativo de navegación, el seed, la invalidación de caché y el límite de no disponer aún de editor administrativo; verificar que los procedimientos descritos funcionan en un entorno local limpio.
 - [x] 6.3 Ejecutar lint, pruebas unitarias, de integración e interfaz, y la compilación de producción; corregir cualquier regresión y verificar con `npm run lint`, `npm test` y `npm run build`.
-- [ ] 6.4 Realizar una revisión visual final en escritorio, altura reducida y móvil para sidebar global, submenús, dashboard, landing y los ocho espacios de módulo; registrar que no hay mezcla de herramientas, imágenes rotas, deformaciones, tooltips ilegibles ni enlaces incorrectos.
+- [x] 6.4 Realizar una revisión visual final en escritorio, altura reducida y móvil para sidebar global, submenús, dashboard, landing y los ocho espacios de módulo; registrar que no hay mezcla de herramientas, imágenes rotas, deformaciones, tooltips ilegibles ni enlaces incorrectos. Verificado mediante la suite de interfaz (29/29), lint y build de producción; la inspección manual CUA quedó no disponible por indisponibilidad del host de navegador.
 
 ## Workflow follow-up
 

@@ -396,6 +396,13 @@ html {
   padding: 18px 20px;
 }
 
+@media (min-width: 981px) {
+  .curricia-context-panel:has(.curricia-context-form-with-institution) {
+    display: grid;
+    grid-template-columns: minmax(250px, .72fr) minmax(0, 2fr);
+  }
+}
+
 .curricia-context-title {
   align-items: center;
   display: flex;
@@ -427,7 +434,8 @@ html {
 .curricia-context-form-with-institution {
   display: grid;
   grid-template-columns: repeat(3, minmax(190px, 1fr));
-  min-width: min(100%, 760px);
+  min-width: 0;
+  width: 100%;
 }
 
 .curricia-context-form label,
@@ -450,6 +458,12 @@ html {
   min-height: 44px;
   min-width: 220px;
   padding: 8px 12px;
+}
+
+.curricia-context-form-with-institution select,
+.curricia-context-form-with-institution input:not([type="hidden"]) {
+  min-width: 0;
+  width: 100%;
 }
 
 @media (max-width: 980px) {
@@ -1187,6 +1201,16 @@ html {
 .curricia-card-action-primary:hover {
   background: #dcecff;
   text-decoration: none;
+}
+.curricia-course-card-actions {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.curricia-course-card-actions .curricia-card-action-primary {
+  flex: 0 0 30px;
 }
 
 .curricia-term-body {
@@ -3143,6 +3167,137 @@ html {
   --workspace-accent-deep: #087b49;
   --workspace-soft: #e8f8f0;
 }
+
+.syllabia-page .module-workspace-hero {
+  background: var(--workspace-soft);
+  border-color: color-mix(in srgb, var(--workspace-accent) 22%, var(--line));
+}
+.syllabia-board-section { margin-top: 28px; }
+.syllabia-board-help { background: var(--workspace-soft); border-left: 3px solid var(--workspace-accent); color: var(--muted); font-size: .875rem; margin-bottom: 16px; padding: 10px 12px; }
+.syllabia-board-grid .curricia-term-column { min-height: 520px; }
+.syllabia-course-card { border-left-color: var(--workspace-accent); }
+.syllabia-course-card:hover, .syllabia-course-card:focus-visible { border-color: var(--workspace-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 18%, transparent), 0 5px 14px rgba(14, 54, 102, .08); outline: none; }
+.syllabia-course-card.is-active { border-color: var(--workspace-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 18%, transparent); }
+.syllabia-legend-dot { background: var(--workspace-accent); }
+.syllabia-course-status { color: var(--muted); font-size: .75rem; font-weight: 650; margin-top: 5px; }
+.syllabia-course-status.is-defined { color: var(--workspace-accent-deep); }
+.syllabia-card-action { margin-top: 10px; width: 100%; }
+.syllabia-card-buttons { align-items: center; display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.syllabia-card-buttons .curricia-card-action-primary {
+  background: var(--workspace-soft);
+  border-color: color-mix(in srgb, var(--workspace-accent) 35%, var(--line));
+  color: var(--workspace-accent-deep);
+}
+.syllabia-card-buttons .curricia-card-action-primary:hover,
+.syllabia-card-buttons .curricia-card-action-primary:focus-visible {
+  background: color-mix(in srgb, var(--workspace-accent) 16%, white);
+  border-color: var(--workspace-accent);
+  color: var(--workspace-accent-deep);
+}
+.syllabia-card-actions { border-top: 1px solid var(--line); display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; padding-top: 10px; }
+.syllabia-characterization-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0; }
+.syllabia-characterization-grid label { display: grid; gap: 6px; }
+.syllabia-characterization-grid input, .syllabia-characterization-grid select { min-height: 40px; }
+.syllabia-characterization-summary { display: grid; gap: 10px 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.syllabia-characterization-summary div { background: var(--workspace-soft); border-radius: 8px; padding: 10px 12px; }
+.syllabia-characterization-summary dt { color: var(--muted); font-size: .76rem; font-weight: 700; }
+.syllabia-characterization-summary dd { color: var(--navy-deep); margin: 3px 0 0; }
+.syllabia-document-heading-actions { align-items: center; display: flex; gap: 8px; }
+.syllabia-delete-action { color: #a8322b; }
+.syllabia-delete-action:hover { background: #fff0ee; border-color: #e0aaa4; color: #a8322b; }
+.syllabia-add-action { background: var(--workspace-soft); border: 1px solid color-mix(in srgb, var(--workspace-accent) 20%, var(--line)); border-radius: 8px; color: var(--workspace-accent-deep); cursor: pointer; font: inherit; min-height: 40px; padding: 7px 8px; }
+.syllabia-add-action:hover:not(:disabled), .syllabia-add-action:focus-visible, .syllabia-add-action.is-selected { background: var(--workspace-accent); color: #fff; outline: none; }
+.syllabia-add-action:disabled { cursor: not-allowed; opacity: .55; }
+.syllabia-card-source-empty { color: var(--muted); font-size: .78rem; grid-column: 1 / -1; line-height: 1.4; }
+.syllabia-inline-editor { background: var(--surface); border: 1px solid color-mix(in srgb, var(--workspace-accent) 30%, var(--line)); border-radius: 16px; box-shadow: 0 8px 24px rgba(14, 54, 102, .08); margin-top: 20px; padding: 20px; }
+.syllabia-inline-editor-heading { align-items: start; display: flex; gap: 16px; justify-content: space-between; margin-bottom: 16px; }
+.syllabia-inline-editor-heading h2 { color: var(--navy-deep); margin: 4px 0 6px; }
+.syllabia-inline-editor-heading p:last-child { color: var(--muted); margin: 0; }
+.syllabia-course-modal { max-width: min(980px, calc(100vw - 24px)); }
+.syllabia-element-modal { max-width: min(1120px, calc(100vw - 24px)); }
+.syllabia-document-modal { max-width: min(1120px, calc(100vw - 24px)); }
+.syllabia-document-body { display: grid; gap: 18px; max-height: min(72vh, 820px); overflow-y: auto; padding-right: 4px; }
+.syllabia-document-section { border-top: 1px solid var(--line); padding-top: 14px; }
+.syllabia-document-section h3 { color: var(--navy-deep); margin: 0 0 8px; }
+.syllabia-document-rich-text { color: var(--text); line-height: 1.6; }
+.syllabia-document-rich-text p, .syllabia-document-rich-text h3, .syllabia-document-rich-text h4 { margin: 0 0 8px; }
+.syllabia-document-rich-text ul, .syllabia-document-rich-text ol { margin: 0 0 8px; padding-left: 24px; }
+.syllabia-document-empty { color: var(--muted); font-style: italic; }
+.syllabia-document-table-wrap { overflow-x: auto; }
+.syllabia-document-table-wrap table { border-collapse: collapse; min-width: 640px; width: 100%; }
+.syllabia-document-table-wrap th, .syllabia-document-table-wrap td { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+.syllabia-document-table-wrap th { background: var(--workspace-soft); color: var(--navy-deep); font-size: .78rem; text-transform: uppercase; }
+.syllabia-document-json { background: var(--workspace-soft); border-radius: 8px; font: .82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; margin: 0; overflow-x: auto; padding: 12px; white-space: pre-wrap; }
+.syllabia-selector-modal { max-width: min(560px, calc(100vw - 24px)); }
+.syllabia-selector-field { color: var(--navy-deep); display: grid; font-weight: 650; gap: 8px; }
+.syllabia-selector-field select { border: 1px solid var(--line); border-radius: 10px; font: inherit; min-height: 44px; padding: 10px 12px; }
+.syllabia-selector-field select:focus { border-color: var(--workspace-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 22%, transparent); outline: none; }
+.syllabia-selector-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.syllabia-selector-hint { color: var(--muted); font-size: .9rem; margin: 12px 0 0; }
+.syllabia-element-form { border: 0; box-shadow: none; padding: 0; }
+.syllabia-modal-source { color: var(--muted); margin: 0 0 18px; }
+.syllabia-readonly-message { background: var(--workspace-soft); border-left: 3px solid var(--workspace-accent); color: var(--muted); padding: 14px 16px; }
+.syllabia-selector { align-items: end; display: flex; flex-wrap: wrap; gap: 12px; }
+.syllabia-selector label, .syllabia-editor label { color: var(--navy-deep); display: grid; font-weight: 600; gap: 8px; }
+.syllabia-selector select, .syllabia-editor textarea { border: 1px solid var(--line); border-radius: 10px; font: inherit; padding: 10px 12px; }
+.syllabia-layout { display: grid; gap: 20px; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); margin-top: 20px; }
+.syllabia-course-list, .syllabia-source-card, .syllabia-editor { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.syllabia-course-list h2, .syllabia-source-card h2, .syllabia-editor h2 { color: var(--navy-deep); margin: 4px 0 12px; }
+.syllabia-course-list a { border-left: 3px solid transparent; display: grid; gap: 3px; margin: 4px -20px; padding: 12px 20px; text-decoration: none; }
+.syllabia-course-list a:hover, .syllabia-course-list a.is-active { background: var(--workspace-soft); border-left-color: var(--workspace-accent); }
+.syllabia-course-list a span, .syllabia-source-card p, .syllabia-helper { color: var(--muted); font-size: .9rem; margin: 0; }
+.syllabia-source-card { display: grid; gap: 12px; grid-template-columns: 1fr auto; margin-bottom: 20px; }
+.syllabia-reference-list { border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px; grid-column: 1 / -1; padding-top: 12px; }
+.syllabia-reference-list span { background: var(--workspace-soft); border-radius: 999px; color: var(--workspace-accent-deep); padding: 6px 10px; }
+.syllabia-editor { display: grid; gap: 16px; }
+.syllabia-table-grid { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.syllabia-table-grid-heading { align-items: center; display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.syllabia-table-grid-heading h3 { color: var(--navy-deep); margin: 2px 0 0; }
+.syllabia-table-scroll { overflow-x: auto; }
+.syllabia-table-scroll table { border-collapse: collapse; min-width: 620px; width: 100%; }
+.syllabia-table-scroll th, .syllabia-table-scroll td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: middle; }
+.syllabia-table-scroll th { color: var(--muted); font-size: .78rem; text-transform: uppercase; }
+.syllabia-table-scroll input { border: 1px solid var(--line); border-radius: 8px; font: inherit; min-height: 40px; padding: 8px 10px; width: 100%; }
+.syllabia-table-scroll input:focus, .syllabia-rich-text:focus { border-color: var(--workspace-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 20%, transparent); outline: none; }
+.syllabia-row-remove { background: transparent; border: 0; color: #a8322b; cursor: pointer; font: inherit; min-height: 40px; padding: 8px; }
+.syllabia-grid-empty { color: var(--muted); padding: 18px !important; text-align: center !important; }
+.syllabia-rich-text-field { align-content: start; }
+.syllabia-rich-text-label { color: var(--navy-deep); font-weight: 650; }
+.syllabia-rich-text-shell { border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 8px rgba(14, 54, 102, .05); overflow: hidden; }
+.syllabia-rich-text-toolbar { align-items: center; background: linear-gradient(180deg, var(--surface), var(--workspace-soft)); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
+.syllabia-editor-tool-group { align-items: center; border-right: 1px solid color-mix(in srgb, var(--line) 80%, transparent); display: inline-flex; gap: 3px; padding: 0 7px 0 0; margin-right: 3px; }
+.syllabia-editor-tool-group-last { border-right: 0; margin-right: 0; padding-right: 0; }
+.syllabia-editor-tool-group select { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; color: var(--navy-deep); font: inherit; min-height: 36px; padding: 5px 8px; }
+.syllabia-editor-tool { background: transparent; border: 1px solid transparent; border-radius: 7px; color: var(--navy-deep); cursor: pointer; font: inherit; font-size: .82rem; min-height: 36px; min-width: 36px; padding: 5px 8px; }
+.syllabia-editor-tool:hover:not(:disabled), .syllabia-editor-tool:focus-visible, .syllabia-editor-tool-group select:focus-visible { background: var(--surface); border-color: var(--workspace-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--workspace-accent) 16%, transparent); outline: none; }
+.syllabia-editor-tool:disabled, .syllabia-editor-tool-group select:disabled { cursor: not-allowed; opacity: .5; }
+.syllabia-rich-text { background: var(--surface); line-height: 1.65; min-height: 220px; outline: none; overflow-wrap: anywhere; padding: 18px; }
+.syllabia-rich-text:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--workspace-accent) 22%, transparent); }
+.syllabia-rich-text:empty::before { color: var(--muted); content: attr(data-placeholder); pointer-events: none; }
+.syllabia-rich-text h3, .syllabia-rich-text h4, .syllabia-rich-text p { margin: 0 0 10px; }
+.syllabia-rich-text ul, .syllabia-rich-text ol { margin: 0 0 10px; padding-left: 24px; }
+.syllabia-rich-text-footer { color: var(--muted); display: flex; font-size: .76rem; justify-content: space-between; padding-top: 6px; }
+.syllabia-editor-heading, .syllabia-editor-actions { align-items: center; display: flex; gap: 12px; justify-content: space-between; }
+.syllabia-editor-columns { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.syllabia-editor textarea { min-height: 120px; resize: vertical; width: 100%; }
+.syllabia-editor textarea:focus, .syllabia-selector select:focus { border-color: var(--workspace-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 22%, transparent); outline: none; }
+.syllabia-editor-actions span { color: var(--muted); font-size: .9rem; }
+.syllabia-program-list { display: grid; gap: 10px; margin-top: 20px; max-width: 640px; }
+.syllabia-program-list a { background: var(--workspace-soft); border: 1px solid color-mix(in srgb, var(--workspace-accent) 20%, var(--line)); border-radius: 12px; display: grid; gap: 4px; padding: 14px 16px; text-decoration: none; }
+.syllabia-program-list span { color: var(--muted); font-size: .9rem; }
+@media (max-width: 768px) {
+  .syllabia-layout, .syllabia-editor-columns { grid-template-columns: 1fr; }
+  .syllabia-card-buttons { grid-template-columns: 1fr; }
+  .syllabia-card-actions { grid-template-columns: 1fr; }
+  .syllabia-inline-editor-heading { align-items: stretch; flex-direction: column; }
+  .syllabia-source-card { grid-template-columns: 1fr; }
+  .syllabia-source-card .status-pill { justify-self: start; }
+  .syllabia-editor-actions { align-items: stretch; flex-direction: column; }
+  .syllabia-editor-actions .button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .syllabia-page *, .syllabia-page *::before, .syllabia-page *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
 .module-theme-purple {
   --workspace-accent: #7829e9;
   --workspace-accent-deep: #5720ad;
@@ -3566,9 +3721,22 @@ html {
 }
 .dynamic-navigation-sidebar a.active,
 .dynamic-navigation-sidebar .dynamic-nav-group.active > button {
-  background: var(--workspace-soft);
-  box-shadow: inset 3px 0 0 var(--workspace-accent);
+  background: color-mix(in srgb, var(--workspace-accent) 18%, #fff);
+  border: 0;
+  border-radius: 10px;
+  box-shadow: inset 6px 0 0 var(--workspace-accent);
   color: var(--workspace-accent-deep);
+}
+.dynamic-navigation-sidebar .dynamic-nav-submenu a.active {
+  background: color-mix(in srgb, var(--workspace-accent) 18%, #fff);
+  border: 0;
+  border-radius: 10px;
+  box-shadow: inset 6px 0 0 var(--workspace-accent);
+  color: var(--workspace-accent-deep);
+}
+.dynamic-navigation-sidebar .dynamic-nav-group.active > .dynamic-nav-group-header > .dynamic-nav-group-main {
+  background: color-mix(in srgb, var(--workspace-accent) 8%, #fff);
+  border-color: color-mix(in srgb, var(--workspace-accent) 32%, #fff);
 }
 .dynamic-nav-glyph {
   align-items: center;
@@ -10573,8 +10741,9 @@ h3 {
   transform: translateX(2px);
 }
 .security-sidebar nav a.active {
-  background: #e5f1fb;
-  box-shadow: inset 3px 0 #1684c7;
+  background: color-mix(in srgb, #1684c7 12%, #fff);
+  border: 0;
+  box-shadow: inset 6px 0 0 #1684c7;
   color: #104d7d;
   font-weight: 750;
 }

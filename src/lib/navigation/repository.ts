@@ -12,7 +12,7 @@ async function readMenu(key: string) {
   if (cached && cached.expiresAt > Date.now()) return cached.records;
   const menu = await prisma.navigationMenu.findFirst({ where: { key, enabled: true }, include: { items: true } });
   if (!menu) return null;
-  const records: NavigationRecord[] = menu.items.map(item => ({ id: item.id, parentId: item.parentId, key: item.key, label: item.label, description: item.description, href: item.href, iconKey: item.iconKey, moduleSlug: item.moduleSlug, requiredPermission: item.requiredPermission, sortOrder: item.sortOrder, enabled: item.enabled }));
+  const records: NavigationRecord[] = menu.items.map(item => ({ id: item.id, parentId: item.parentId, key: item.key, label: item.label, description: item.description, href: item.moduleSlug === "syllabia" ? "/syllabia" : item.href, iconKey: item.iconKey, moduleSlug: item.moduleSlug, requiredPermission: item.requiredPermission, sortOrder: item.sortOrder, enabled: item.enabled }));
   cache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, records });
   return records;
 }

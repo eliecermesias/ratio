@@ -496,7 +496,7 @@ async function seed() {
                     : slug === "governia"
                       ? "GovernIA"
                       : "VitaeIA",
-        slug === "curricia" ? "/curricia" : `/modulos/${slug}`,
+        slug === "curricia" ? "/curricia" : slug === "syllabia" ? "/syllabia" : `/modulos/${slug}`,
         slug,
         slug,
         null,

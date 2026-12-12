@@ -48,8 +48,6 @@ type Props = {
   summary: {
     credits: number;
     courses: number;
-    documented: number;
-    raCoverage: number;
   };
   mapHistory: Array<{
     id: number;
@@ -202,14 +200,6 @@ export function MallaBoard({
           <strong>{summary.credits}</strong>
           <span>Créditos</span>
         </div>
-        <div>
-          <strong>{summary.documented}</strong>
-          <span>Documentos vigentes</span>
-        </div>
-        <div>
-          <strong>{summary.raCoverage}</strong>
-          <span>Cursos con RA</span>
-        </div>
       </div>
       <div className="curricia-board-status" aria-live="polite">
         {map?.prerequisites.length
@@ -316,31 +306,31 @@ export function MallaBoard({
                     {item.course.credits} créditos
                   </span>
                   {editable && <button
-                    className="curricia-card-action curricia-card-action-primary"
-                    type="button"
-                    onClick={() => {
-                      setDependentCourse(item);
-                      setSelectedPrerequisites(
-                        new Set(
-                          map?.prerequisites
-                            .filter(
-                              (relation) =>
-                                relation.dependentCourseId === item.id,
-                            )
-                            .map((relation) => relation.prerequisiteCourseId) ??
-                            [],
-                        ),
-                      );
-                      setPrerequisiteTerm(null);
-                      setError("");
-                    }}
-                    aria-label={
-                      "Gestionar prerrequisitos de " + item.course.name
-                    }
-                    title="Gestionar prerrequisitos"
-                  >
-                    <ArrowsRightLeftIcon aria-hidden="true" />
-                  </button>}
+                      className="curricia-card-action curricia-card-action-primary"
+                      type="button"
+                      onClick={() => {
+                        setDependentCourse(item);
+                        setSelectedPrerequisites(
+                          new Set(
+                            map?.prerequisites
+                              .filter(
+                                (relation) =>
+                                  relation.dependentCourseId === item.id,
+                              )
+                              .map((relation) => relation.prerequisiteCourseId) ??
+                              [],
+                          ),
+                        );
+                        setPrerequisiteTerm(null);
+                        setError("");
+                      }}
+                      aria-label={
+                        "Gestionar prerrequisitos de " + item.course.name
+                      }
+                      title="Gestionar prerrequisitos"
+                    >
+                      <ArrowsRightLeftIcon aria-hidden="true" />
+                    </button>}
                 </article>
               ))}
               {editable && coursesByTerm(term).length === 0 && (

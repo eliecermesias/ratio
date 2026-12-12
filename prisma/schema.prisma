@@ -56,8 +56,10 @@ model User {
   linkedMoodlePrograms           MoodleCourseProgramLink[]
   createdCurriculumMaps          CurriculumMap[]                 @relation("CurriculumMapCreatedBy")
   createdCourseDocuments         CourseCurricularDocument[]      @relation("CourseDocumentCreatedBy")
+  createdSyllabiaDefinitions     SyllabiaCourseDefinition[]      @relation("SyllabiaDefinitionCreatedBy")
   createdCourseAttachments       CourseDocumentAttachment[]      @relation("CourseAttachmentCreatedBy")
   curricularDocumentEvents       CourseDocumentEvent[]           @relation("CourseDocumentEventActor")
+  syllabiaDefinitionEvents       SyllabiaDefinitionEvent[]      @relation("SyllabiaDefinitionEventActor")
   institutionalResponsibilities  ResponsibilityAssignment[]      @relation("ResponsibilityAssignee")
   assignedResponsibilities       ResponsibilityAssignment[]      @relation("ResponsibilityAssigner")
   createdSecurityProfiles        SecurityProfile[]               @relation("SecurityProfileCreatedBy")
@@ -493,6 +495,7 @@ model Institution {
   academicPeriods            AcademicPeriod[]
   curriculumMaps             CurriculumMap[]
   courseDocuments            CourseCurricularDocument[]
+  syllabiaDefinitions        SyllabiaCourseDefinition[]
   courseAttachments          CourseDocumentAttachment[]
   curricularReferences       CurricularReference[]
   responsibilityAssignments  ResponsibilityAssignment[]
@@ -785,6 +788,7 @@ model AcademicProgramCatalogEntry {
   courseCatalogLinks        ProgramCourseCatalogLink[]
   curriculumMaps            CurriculumMap[]
   courseDocuments           CourseCurricularDocument[]
+  syllabiaDefinitions       SyllabiaCourseDefinition[]
   curricularReferences      CurricularReference[]
   responsibilityAssignments ResponsibilityAssignment[]
   teachingAssignments       TeachingAssignment[]
@@ -849,6 +853,13 @@ enum CourseDocumentStatus {
   ARCHIVED
 }
 
+enum SyllabiaDefinitionStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+}
+
 enum CurricularReferenceType {
   COMPETENCY
   OA
@@ -909,6 +920,7 @@ model AcademicCourseCatalog {
   documents           CourseCurricularDocument[]
   attachment          CourseDocumentAttachment?
   teachingAssignments TeachingAssignment[]
+  syllabiaDefinitions SyllabiaCourseDefinition[]
 
   @@index([institutionId, code])
   @@index([institutionId, isEnabled])
@@ -946,6 +958,7 @@ model CurriculumMap {
   courses       CurriculumMapCourse[]
   prerequisites CurriculumPrerequisite[]
   documents     CourseCurricularDocument[]
+  syllabiaDefinitions SyllabiaCourseDefinition[]
 
   @@unique([programId, version])
   @@index([institutionId, programId, status])
@@ -1009,7 +1022,7 @@ model CourseCurricularDocument {
   programId      Int                         @map("AcademicProgramCatalogEntry_Id")
   mapId          Int                         @map("CurriculumMap_Id")
   courseId       Int                         @map("AcademicCourseCatalog_Id")
-  academicPeriod String                      @map("academic_period")
+  academicPeriod String?                     @map("academic_period")
   label          String                      @default("Microcurrículo")
   status         CourseDocumentStatus        @default(DRAFT)
   version        Int                         @default(1)
@@ -1027,10 +1040,78 @@ model CourseCurricularDocument {
   replacements   CourseCurricularDocument[]  @relation("DocumentReplacement")
   events         CourseDocumentEvent[]
   references     CourseDocumentReference[]
+  syllabiaDefinitions SyllabiaCourseDefinition[] @relation("SyllabiaDefinitionSourceDocument")
 
   @@index([institutionId, programId, status])
-  @@index([courseId, academicPeriod])
+  @@index([courseId])
   @@map("course_curricular_documents")
+}
+
+model SyllabiaCourseDefinition {
+  id                    Int                       @id @default(autoincrement()) @map("Id")
+  institutionId         Int                       @map("Institution_Id")
+  programId             Int                       @map("AcademicProgramCatalogEntry_Id")
+  courseId              Int                       @map("AcademicCourseCatalog_Id")
+  sourceMapId           Int                       @map("CurriculumMap_Id")
+  sourceDocumentId      Int                       @map("CourseCurricularDocument_Id")
+  sourceMapVersion      Int                       @map("source_map_version")
+  sourceDocumentVersion Int                       @map("source_document_version")
+  sourceFingerprint     String                    @map("source_fingerprint")
+  content               Json                      @default("{}")
+  entryProfile          Json                      @default("{}") @map("entry_profile")
+  exitProfile           Json                      @default("{}") @map("exit_profile")
+  masteryCriteria       Json                      @default("{}") @map("mastery_criteria")
+  sourceOutdated        Boolean                   @default(false) @map("source_outdated")
+  status                SyllabiaDefinitionStatus  @default(DRAFT)
+  version               Int                       @default(1)
+  replacesId            Int?                      @map("Replaces_SyllabiaCourseDefinition_Id")
+  createdById           Int                       @map("CreatedBy_User_Id")
+  createdAt             DateTime                  @default(now()) @map("created_at")
+  updatedAt             DateTime                  @updatedAt @map("updated_at")
+  institution           Institution               @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program               AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Restrict)
+  course                AcademicCourseCatalog     @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  sourceMap             CurriculumMap             @relation(fields: [sourceMapId], references: [id], onDelete: Restrict)
+  sourceDocument        CourseCurricularDocument  @relation("SyllabiaDefinitionSourceDocument", fields: [sourceDocumentId], references: [id], onDelete: Restrict)
+  createdBy             User                      @relation("SyllabiaDefinitionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  replaces              SyllabiaCourseDefinition? @relation("SyllabiaDefinitionReplacement", fields: [replacesId], references: [id], onDelete: SetNull)
+  replacements          SyllabiaCourseDefinition[] @relation("SyllabiaDefinitionReplacement")
+  references            SyllabiaDefinitionReference[]
+  events                SyllabiaDefinitionEvent[]
+
+  @@unique([programId, courseId, version])
+  @@index([institutionId, programId, courseId, status])
+  @@index([sourceMapId, sourceMapVersion])
+  @@index([sourceDocumentId, sourceDocumentVersion])
+  @@map("syllabia_course_definitions")
+}
+
+model SyllabiaDefinitionReference {
+  id             Int                       @id @default(autoincrement()) @map("Id")
+  definitionId   Int                       @map("SyllabiaCourseDefinition_Id")
+  referenceId    Int                       @map("CurricularReference_Id")
+  relationLabel  String?                   @map("relation_label")
+  definition     SyllabiaCourseDefinition  @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  reference      CurricularReference       @relation(fields: [referenceId], references: [id], onDelete: Restrict)
+
+  @@unique([definitionId, referenceId])
+  @@index([referenceId])
+  @@map("syllabia_definition_references")
+}
+
+model SyllabiaDefinitionEvent {
+  id            Int                       @id @default(autoincrement()) @map("Id")
+  definitionId  Int                       @map("SyllabiaCourseDefinition_Id")
+  actorId       Int                       @map("User_Id")
+  fromStatus    SyllabiaDefinitionStatus? @map("from_status")
+  toStatus      SyllabiaDefinitionStatus  @map("to_status")
+  note          String?
+  createdAt     DateTime                  @default(now()) @map("created_at")
+  definition    SyllabiaCourseDefinition  @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  actor         User                      @relation("SyllabiaDefinitionEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([definitionId, createdAt])
+  @@map("syllabia_definition_events")
 }
 
 model CourseDocumentAttachment {
@@ -1068,6 +1149,7 @@ model CurricularReference {
   institution   Institution                 @relation(fields: [institutionId], references: [id], onDelete: Restrict)
   program       AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Restrict)
   documents     CourseDocumentReference[]
+  syllabiaDefinitions SyllabiaDefinitionReference[]
 
   @@unique([programId, type, code])
   @@index([institutionId, programId, type, isActive])

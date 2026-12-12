@@ -147,7 +147,7 @@ export async function DashboardLayout({
   const mobileBack = breadcrumbItems.length > 1 ? breadcrumbItems[breadcrumbItems.length - 2] : undefined;
 
   return (
-    <ResponsiveSidebarFrame className={activeModule ? `module-theme-${activeModule.tone}` : ""}>
+    <ResponsiveSidebarFrame className={activeModule ? `module-theme-${activeModule.tone}` : ""} forceExpanded={activePath === "/syllabia"}>
       <a className="skip-link" href="#main-content">Saltar al contenido principal</a>
       <DashboardSidebar>
         <Brand />
