@@ -94,6 +94,12 @@ La migración creará el esquema y el seed hará `upsert` por claves estables pa
 
 Las lecturas globales se almacenarán en una caché por alcance, módulo y versión de permisos, con invalidación explícita disponible para futuras mutaciones. Un error o menú ausente producirá una navegación mínima codificada que solo permite volver al dashboard y a la cuenta; el respaldo no incluirá herramientas ni concederá permisos. Se descarta replicar el menú completo como fallback porque restauraría dos fuentes de verdad.
 
+### 12. Estado actual visible por módulo
+
+La coincidencia de la ruta activa debe usar la ruta pública real del módulo. Para SyllabIA, el elemento persistido heredado `/modulos/syllabia` se normaliza a `/syllabia` al resolver la navegación, de modo que el módulo se marca como actual y su grupo se expande.
+
+El estado actual usa fondo claro derivado del color del módulo, color de texto profundo y una franja lateral interna de 6 px, sin borde. El mismo patrón se aplica al enlace del módulo y a sus subenlaces, conservando `aria-current` y contraste suficiente. En el espacio de SyllabIA el sidebar se presenta expandido para que la etiqueta y el contexto actual permanezcan visibles.
+
 ## Risks / Trade-offs
 
 - [El recorte automático puede incluir parte del wordmark o eliminar un distintivo] → Revisar visualmente cada isotipo contra el original y añadir una prueba de dimensiones/transparencia antes de publicarlo.

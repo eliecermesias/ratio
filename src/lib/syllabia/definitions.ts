@@ -1,0 +1,233 @@
+import type { Prisma } from "../../generated/prisma/client.ts";
+import { prisma } from "../prisma.ts";
+import { getCurriciaContext } from "../curricia/context.ts";
+import { authorizeInstitutionalAction } from "../institutional-authorization.ts";
+import { toSyllabiaCourseDefinitionContract } from "./contract.ts";
+
+export type SyllabiaDefinitionStatus = "DRAFT" | "IN_REVIEW" | "APPROVED" | "PUBLISHED";
+
+export const syllabiaDefinitionTransitions: Record<SyllabiaDefinitionStatus, SyllabiaDefinitionStatus[]> = {
+  DRAFT: ["IN_REVIEW"],
+  IN_REVIEW: ["DRAFT", "APPROVED"],
+  APPROVED: ["PUBLISHED"],
+  PUBLISHED: [],
+};
+
+export function canTransitionSyllabiaDefinition(from: SyllabiaDefinitionStatus, to: SyllabiaDefinitionStatus) {
+  return syllabiaDefinitionTransitions[from]?.includes(to) ?? false;
+}
+
+export function permissionForSyllabiaTransition(from: SyllabiaDefinitionStatus, to: SyllabiaDefinitionStatus) {
+  if (from === "DRAFT" && to === "IN_REVIEW") return "curricular.edit" as const;
+  if (from === "IN_REVIEW" && (to === "DRAFT" || to === "APPROVED")) return "curricular.review" as const;
+  if (from === "APPROVED" && to === "PUBLISHED") return "curricular.publish" as const;
+  return null;
+}
+
+export type CreateSyllabiaDefinitionInput = {
+  userId: number;
+  programId: number;
+  courseId: number;
+  content?: unknown;
+  entryProfile?: unknown;
+  exitProfile?: unknown;
+  masteryCriteria?: unknown;
+};
+
+const forbiddenSyllabiaFields = new Set([
+  "academicperiod", "curriculummap", "competency", "competencies", "objective", "objectives", "learningoutcome", "learningoutcomes", "ra",
+  "group", "groups", "teacher", "teachers", "session", "sessions", "schedule", "schedules", "room", "rooms", "grade", "grades", "qualification", "qualifications",
+]);
+
+export function assertSyllabiaOwnContent(value: unknown): void {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    for (const item of value) assertSyllabiaOwnContent(item);
+    return;
+  }
+  for (const [key, child] of Object.entries(value)) {
+    const normalizedKey = key.replace(/[^a-zA-Z]/g, "").toLowerCase();
+    const hasMeaningfulValue = child !== null
+      && child !== undefined
+      && !(typeof child === "string" && child.trim() === "")
+      && !(Array.isArray(child) && child.length === 0)
+      && !(typeof child === "object" && !Array.isArray(child) && Object.keys(child).length === 0);
+    if (forbiddenSyllabiaFields.has(normalizedKey) && hasMeaningfulValue) throw new Error("SyllabIA no gestiona mallas, resultados fuente, períodos, grupos, sesiones ni calificaciones.");
+    assertSyllabiaOwnContent(child);
+  }
+}
+
+function asJson(value: unknown): Prisma.InputJsonValue {
+  return (value ?? {}) as Prisma.InputJsonValue;
+}
+
+export function sourceFingerprint(context: Awaited<ReturnType<typeof getCurriciaContext>>) {
+  const document = context.map.documents[0];
+  return JSON.stringify({
+    mapId: context.map.id,
+    mapVersion: context.map.version,
+    mapStatus: context.map.status,
+    documentId: document.id,
+    documentVersion: document.version,
+    documentStatus: document.status,
+    documentUpdatedAt: document.updatedAt,
+    references: document.references.map(({ reference }) => [reference.id, reference.updatedAt]),
+  });
+}
+
+export function isSyllabiaSourceOutdated(definition: { sourceMapId: number; sourceMapVersion: number; sourceDocumentId: number; sourceDocumentVersion: number; sourceFingerprint: string }, context: Awaited<ReturnType<typeof getCurriciaContext>>) {
+  const document = context.map.documents[0];
+  return definition.sourceMapId !== context.map.id
+    || definition.sourceMapVersion !== context.map.version
+    || definition.sourceDocumentId !== document.id
+    || definition.sourceDocumentVersion !== document.version
+    || definition.sourceFingerprint !== sourceFingerprint(context);
+}
+
+export function curricularReferenceIdsFromContent(content: unknown) {
+  if (!content || typeof content !== "object" || Array.isArray(content)) return [];
+  const record = content as Record<string, unknown>;
+  const items = [...(Array.isArray(record.activities) ? record.activities : []), ...(Array.isArray(record.evidences) ? record.evidences : [])];
+  const ids = new Set<number>();
+  for (const item of items) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const referenceIds = (item as Record<string, unknown>).referenceIds;
+    if (!Array.isArray(referenceIds)) continue;
+    for (const id of referenceIds) if (Number.isInteger(id) && id > 0) ids.add(id);
+  }
+  return [...ids];
+}
+
+export async function updateSyllabiaLearningContent(userId: number, definitionId: number, content: Prisma.InputJsonValue) {
+  assertSyllabiaOwnContent(content);
+  const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, include: { references: { select: { referenceId: true } } } });
+  if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
+  if (definition.status === "PUBLISHED") throw new Error("Una definición publicada no se edita; crea una nueva versión.");
+  await authorizeInstitutionalAction(userId, "curricular.edit", { institutionId: definition.institutionId, programId: definition.programId, courseId: definition.courseId });
+  const allowed = new Set(definition.references.map((item) => item.referenceId));
+  const invalid = curricularReferenceIdsFromContent(content).filter((id) => !allowed.has(id));
+  if (invalid.length) throw new Error("La actividad o evidencia contiene una referencia curricular no autorizada.");
+
+  const updated = await prisma.syllabiaCourseDefinition.update({ where: { id: definitionId }, data: { content } });
+  await prisma.auditEvent.create({ data: { actorId: userId, institutionId: definition.institutionId, action: "SYLLABIA_DEFINITION_CONTENT_UPDATED", resourceType: "SyllabiaCourseDefinition", resourceId: String(definitionId), result: "SUCCESS", changes: { referenceIds: curricularReferenceIdsFromContent(content) } } });
+  return updated;
+}
+
+export function sanitizeSyllabiaRichText(value: unknown) {
+  if (typeof value !== "string") return value;
+  return value.replace(/<(?!\/?(?:strong|em|u|p|br|ul|ol|li)\b)[^>]*>/gi, "");
+}
+
+export async function updateSyllabiaDefinitionForm(userId: number, definitionId: number, input: { content: Prisma.InputJsonValue; entryProfile: Prisma.InputJsonValue; exitProfile: Prisma.InputJsonValue; masteryCriteria: Prisma.InputJsonValue }) {
+  assertSyllabiaOwnContent(input.content);
+  const entryProfile = sanitizeSyllabiaRichText(input.entryProfile);
+  const exitProfile = sanitizeSyllabiaRichText(input.exitProfile);
+  assertSyllabiaOwnContent(input.masteryCriteria);
+  const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { institutionId: true, programId: true, courseId: true, status: true } });
+  if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
+  if (definition.status === "PUBLISHED") throw new Error("Una definición publicada no se edita; crea una nueva versión.");
+  await authorizeInstitutionalAction(userId, "curricular.edit", { institutionId: definition.institutionId, programId: definition.programId, courseId: definition.courseId });
+  const updated = await prisma.syllabiaCourseDefinition.update({ where: { id: definitionId }, data: { content: input.content, entryProfile: entryProfile as Prisma.InputJsonValue, exitProfile: exitProfile as Prisma.InputJsonValue, masteryCriteria: input.masteryCriteria } });
+  await prisma.auditEvent.create({ data: { actorId: userId, institutionId: definition.institutionId, action: "SYLLABIA_DEFINITION_CONTENT_UPDATED", resourceType: "SyllabiaCourseDefinition", resourceId: String(definitionId), result: "SUCCESS", changes: { fields: ["content", "entryProfile", "exitProfile", "masteryCriteria"] } } });
+  return updated;
+}
+
+export async function refreshSyllabiaSourceStatus(userId: number, definitionId: number) {
+  const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { id: true, institutionId: true, programId: true, courseId: true, sourceMapId: true, sourceMapVersion: true, sourceDocumentId: true, sourceDocumentVersion: true, sourceFingerprint: true, sourceOutdated: true } });
+  if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
+  const context = await getCurriciaContext(userId, definition.programId, definition.courseId);
+  const sourceOutdated = isSyllabiaSourceOutdated(definition, context);
+  if (sourceOutdated === definition.sourceOutdated) {
+    await prisma.auditEvent.create({ data: { actorId: userId, institutionId: definition.institutionId, action: "SYLLABIA_SOURCE_STATUS_CHECKED", resourceType: "SyllabiaCourseDefinition", resourceId: String(definitionId), result: "SUCCESS", changes: { sourceOutdated } } });
+    return { definition, sourceOutdated, context };
+  }
+  const updated = await prisma.syllabiaCourseDefinition.update({ where: { id: definitionId }, data: { sourceOutdated } });
+  await prisma.auditEvent.create({ data: { actorId: userId, institutionId: definition.institutionId, action: "SYLLABIA_SOURCE_STATUS_REFRESHED", resourceType: "SyllabiaCourseDefinition", resourceId: String(definitionId), result: "SUCCESS", changes: { sourceOutdated } } });
+  return { definition: updated, sourceOutdated, context };
+}
+
+export async function transitionSyllabiaDefinition(userId: number, definitionId: number, toStatus: SyllabiaDefinitionStatus, note?: string) {
+  const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { id: true, institutionId: true, programId: true, courseId: true, status: true } });
+  if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
+  const fromStatus = definition.status as SyllabiaDefinitionStatus;
+  if (!canTransitionSyllabiaDefinition(fromStatus, toStatus)) throw new Error("La transición de estado solicitada no está permitida.");
+  const permission = permissionForSyllabiaTransition(fromStatus, toStatus);
+  if (!permission) throw new Error("La transición de estado no tiene un permiso válido.");
+  await authorizeInstitutionalAction(userId, permission, { institutionId: definition.institutionId, programId: definition.programId, courseId: definition.courseId });
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const result = await tx.syllabiaCourseDefinition.update({ where: { id: definitionId }, data: { status: toStatus } });
+    await tx.syllabiaDefinitionEvent.create({ data: { definitionId, actorId: userId, fromStatus, toStatus, note: note?.trim() || undefined } });
+    await tx.auditEvent.create({ data: { actorId: userId, institutionId: definition.institutionId, action: toStatus === "PUBLISHED" ? "SYLLABIA_DEFINITION_PUBLISHED" : toStatus === "DRAFT" ? "SYLLABIA_DEFINITION_REJECTED" : "SYLLABIA_DEFINITION_STATUS_CHANGED", resourceType: "SyllabiaCourseDefinition", resourceId: String(definitionId), result: "SUCCESS", changes: { fromStatus, toStatus } } });
+    return result;
+  });
+  return updated;
+}
+
+export async function getSyllabiaDefinitionContract(userId: number, definitionId: number) {
+  const definition = await prisma.syllabiaCourseDefinition.findUnique({
+    where: { id: definitionId },
+    include: { references: { include: { reference: { select: { type: true, code: true, title: true } } } } },
+  });
+  if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
+  await authorizeInstitutionalAction(userId, "curricular.read", { institutionId: definition.institutionId, programId: definition.programId, courseId: definition.courseId });
+  const contract = toSyllabiaCourseDefinitionContract(definition);
+  await prisma.auditEvent.create({ data: { actorId: userId, institutionId: definition.institutionId, action: "SYLLABIA_DEFINITION_READ", resourceType: "SyllabiaCourseDefinition", resourceId: String(definitionId), result: "SUCCESS", changes: { programId: definition.programId, courseId: definition.courseId, version: definition.version } } });
+  return contract;
+}
+
+export async function createSyllabiaDefinition(input: CreateSyllabiaDefinitionInput) {
+  assertSyllabiaOwnContent(input.content);
+  const entryProfile = sanitizeSyllabiaRichText(input.entryProfile);
+  const exitProfile = sanitizeSyllabiaRichText(input.exitProfile);
+  assertSyllabiaOwnContent(input.masteryCriteria);
+  const context = await getCurriciaContext(input.userId, input.programId, input.courseId);
+  const sourceDocument = context.map.documents[0];
+  const latest = await prisma.syllabiaCourseDefinition.findFirst({
+    where: { programId: input.programId, courseId: input.courseId },
+    orderBy: { version: "desc" },
+    select: { id: true, version: true },
+  });
+  const version = (latest?.version ?? 0) + 1;
+
+  return prisma.$transaction(async (tx) => {
+    const definition = await tx.syllabiaCourseDefinition.create({
+      data: {
+        institutionId: context.institutionId,
+        programId: input.programId,
+        courseId: input.courseId,
+        sourceMapId: context.map.id,
+        sourceDocumentId: sourceDocument.id,
+        sourceMapVersion: context.map.version,
+        sourceDocumentVersion: sourceDocument.version,
+        sourceFingerprint: sourceFingerprint(context),
+        content: asJson(input.content),
+        entryProfile: asJson(entryProfile),
+        exitProfile: asJson(exitProfile),
+        masteryCriteria: asJson(input.masteryCriteria),
+        version,
+        replacesId: latest?.id,
+        createdById: input.userId,
+        references: {
+          create: sourceDocument.references.map(({ reference }) => ({ referenceId: reference.id })),
+        },
+        events: { create: { actorId: input.userId, toStatus: "DRAFT", note: "Definición creada" } },
+      },
+      include: { references: true, events: true },
+    });
+
+    await tx.auditEvent.create({
+      data: {
+        actorId: input.userId,
+        institutionId: context.institutionId,
+        action: "SYLLABIA_DEFINITION_CREATED",
+        resourceType: "SyllabiaCourseDefinition",
+        resourceId: String(definition.id),
+        result: "SUCCESS",
+        changes: { programId: input.programId, courseId: input.courseId, sourceDocumentId: sourceDocument.id, version },
+      },
+    });
+
+    return definition;
+  });
+}

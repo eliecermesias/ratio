@@ -7,27 +7,6 @@ import { canTransitionDocument } from "@/lib/curricia/document-state";
 
 function value(form: FormData, key: string) { return String(form.get(key) ?? "").trim(); }
 
-export async function createCourseDocument(form: FormData) {
-  const userId = await requireCurriciaUser();
-  const programId = Number(value(form, "programId"));
-  const mapId = Number(value(form, "mapId"));
-  const courseId = Number(value(form, "courseId"));
-  const academicPeriod = value(form, "academicPeriod");
-  const label = value(form, "label");
-  const replacesId = Number(value(form, "replacesId")) || null;
-  if (!programId || !mapId || !courseId || !academicPeriod) throw new Error("Curso, malla y período académico son obligatorios.");
-  const program = await requireProgramScope(userId, programId, "curricular.edit");
-  const configuration = await prisma.programCurricularConfiguration.findUnique({ where: { programId }, select: { documentLabel: true } });
-  const courseInMap = await prisma.curriculumMapCourse.findFirst({ where: { id: courseId, mapId, map: { programId } }, select: { courseId: true } });
-  if (!courseInMap) throw new Error("El curso no pertenece a la malla seleccionada.");
-  if (replacesId) {
-    const original = await prisma.courseCurricularDocument.findFirst({ where: { id: replacesId, programId, courseId: courseInMap.courseId }, select: { id: true } });
-    if (!original) throw new Error("El documento reemplazado no pertenece al mismo curso y programa.");
-  }
-  await prisma.courseCurricularDocument.create({ data: { institutionId: program.institutionId, programId, mapId, courseId: courseInMap.courseId, academicPeriod, label: label || configuration?.documentLabel || "Microcurrículo", replacesId, createdById: userId, events: { create: { actorId: userId, toStatus: "DRAFT", note: replacesId ? "Documento de reemplazo creado." : "Documento creado." } } } });
-  revalidatePath("/curricia/documentos");
-}
-
 export async function transitionCourseDocument(form: FormData) {
   const userId = await requireCurriciaUser();
   const id = Number(value(form, "documentId"));

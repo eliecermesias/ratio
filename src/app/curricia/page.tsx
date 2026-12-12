@@ -49,11 +49,7 @@ export default async function CurriciaPage({ searchParams }: { searchParams: Pro
     prisma.curriculumMap.findMany({ where: { programId: selected.id, institutionId: selected.institutionId, status: { in: ["DRAFT", "IN_REVIEW", "APPROVED", "CURRENT", "OBSOLETE", "ARCHIVED"] } }, orderBy: { version: "desc" }, include: { courses: { include: { course: true } }, prerequisites: true } }),
   ]) : [null, []];
   const mapHistory = allMaps.map((item) => ({ id: item.id, version: item.version, status: item.status, title: item.title, createdAt: item.createdAt.toISOString(), updatedAt: item.updatedAt.toISOString(), courses: item.courses.length, credits: item.courses.reduce((total, course) => total + course.course.credits, 0), prerequisites: item.prerequisites.length }));
-  const [documented, raCoverage] = map ? await Promise.all([
-    prisma.courseCurricularDocument.count({ where: { mapId: map.id, status: "CURRENT" } }),
-    prisma.courseCurricularDocument.count({ where: { mapId: map.id, status: "CURRENT", references: { some: { reference: { type: "RA", isActive: true } } } } }),
-  ]) : [0, 0];
-  const summary = map ? { credits: map.courses.reduce((total, item) => total + item.course.credits, 0), courses: map.courses.length, documented, raCoverage } : { credits: 0, courses: 0, documented: 0, raCoverage: 0 };
+  const summary = map ? { credits: map.courses.reduce((total, item) => total + item.course.credits, 0), courses: map.courses.length } : { credits: 0, courses: 0 };
   const programBases = new Map<string, number>();
   const usedProgramLabels = new Set<string>();
   const modalityLabel = (modality: string) => ({ PRESENCIAL: "Presencial", VIRTUAL: "Virtual", DISTANCIA: "A distancia", DUAL: "Dual" }[modality] ?? modality.toLocaleLowerCase("es-CO"));

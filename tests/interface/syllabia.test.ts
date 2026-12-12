@@ -1,0 +1,71 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+test("SyllabIA conserva composición CurricIA y sus tokens de marca", async () => {
+  const page = await readFile(new URL("../../src/app/syllabia/page.tsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../../src/app/globals.css", import.meta.url), "utf8");
+  assert.match(page, /curricia-page syllabia-page/);
+  assert.match(page, /curricia-context-panel/);
+  assert.match(page, /CurriciaProgramSelector/);
+  assert.match(page, /!selectedProgram \? null/);
+  assert.match(page, /SyllabiaBoard/);
+  assert.match(styles, /--workspace-accent: #13ae69/);
+  assert.match(styles, /--workspace-accent-deep: #087b49/);
+  assert.match(styles, /--workspace-soft: #e8f8f0/);
+  assert.match(styles, /curricia-context-panel:has\(.curricia-context-form-with-institution\)/);
+  assert.match(styles, /\.curricia-context-form-with-institution[\s\S]*?min-width: 0;/);
+  assert.match(styles, /prefers-reduced-motion/);
+});
+
+test("SyllabIA editor contempla contenido propio, dominio y perfiles enriquecidos", async () => {
+  const editor = await readFile(new URL("../../src/app/syllabia/syllabia-editor.tsx", import.meta.url), "utf8");
+  const board = await readFile(new URL("../../src/app/syllabia/syllabia-board.tsx", import.meta.url), "utf8");
+  assert.match(editor, /Perfil de ingreso/);
+  assert.match(editor, /Perfil de salida/);
+  assert.match(editor, /Criterios de dominio para EvalIA/);
+  assert.match(editor, /TableGrid/);
+  assert.match(editor, /Agregar registro/);
+  assert.match(editor, /Perfil de ingreso/);
+  assert.match(editor, /Perfil de salida/);
+  assert.match(editor, /aria-live="polite"/);
+  assert.match(editor, /const readOnly = !editable/);
+  assert.doesNotMatch(board, /onDoubleClick/);
+  assert.match(board, /Agregar elementos/);
+  assert.match(board, /Ver documento/);
+  assert.match(board, /SyllabiaDocumentView/);
+  assert.match(board, /Contenido/);
+  assert.match(board, /Descripción y justificación/);
+  assert.match(board, /Objetivos del curso/);
+  assert.match(board, /Temas y subtemas/);
+  assert.match(board, /Metodologías/);
+  assert.match(board, /Actividades de enseñanza/);
+  assert.match(board, /Evaluación/);
+  assert.match(board, /Perfil de ingreso/);
+  assert.match(board, /Perfil de salida/);
+  assert.match(board, /Recursos y software/);
+  assert.match(board, /Bibliografía/);
+  assert.match(board, /Políticas del curso/);
+  assert.match(board, /role="dialog"/);
+  assert.match(board, /Selecciona el elemento/);
+  assert.match(board, /Al seleccionar una opción se abrirá su formulario/);
+  assert.match(board, /setSelectorOpen\(false\)/);
+  assert.match(board, /modalAction/);
+  assert.doesNotMatch(board, /getSyllabiaCourseTemplate/);
+  assert.match(editor, /Actividad asociada/);
+  assert.match(editor, /Instrumento \/ evidencia/);
+  assert.match(editor, /associateEvaluation/);
+  assert.match(board, /term-tone-/);
+  assert.match(board, /SyllabIA agrega/);
+});
+
+test("SyllabIA conserva los recorridos críticos en servidor", async () => {
+  const api = await readFile(new URL("../../src/app/api/syllabia/definitions/[id]/route.ts", import.meta.url), "utf8");
+  const transition = await readFile(new URL("../../src/app/api/syllabia/definitions/[id]/transition/route.ts", import.meta.url), "utf8");
+  const domain = await readFile(new URL("../../src/lib/syllabia/definitions.ts", import.meta.url), "utf8");
+  assert.match(api, /getSyllabiaDefinitionContract/);
+  assert.match(api, /updateSyllabiaDefinitionForm/);
+  assert.match(transition, /transitionSyllabiaDefinition/);
+  assert.match(domain, /sourceOutdated/);
+  assert.match(domain, /no gestiona mallas/);
+});

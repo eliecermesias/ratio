@@ -1,10 +1,10 @@
-# Spec Delta
+# module-brand-system Specification
 
 ## Purpose
 
 Definir una identidad visual modular consistente, accesible y reutilizable para que los logos de RATIO conserven su integridad y se adapten correctamente a navegación, dashboards, documentos y futuras superficies.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Registro de identidad por módulo
 El sistema MUST mantener para cada módulo vigente un registro de identidad con logo principal, isotipo compacto, color de marca, texto alternativo, procedencia y estado de validación. Los recursos publicados MUST corresponder al mismo módulo definido en el catálogo canónico.
@@ -94,6 +94,10 @@ El dashboard y las herramientas de cada módulo MUST aplicar su color de marca m
 #### Scenario: Estado activo en navegación
 - **WHEN** una opción de navegación está activa
 - **THEN** el sistema la distingue mediante color y al menos otro indicador visual o semántico
+
+#### Scenario: Franja lateral del estado actual
+- **WHEN** una opción activa se presenta en el sidebar
+- **THEN** usa el color principal del módulo en una franja lateral interna de 6 px, fondo claro del mismo módulo y ningún borde perimetral
 
 ### Requirement: Tratamiento accesible de logos
 Los logos informativos MUST exponer un nombre alternativo útil y los logos decorativos junto a una etiqueta equivalente MUST ocultarse de tecnologías de asistencia. Ninguna acción MUST depender de reconocer únicamente una imagen o un color.
