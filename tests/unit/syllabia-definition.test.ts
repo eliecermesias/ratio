@@ -37,7 +37,7 @@ test("SyllabIA aplica transiciones de estado y permisos mínimos", () => {
 });
 
 test("SyllabIA rechaza campos que pertenecen a otros módulos", () => {
-  for (const field of ["curriculumMap", "competencies", "objectives", "learningOutcomes", "academicPeriod", "sessions", "groups", "teachers", "schedule", "rooms", "grades", "qualifications"]) {
+  for (const field of ["curriculumMap", "competencies", "learningOutcomes", "academicPeriod", "sessions", "groups", "teachers", "schedule", "rooms", "grades", "qualifications"]) {
     assert.throws(() => assertSyllabiaOwnContent({ nested: { [field]: "valor no permitido" } }), /no gestiona/);
   }
   assert.doesNotThrow(() => assertSyllabiaOwnContent({ description: "Texto", objectives: "", academicPeriod: null }));

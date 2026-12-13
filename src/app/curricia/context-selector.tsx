@@ -19,9 +19,7 @@ export function CurriciaProgramSelector({
   const [institutionId, setInstitutionId] = useState(selectedInstitutionId ? String(selectedInstitutionId) : "");
   const [institutionQuery, setInstitutionQuery] = useState("");
   const [facultyId, setFacultyId] = useState("");
-  const [programQuery, setProgramQuery] = useState("");
   const institutionInputRef = useRef<HTMLInputElement>(null);
-  const programInputRef = useRef<HTMLInputElement>(null);
   const institutionPrograms = useMemo(() => programs.filter((program) => !institutionId || String(program.institutionId) === institutionId), [programs, institutionId]);
   const faculties = useMemo(() => [...new Map(institutionPrograms.filter((program) => program.facultyId !== null).map((program) => [program.facultyId, program.facultyName])).entries()].sort((left, right) => left[1].localeCompare(right[1], "es-CO")), [institutionPrograms]);
   const filteredPrograms = useMemo(() => institutionPrograms.filter((program) => !facultyId || String(program.facultyId) === facultyId), [institutionPrograms, facultyId]);
@@ -35,7 +33,7 @@ export function CurriciaProgramSelector({
   }, [institutions, selectedInstitutionId]);
   useEffect(() => {
     const selectedProgram = programs.find((program) => program.id === selectedProgramId);
-    setProgramQuery(selectedProgram?.name ?? "");
+    setFacultyId(selectedProgram?.facultyId === null || selectedProgram?.facultyId === undefined ? "" : String(selectedProgram.facultyId));
   }, [programs, selectedProgramId]);
   function submitForm(form: HTMLFormElement) {
     form.requestSubmit();
@@ -63,29 +61,17 @@ export function CurriciaProgramSelector({
       </label>
       <label>
         Facultad
-        <select name="facultyId" value={facultyId} onChange={(event) => setFacultyId(event.currentTarget.value)}>
+        <select name="facultyId" value={facultyId} disabled={Boolean(institutions) && !institutionId} onChange={(event) => setFacultyId(event.currentTarget.value)}>
           <option value="">Seleccione una facultad</option>
           {faculties.map(([id, name]) => <option key={id} value={id ?? ""}>{name}</option>)}
         </select>
       </label>
       <label>
         Programa académico
-        {institutions ? <>
-          <input list="curricia-program-options" value={programQuery} onChange={(event) => {
-            const value = event.currentTarget.value;
-            setProgramQuery(value);
-            const match = filteredPrograms.find((program) => program.name.toLocaleLowerCase("es-CO") === value.trim().toLocaleLowerCase("es-CO"));
-            if (event.currentTarget.form && match) {
-              if (programInputRef.current) programInputRef.current.value = String(match.id);
-              submitForm(event.currentTarget.form);
-            }
-          }} placeholder="Escribe para buscar un programa" autoComplete="off" />
-          <datalist id="curricia-program-options">{filteredPrograms.filter((program) => program.name.toLocaleLowerCase("es-CO").includes(programQuery.trim().toLocaleLowerCase("es-CO"))).slice(0, 20).map((program) => <option key={program.id} value={program.name} />)}</datalist>
-          <input ref={programInputRef} type="hidden" name="programId" value={filteredPrograms.find((program) => program.name.toLocaleLowerCase("es-CO") === programQuery.trim().toLocaleLowerCase("es-CO"))?.id ?? ""} readOnly />
-        </> : <select name="programId" value={selectedProgramId && filteredPrograms.some((program) => program.id === selectedProgramId) ? String(selectedProgramId) : ""} onChange={(event) => { if (event.currentTarget.form) submitForm(event.currentTarget.form); }}>
+        <select name="programId" value={selectedProgramId && filteredPrograms.some((program) => program.id === selectedProgramId) ? String(selectedProgramId) : ""} disabled={!facultyId || (Boolean(institutions) && !institutionId)} onChange={(event) => { if (event.currentTarget.form) submitForm(event.currentTarget.form); }}>
           <option value="">Seleccione un programa</option>
           {filteredPrograms.map((program) => <option key={program.id} value={program.id}>{program.name}</option>)}
-        </select>}
+        </select>
       </label>
     </form>
   );

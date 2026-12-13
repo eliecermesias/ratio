@@ -4,6 +4,12 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/catalog/access";
 import { getSelectableInstitutions, setActiveInstitution } from "@/lib/institution-context";
 
+export async function searchInstitutionOptions(query: string) {
+  const normalized = query.trim();
+  if (normalized.length < 2) return [];
+  return getSelectableInstitutions(await requireUser(), { query: normalized, take: 12 });
+}
+
 export async function selectInstitutionContextAction(_previous: { error: string }, form: FormData) {
   try {
     const userId = await requireUser();

@@ -35,7 +35,7 @@ export type CreateSyllabiaDefinitionInput = {
 };
 
 const forbiddenSyllabiaFields = new Set([
-  "academicperiod", "curriculummap", "competency", "competencies", "objective", "objectives", "learningoutcome", "learningoutcomes", "ra",
+  "academicperiod", "curriculummap", "competency", "competencies", "learningoutcome", "learningoutcomes", "ra",
   "group", "groups", "teacher", "teachers", "session", "sessions", "schedule", "schedules", "room", "rooms", "grade", "grades", "qualification", "qualifications",
 ]);
 
@@ -87,8 +87,23 @@ export function isSyllabiaSourceOutdated(definition: { sourceMapId: number; sour
 export function curricularReferenceIdsFromContent(content: unknown) {
   if (!content || typeof content !== "object" || Array.isArray(content)) return [];
   const record = content as Record<string, unknown>;
-  const items = [...(Array.isArray(record.activities) ? record.activities : []), ...(Array.isArray(record.evidences) ? record.evidences : [])];
+  const items = [...(Array.isArray(record.activities) ? record.activities : []), ...(Array.isArray(record.evidences) ? record.evidences : []), ...(Array.isArray(record.evaluation) ? record.evaluation : [])];
   const ids = new Set<number>();
+  if (Array.isArray(record.outcomeRelations)) for (const relation of record.outcomeRelations) {
+    if (relation && typeof relation === "object" && !Array.isArray(relation)) {
+      const referenceId = Number((relation as Record<string, unknown>).referenceId);
+      if (Number.isInteger(referenceId) && referenceId > 0) ids.add(referenceId);
+    }
+  }
+  if (Array.isArray(record.competencyRaRelations)) for (const relation of record.competencyRaRelations) {
+    if (relation && typeof relation === "object" && !Array.isArray(relation)) {
+      const item = relation as Record<string, unknown>;
+      for (const key of ["competencyId", "outcomeId"]) {
+        const referenceId = Number(item[key]);
+        if (Number.isInteger(referenceId) && referenceId > 0) ids.add(referenceId);
+      }
+    }
+  }
   for (const item of items) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const referenceIds = (item as Record<string, unknown>).referenceIds;
@@ -96,6 +111,29 @@ export function curricularReferenceIdsFromContent(content: unknown) {
     for (const id of referenceIds) if (Number.isInteger(id) && id > 0) ids.add(id);
   }
   return [...ids];
+}
+
+function assertEvaluationTotal(content: unknown) {
+  if (!content || typeof content !== "object" || Array.isArray(content)) return;
+  const evaluation = (content as Record<string, unknown>).evaluation;
+  if (!Array.isArray(evaluation) || evaluation.length === 0) return;
+  const weights = evaluation.map((item) => item && typeof item === "object" ? Number((item as Record<string, unknown>).weight) : 0).filter(Number.isFinite);
+  if (weights.length === 0 || weights.every((weight) => weight === 0)) return;
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  if (Math.abs(total - 100) > 0.01) throw new Error(`Los criterios de evaluación deben sumar 100%. Actualmente suman ${total}%.`);
+}
+
+function assertPublicationReadiness(content: unknown) {
+  if (!content || typeof content !== "object" || Array.isArray(content)) throw new Error("Completa el contenido del syllabus antes de publicarlo.");
+  const record = content as Record<string, unknown>;
+  if (!Array.isArray(record.evaluation) || record.evaluation.length === 0) throw new Error("Agrega al menos un criterio de evaluación antes de publicar.");
+  if (!Array.isArray(record.bibliography) || record.bibliography.length === 0) throw new Error("Agrega al menos una referencia bibliográfica antes de publicar.");
+  assertEvaluationTotal(content);
+}
+
+function assertAllowedCurricularReferences(content: unknown, allowed: Set<number>) {
+  const invalid = curricularReferenceIdsFromContent(content).filter((id) => !allowed.has(id));
+  if (invalid.length) throw new Error("El syllabus contiene una referencia curricular que no pertenece al documento fuente.");
 }
 
 export async function updateSyllabiaLearningContent(userId: number, definitionId: number, content: Prisma.InputJsonValue) {
@@ -120,13 +158,15 @@ export function sanitizeSyllabiaRichText(value: unknown) {
 
 export async function updateSyllabiaDefinitionForm(userId: number, definitionId: number, input: { content: Prisma.InputJsonValue; entryProfile: Prisma.InputJsonValue; exitProfile: Prisma.InputJsonValue; masteryCriteria: Prisma.InputJsonValue }) {
   assertSyllabiaOwnContent(input.content);
+  assertEvaluationTotal(input.content);
   const entryProfile = sanitizeSyllabiaRichText(input.entryProfile);
   const exitProfile = sanitizeSyllabiaRichText(input.exitProfile);
   assertSyllabiaOwnContent(input.masteryCriteria);
-  const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { institutionId: true, programId: true, courseId: true, status: true } });
+  const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { institutionId: true, programId: true, courseId: true, status: true, references: { select: { referenceId: true } } } });
   if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
   if (definition.status === "PUBLISHED") throw new Error("Una definición publicada no se edita; crea una nueva versión.");
   await authorizeInstitutionalAction(userId, "curricular.edit", { institutionId: definition.institutionId, programId: definition.programId, courseId: definition.courseId });
+  assertAllowedCurricularReferences(input.content, new Set(definition.references.map((reference) => reference.referenceId)));
   const updated = await prisma.syllabiaCourseDefinition.update({ where: { id: definitionId }, data: { content: input.content, entryProfile: entryProfile as Prisma.InputJsonValue, exitProfile: exitProfile as Prisma.InputJsonValue, masteryCriteria: input.masteryCriteria } });
   await prisma.auditEvent.create({ data: { actorId: userId, institutionId: definition.institutionId, action: "SYLLABIA_DEFINITION_CONTENT_UPDATED", resourceType: "SyllabiaCourseDefinition", resourceId: String(definitionId), result: "SUCCESS", changes: { fields: ["content", "entryProfile", "exitProfile", "masteryCriteria"] } } });
   return updated;
@@ -147,12 +187,13 @@ export async function refreshSyllabiaSourceStatus(userId: number, definitionId: 
 }
 
 export async function transitionSyllabiaDefinition(userId: number, definitionId: number, toStatus: SyllabiaDefinitionStatus, note?: string) {
-  const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { id: true, institutionId: true, programId: true, courseId: true, status: true } });
+  const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { id: true, institutionId: true, programId: true, courseId: true, status: true, content: true } });
   if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
   const fromStatus = definition.status as SyllabiaDefinitionStatus;
   if (!canTransitionSyllabiaDefinition(fromStatus, toStatus)) throw new Error("La transición de estado solicitada no está permitida.");
   const permission = permissionForSyllabiaTransition(fromStatus, toStatus);
   if (!permission) throw new Error("La transición de estado no tiene un permiso válido.");
+  if (toStatus === "PUBLISHED") assertPublicationReadiness(definition.content);
   await authorizeInstitutionalAction(userId, permission, { institutionId: definition.institutionId, programId: definition.programId, courseId: definition.courseId });
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -178,11 +219,13 @@ export async function getSyllabiaDefinitionContract(userId: number, definitionId
 
 export async function createSyllabiaDefinition(input: CreateSyllabiaDefinitionInput) {
   assertSyllabiaOwnContent(input.content);
+  assertEvaluationTotal(input.content);
   const entryProfile = sanitizeSyllabiaRichText(input.entryProfile);
   const exitProfile = sanitizeSyllabiaRichText(input.exitProfile);
   assertSyllabiaOwnContent(input.masteryCriteria);
   const context = await getCurriciaContext(input.userId, input.programId, input.courseId);
   const sourceDocument = context.map.documents[0];
+  assertAllowedCurricularReferences(input.content, new Set(sourceDocument.references.map(({ reference }) => reference.id)));
   const latest = await prisma.syllabiaCourseDefinition.findFirst({
     where: { programId: input.programId, courseId: input.courseId },
     orderBy: { version: "desc" },

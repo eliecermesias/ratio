@@ -107,7 +107,7 @@ export async function DashboardLayout({
   const domainReviewActive = activePath.startsWith("/configuracion/instituciones/dominios");
   const facultyConfigurationActive = activePath === "/configuracion/facultades";
   const configurationActive = activePath.startsWith("/configuracion");
-  const activeModule = academicModules.find(module => activePath === module.route || activePath === `/modulos/${module.slug}`);
+  const activeModule = academicModules.find(module => activePath === module.route || activePath === `/modulos/${module.slug}` || (module.slug === "curricia" && activePath === "/curricia"));
   const configurationSlug = configurationActive ? activePath.split("/")[2] as ConfigurationSectionSlug | undefined : undefined;
   const configurationSection = configurationSlug ? configurationSections.find(section => section.slug === configurationSlug) : undefined;
   const breadcrumbItems: Array<{ label: string; href?: string; icon: ReactNode }> = [

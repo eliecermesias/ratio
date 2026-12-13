@@ -100,7 +100,7 @@ function LandingPage() {
       <main id="inicio">
         <section className="hero-section" id="producto">
           <div className="hero-copy">
-            <span className="eyebrow">Academic Intelligence Platform</span>
+            <span className="eyebrow">Plataforma de inteligencia académica</span>
             <h1>La plataforma de inteligencia académica para universidades modernas</h1>
             <p>
               Diseña currículo, planifica clases, genera recursos con IA, evalúa

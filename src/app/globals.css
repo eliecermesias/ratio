@@ -2227,7 +2227,8 @@ html {
   font-weight: 750;
   gap: 7px;
   margin-bottom: 18px;
-  max-width: 520px;
+  max-width: 680px;
+  width: 100%;
 }
 .institution-search input {
   background: #fff;
@@ -2235,8 +2236,18 @@ html {
   border-radius: 10px;
   color: #173f68;
   font: inherit;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 50px;
+  padding: 12px 14px;
+}
+.institution-search small {
+  color: #71869c;
+  font-size: 12px;
+  font-weight: 500;
+}
+.institution-search-status {
+  color: #1b628f;
+  font-size: 13px;
+  margin: -8px 0 14px;
 }
 .institution-search input:focus-visible {
   border-color: #1684c7;
@@ -3261,6 +3272,17 @@ html {
 .syllabia-table-scroll input:focus, .syllabia-rich-text:focus { border-color: var(--workspace-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 20%, transparent); outline: none; }
 .syllabia-row-remove { background: transparent; border: 0; color: #a8322b; cursor: pointer; font: inherit; min-height: 40px; padding: 8px; }
 .syllabia-grid-empty { color: var(--muted); padding: 18px !important; text-align: center !important; }
+.syllabia-evaluation-total { border-radius: 9px; font-size: .9rem; padding: 9px 12px; }
+.syllabia-evaluation-total.is-valid { background: #e8f8f0; color: #087b49; }
+.syllabia-evaluation-total.is-invalid { background: #fff3ed; color: #a8322b; }
+.syllabia-alignment-panel { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.syllabia-reference-summary { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
+.syllabia-reference-summary > div { background: var(--workspace-soft); border-radius: 10px; padding: 12px; }
+.syllabia-reference-summary ul { display: grid; gap: 6px; margin: 8px 0 0; padding-left: 20px; }
+.syllabia-reference-summary p { color: var(--muted); margin: 8px 0 0; }
+.syllabia-relation-list { display: grid; gap: 8px; margin-top: 10px; }
+.syllabia-relation-row { align-items: center; display: grid; gap: 7px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+.syllabia-alignment-panel select { border: 1px solid var(--line); border-radius: 8px; font: inherit; min-height: 40px; padding: 8px 10px; }
 .syllabia-rich-text-field { align-content: start; }
 .syllabia-rich-text-label { color: var(--navy-deep); font-weight: 650; }
 .syllabia-rich-text-shell { border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 8px rgba(14, 54, 102, .05); overflow: hidden; }
@@ -3283,6 +3305,16 @@ html {
 .syllabia-editor textarea:focus, .syllabia-selector select:focus { border-color: var(--workspace-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 22%, transparent); outline: none; }
 .syllabia-editor-actions span { color: var(--muted); font-size: .9rem; }
 .syllabia-program-list { display: grid; gap: 10px; margin-top: 20px; max-width: 640px; }
+@media (max-width: 700px) {
+  .syllabia-reference-summary { grid-template-columns: 1fr; }
+  .syllabia-relation-row { grid-template-columns: 1fr; }
+  .syllabia-relation-row > span { display: none; }
+  .syllabia-evaluation-grid .syllabia-table-scroll { overflow: visible; }
+  .syllabia-evaluation-grid table, .syllabia-evaluation-grid thead, .syllabia-evaluation-grid tbody, .syllabia-evaluation-grid tr, .syllabia-evaluation-grid td { display: block; min-width: 0; width: 100%; }
+  .syllabia-evaluation-grid thead { display: none; }
+  .syllabia-evaluation-grid tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .syllabia-evaluation-grid td { border: 0; padding: 4px 0; }
+}
 .syllabia-program-list a { background: var(--workspace-soft); border: 1px solid color-mix(in srgb, var(--workspace-accent) 20%, var(--line)); border-radius: 12px; display: grid; gap: 4px; padding: 14px 16px; text-decoration: none; }
 .syllabia-program-list span { color: var(--muted); font-size: .9rem; }
 @media (max-width: 768px) {
@@ -5715,7 +5747,7 @@ h3 {
   font-weight: 650;
 }
 .settings-section-page {
-  max-width: 900px;
+  max-width: 1440px;
 }
 .settings-section-page:has(.settings-table-wrap),
 .settings-section-page:has(.settings-period-table-wrap) {
@@ -6328,6 +6360,36 @@ h3 {
   padding: 35px 34px 50px;
 }
 
+.dashboard-content:has(> .settings-index.settings-section-page),
+.dashboard-content:has(.institution-workspace) {
+  padding-top: 14px;
+}
+.dashboard-content > .settings-index.settings-section-page {
+  max-width: 1440px;
+  padding: 8px 34px 42px;
+}
+.active-institution-label {
+  background: #edf5fc;
+  border: 1px solid #d7e6f4;
+  border-radius: 999px;
+  color: #315f87;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 10px;
+  padding: 7px 12px;
+}
+
+/* Los módulos CurricIA/SyllabIA ya viven dentro del espacio del dashboard.
+   Evita sumar su padding superior al del contenedor global y deja el hero
+   visualmente conectado con el breadcrumb. */
+.dashboard-content:has(> .curricia-page) {
+  padding-top: 14px;
+}
+.dashboard-content > .curricia-page {
+  padding-top: 0;
+}
+
 .welcome-row {
   align-items: center;
   display: flex;
@@ -6921,6 +6983,10 @@ h3 {
 
   .dashboard-content {
     padding: 25px 15px 40px;
+  }
+
+  .dashboard-content:has(> .curricia-page) {
+    padding-top: 8px;
   }
 
   .module-workspace-hero {
@@ -8303,7 +8369,7 @@ h3 {
   transform: none;
 }
 .personal-settings-panel {
-  max-width: 680px;
+  max-width: none;
 }
 .personal-settings-form {
   display: grid;
@@ -8559,6 +8625,12 @@ h3 {
   justify-self: start;
 }
 @media (max-width: 600px) {
+  .dashboard-content > .settings-index.settings-section-page {
+    padding: 8px 16px 32px;
+  }
+  .dashboard-content:has(.institution-workspace) {
+    padding-top: 8px;
+  }
   .settings-panel {
     padding: 19px 16px;
   }

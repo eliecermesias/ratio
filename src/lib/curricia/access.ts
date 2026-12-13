@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { isPlatformOperator, requireUser } from "@/lib/catalog/access";
 import { requireInstitutionalProgramAction, type InstitutionalAction } from "@/lib/institutional-authorization";
 
-export async function getCurriciaPrograms(userId: number) {
+export async function getCurriciaPrograms(userId: number, institutionScope?: number) {
   const programSelect = {
     id: true,
     institutionId: true,
@@ -18,7 +18,7 @@ export async function getCurriciaPrograms(userId: number) {
   const activeContext = await prisma.userActiveContext.findUnique({ where: { userId }, select: { activeInstitutionId: true } });
   if (await isPlatformOperator(userId)) {
     const programs = await prisma.academicProgramCatalogEntry.findMany({
-      where: { isEnabled: true, officialStatus: "ACTIVE" },
+      where: { ...(institutionScope ? { institutionId: institutionScope } : {}), isEnabled: true, officialStatus: "ACTIVE" },
       select: programSelect,
     });
     return programs.sort((left, right) => {
