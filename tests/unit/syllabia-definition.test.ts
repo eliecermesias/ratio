@@ -42,6 +42,7 @@ test("SyllabIA rechaza campos que pertenecen a otros módulos", () => {
   }
   assert.doesNotThrow(() => assertSyllabiaOwnContent({ description: "Texto", objectives: "", academicPeriod: null }));
   assert.doesNotThrow(() => assertSyllabiaOwnContent({ topics: [{ title: "Álgebra" }], activities: [{ referenceIds: [4] }] }));
+  assert.doesNotThrow(() => assertSyllabiaOwnContent({ agenda: [{ classSession: "Semana 1", contents: "Introducción" }] }));
 });
 
 test("SyllabIA expone un contrato versionado sin filas Prisma ni período académico", () => {
