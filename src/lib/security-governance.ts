@@ -325,7 +325,7 @@ export async function assignSecurityProfile(input: {
       });
     if (existingNonTeaching > 0)
       throw new Error(
-        "Cada usuario puede tener como máximo un perfil no docente activo en la IES.",
+        "El usuario ya tiene otro perfil institucional no docente activo en esta IES. Revoca ese perfil antes de asignar uno nuevo.",
       );
   }
   const assignment = await prisma.userSecurityProfileAssignment.create({
@@ -419,7 +419,7 @@ export async function syncSecurityProfiles(input: {
     ).length > 1
   )
     throw new Error(
-      "Cada usuario puede tener como máximo un perfil no docente activo en la IES.",
+      "El usuario ya tiene otro perfil institucional no docente activo en esta IES. Revoca ese perfil antes de asignar uno nuevo.",
     );
   const selected = new Set(profiles.map((profile) => profile.id));
   const currentByProfile = new Map(

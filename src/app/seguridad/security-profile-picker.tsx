@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { syncSecurityProfilesAction } from "./actions";
+import { notifyTableError, notifyTableSaved } from "@/components/sweet-alert-feedback";
 
 type PickerProfile = { id: number; name: string; nonTeaching: boolean };
 
@@ -21,10 +23,30 @@ export function SecurityProfilePicker({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const router = useRouter();
+  const submit = async (form: FormData) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      const result = await syncSecurityProfilesAction(form);
+      if (!result.ok) {
+        await notifyTableError(result.error);
+        return;
+      }
+      await notifyTableSaved("Perfiles actualizados");
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
   return (
     <form
       className="security-inline-assignment"
-      action={syncSecurityProfilesAction}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit(new FormData(event.currentTarget));
+      }}
     >
       <input type="hidden" name="institutionId" value={institutionId} />
       <input type="hidden" name="userId" value={userId} />
@@ -42,8 +64,8 @@ export function SecurityProfilePicker({
                 name="profileId"
                 value={profile.id}
                 defaultChecked={currentProfileIds.includes(profile.id)}
-                disabled={
-                  disabled ||
+                  disabled={
+                  disabled || saving ||
                   (profile.nonTeaching &&
                   hasActiveNonTeaching &&
                   !currentProfileIds.includes(profile.id))

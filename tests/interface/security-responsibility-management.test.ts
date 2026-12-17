@@ -27,6 +27,16 @@ test("la resolución de permisos usa responsabilidades activas y relaciones norm
   assert.doesNotMatch(source, /responsibility\.permissions/);
 });
 
+test("la asignación de perfiles muestra conflictos de cargo sin respuesta 500", async () => {
+  const picker = await readFile(new URL("../../src/app/seguridad/security-profile-picker.tsx", import.meta.url), "utf8");
+  const actions = await readFile(new URL("../../src/app/seguridad/actions.ts", import.meta.url), "utf8");
+  const governance = await readFile(new URL("../../src/lib/security-governance.ts", import.meta.url), "utf8");
+  assert.match(picker, /onSubmit/);
+  assert.match(picker, /notifyTableError/);
+  assert.match(actions, /return \{ ok: false as const, error/);
+  assert.match(governance, /Revoca ese perfil antes de asignar uno nuevo/);
+});
+
 test("la vista respeta la accesibilidad de movimiento reducido", async () => {
   const css = await readFile(new URL("../../src/app/globals.css", import.meta.url), "utf8");
   assert.match(css, /prefers-reduced-motion/);

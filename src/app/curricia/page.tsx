@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getCurriciaPrograms } from "@/lib/curricia/access";
 import { requireProgramScope } from "@/lib/curricia/access";
-import { isPlatformOperator } from "@/lib/catalog/access";
+import { isPlatformOperator, isSuperadmin } from "@/lib/catalog/access";
 import { redirect } from "next/navigation";
 import { ModuleLogo } from "@/components/module-logo";
 import { findAcademicModule } from "@/lib/academic-modules";
@@ -16,14 +16,21 @@ export default async function CurriciaPage({ searchParams }: { searchParams: Pro
   if (!session?.user?.id) redirect("/auth");
   const academicModule = findAcademicModule("curricia")!;
   const userId = Number(session.user.id);
-  const [programs, platformOperator, activeContext] = await Promise.all([
-    getCurriciaPrograms(userId),
+  const params = await searchParams;
+  const requestedInstitutionId = Number(params.institutionId);
+  const validRequestedInstitutionId = Number.isInteger(requestedInstitutionId) && requestedInstitutionId > 0 ? requestedInstitutionId : undefined;
+  const [platformOperator, superadmin, activeContext] = await Promise.all([
     isPlatformOperator(userId),
+    isSuperadmin(userId),
     prisma.userActiveContext.findUnique({ where: { userId }, select: { activeInstitutionId: true, activeInstitution: { select: { officialName: true, localNameOverride: true, municipalityName: true } } } }),
   ]);
-  const params = await searchParams;
-  const institutions = platformOperator ? await prisma.institution.findMany({ where: { isEnabled: true, officialStatus: "ACTIVE" }, select: { id: true, officialName: true, localNameOverride: true, municipalityName: true }, orderBy: { officialName: "asc" } }) : [];
-  const selectedInstitutionId = platformOperator ? Number(params.institutionId) : activeContext?.activeInstitutionId;
+  const canChooseInstitution = platformOperator && !superadmin;
+  const selectedInstitutionId = superadmin ? activeContext?.activeInstitutionId : canChooseInstitution ? validRequestedInstitutionId : activeContext?.activeInstitutionId;
+  const institutionScope = platformOperator ? (selectedInstitutionId ?? -1) : undefined;
+  const [programs, selectedInstitution] = await Promise.all([
+    getCurriciaPrograms(userId, institutionScope),
+    canChooseInstitution && selectedInstitutionId ? prisma.institution.findFirst({ where: { id: selectedInstitutionId, isEnabled: true, officialStatus: "ACTIVE" }, select: { id: true, officialName: true, localNameOverride: true, municipalityName: true } }) : Promise.resolve(null),
+  ]);
   const contextualPrograms = selectedInstitutionId ? programs.filter(({ program }) => program.institutionId === selectedInstitutionId) : [];
   const requestedProgramId = Number(params.programId);
   const requestedProgram = contextualPrograms.find((item) => item.program.id === requestedProgramId)?.program;
@@ -65,7 +72,7 @@ export default async function CurriciaPage({ searchParams }: { searchParams: Pro
   });
   return <div className="curricia-page">
     <section className="module-workspace-hero"><div className="module-workspace-heading"><ModuleLogo className="module-workspace-logo" module={academicModule} variant="display" /><div><p className="eyebrow">Dashboard del módulo</p><h1>{academicModule.name}</h1><p>{academicModule.friendlyMessage}</p></div></div></section>
-    <section className="curricia-context-panel" aria-label="Contexto académico"><div className="curricia-context-title"><div><strong>{platformOperator ? "Contexto curricular" : `IES activa: ${activeContext ? `${activeContext.activeInstitution.localNameOverride ?? activeContext.activeInstitution.officialName} - ${activeContext.activeInstitution.municipalityName}` : "Sin seleccionar"}`}</strong><span>Filtra por {platformOperator ? "IES, facultad y programa" : "facultad y programa"} para recargar la malla.</span></div></div><CurriciaProgramSelector institutions={platformOperator ? institutions.map((institution) => ({ id: institution.id, name: institution.localNameOverride ?? institution.officialName, municipalityName: institution.municipalityName })) : undefined} programs={visiblePrograms} selectedInstitutionId={selectedInstitutionId} selectedProgramId={selected?.id} /></section>
+      <section className="curricia-context-panel" aria-label="Contexto académico"><div className="curricia-context-title"><div><strong>{canChooseInstitution ? "Contexto curricular" : `IES activa: ${activeContext ? `${activeContext.activeInstitution.localNameOverride ?? activeContext.activeInstitution.officialName} - ${activeContext.activeInstitution.municipalityName}` : "Sin seleccionar"}`}</strong><span>Filtra por {canChooseInstitution ? "IES, facultad y programa" : "facultad y programa de la IES activa"} para recargar la malla.</span></div></div><CurriciaProgramSelector institutions={canChooseInstitution ? (selectedInstitution ? [{ id: selectedInstitution.id, name: selectedInstitution.localNameOverride ?? selectedInstitution.officialName, municipalityName: selectedInstitution.municipalityName }] : []) : undefined} programs={visiblePrograms} selectedInstitutionId={selectedInstitutionId} selectedProgramId={selected?.id} /></section>
     {!selected ? null : accessPending ? <section className="curricia-empty curricia-access-pending"><MapIcon aria-hidden="true" /><h2>Acceso curricular pendiente</h2><p><strong>{selected.localNameOverride ?? selected.officialName}</strong> está asociado y configurado, pero necesitas una responsabilidad curricular o una asignación docente vigente para abrir su malla.</p><dl><div><dt>Periodos</dt><dd>{selected.curricularConfiguration?.periodCount ?? "Pendiente"}</dd></div><div><dt>Nombre del periodo</dt><dd>{selected.curricularConfiguration?.periodLabel ?? "Pendiente"}</dd></div></dl><Link className="button button-secondary" href="/configuracion/instituciones">Gestionar asociación institucional</Link></section> : !selected.curricularConfiguration || selected.curricularConfiguration.periodCount < 1 ? <section className="curricia-empty"><MapIcon aria-hidden="true" /><h2>La malla aún no tiene períodos configurados</h2><p>Define la cantidad y el nombre de los períodos en Configuración → Programas y mallas.</p></section> : <MallaBoard editable={canEdit} program={{ id: selected.id, code: selected.sniesCode, name: selected.localNameOverride ?? selected.officialName, periodCount: selected.curricularConfiguration.periodCount, periodLabel: selected.curricularConfiguration.periodLabel }} summary={summary} mapHistory={mapHistory} map={map ? { id: map.id, version: map.version, terms: map.terms, courses: map.courses.map((item) => ({ id: item.id, termNumber: item.term.number, course: { ...item.course, code: item.course.code ?? "Sin código", attachment: item.course.attachment }, position: item.position, posX: item.posX, posY: item.posY })), prerequisites: map.prerequisites } : null} />}
   </div>;
 }

@@ -85,6 +85,11 @@ export default async function ConfigurationPage() {
             <span className="settings-index-copy"><strong>Periodos académicos</strong><span>Administra ciclos como 2026A, 2026B y 2027A por institución.</span></span>
             <span className="settings-index-arrow" aria-hidden="true">→</span>
           </Link>
+          <Link className="settings-index-card" href="/configuracion/academica">
+            <span className="settings-index-icon"><AcademicCapIcon aria-hidden="true" /></span>
+            <span className="settings-index-copy"><strong>Configuración académica</strong><span>Consulta PEO, OA, competencias, RA y marcos externos versionados.</span></span>
+            <span className="settings-index-arrow" aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
     </DashboardLayout>

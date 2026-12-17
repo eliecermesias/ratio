@@ -227,6 +227,19 @@ const moduleMenus = {
   ],
 } as const;
 
+const syllabiaActivityTypes = [
+  ["LECTURE", "Clase magistral"],
+  ["WORKSHOP", "Taller"],
+  ["LABORATORY", "Laboratorio"],
+  ["PROJECT", "Proyecto"],
+  ["CASE_STUDY", "Estudio de caso"],
+  ["DEBATE", "Debate"],
+  ["PRACTICE", "Práctica"],
+  ["SHORT_ASSESSMENT", "Evaluación corta"],
+  ["MIDTERM_ASSESSMENT", "Evaluación parcial"],
+  ["FINAL_EXAM", "Examen final"],
+] as const;
+
 async function seed() {
   const permissionRows = [];
 
@@ -269,6 +282,15 @@ async function seed() {
         permissionId: permission.id,
       },
     });
+  }
+
+  for (const [baseCode, label] of syllabiaActivityTypes) {
+    const existing = await prisma.syllabiaActivityType.findFirst({ where: { baseCode, version: 1, institutionId: null } });
+    if (existing) {
+      await prisma.syllabiaActivityType.update({ where: { id: existing.id }, data: { label, status: "ACTIVE", isBase: true } });
+    } else {
+      await prisma.syllabiaActivityType.create({ data: { baseCode, code: baseCode, label, version: 1, status: "ACTIVE", isBase: true } });
+    }
   }
 
   const permissionByCode = new Map(

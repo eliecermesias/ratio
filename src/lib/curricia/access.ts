@@ -12,13 +12,13 @@ export async function getCurriciaPrograms(userId: number, institutionScope?: num
     modality: true,
     faculty: { select: { id: true, name: true } },
     institution: { select: { id: true, officialName: true, localNameOverride: true } },
-    curricularConfiguration: { select: { periodCount: true, periodLabel: true, periodDurationWeeks: true, documentLabel: true } },
+    curricularConfiguration: { select: { periodCount: true, periodLabel: true, periodDurationWeeks: true, documentLabel: true, syllabiaElements: true, syllabiaElementOrder: true } },
   } as const;
   const account = await prisma.user.findUnique({ where: { id: userId }, select: { accountMode: true, corporateInstitutionId: true } });
   const activeContext = await prisma.userActiveContext.findUnique({ where: { userId }, select: { activeInstitutionId: true } });
   if (await isPlatformOperator(userId)) {
     const programs = await prisma.academicProgramCatalogEntry.findMany({
-      where: { ...(institutionScope ? { institutionId: institutionScope } : {}), isEnabled: true, officialStatus: "ACTIVE" },
+      where: { ...(institutionScope !== undefined ? { institutionId: institutionScope } : {}), isEnabled: true, officialStatus: "ACTIVE" },
       select: programSelect,
     });
     return programs.sort((left, right) => {

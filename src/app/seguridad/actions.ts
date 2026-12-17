@@ -182,17 +182,22 @@ export async function assignProgramFacultyAction(form: FormData) {
 }
 
 export async function syncSecurityProfilesAction(form: FormData) {
-  const actorId = await requireUser();
-  const institutionId = numberField(form, "institutionId");
-  const userId = numberField(form, "userId");
-  const profileIds = form
-    .getAll("profileId")
-    .map((value) => Number(value))
-    .filter((value) => Number.isInteger(value) && value > 0);
-  await syncSecurityProfiles({ actorId, userId, institutionId, profileIds });
-  revalidatePath("/seguridad/usuarios");
-  revalidatePath("/seguridad/asignaciones");
-  revalidatePath("/seguridad");
+  try {
+    const actorId = await requireUser();
+    const institutionId = numberField(form, "institutionId");
+    const userId = numberField(form, "userId");
+    const profileIds = form
+      .getAll("profileId")
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value > 0);
+    await syncSecurityProfiles({ actorId, userId, institutionId, profileIds });
+    revalidatePath("/seguridad/usuarios");
+    revalidatePath("/seguridad/asignaciones");
+    revalidatePath("/seguridad");
+    return { ok: true as const };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "No fue posible actualizar los perfiles." };
+  }
 }
 
 export async function revokeSecurityProfileAction(form: FormData) {

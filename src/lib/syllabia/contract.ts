@@ -27,7 +27,27 @@ export type SyllabiaCourseDefinitionContract = {
       type: string;
       code: string;
       title: string;
+      titleEnglish?: string | null;
       relationLabel: string | null;
+      scopeLabel?: string | null;
+        origin?: string;
+        scope?: string;
+        version?: number;
+        status?: string;
+        immutable?: boolean;
+        framework?: { code: string; name: string; version: string } | null;
+        relationships?: Array<{ id: number; toReferenceId: number; relationType: string; version: number }>;
+    }>;
+    activities: Array<{
+      id: number;
+      name: string;
+      description: string | null;
+      modality: string | null;
+      dedicationMinutes: number | null;
+      position: number;
+      status: string;
+      activityType: { id: number; baseCode: string; label: string; version: number };
+      references: Array<{ id: number; type: string; code: string; title: string; relationType: string }>;
     }>;
   };
 };
@@ -51,8 +71,22 @@ export type SyllabiaCourseDefinitionContractInput = {
   references: Array<{
     referenceId: number;
     relationLabel: string | null;
-    reference: { type: string; code: string; title: string };
+    reference: {
+      type: string;
+      code: string;
+      title: string;
+      titleEnglish?: string | null;
+      origin?: string;
+      scope?: string;
+      scopeLabel?: string | null;
+      version?: number;
+      status?: string;
+      immutable?: boolean;
+      framework?: { code: string; name: string; version: string } | null;
+      relationships?: Array<{ id: number; toReferenceId: number; relationType: string; version: number }>;
+    };
   }>;
+  activities?: SyllabiaCourseDefinitionContract["definition"]["activities"];
 };
 
 /** Serializa solo el contrato público; no retorna la fila Prisma ni sus relaciones internas. */
@@ -77,7 +111,8 @@ export function toSyllabiaCourseDefinitionContract(input: SyllabiaCourseDefiniti
       entryProfile: input.entryProfile,
       exitProfile: input.exitProfile,
       masteryCriteria: input.masteryCriteria,
-      references: input.references.map(({ referenceId, relationLabel, reference }) => ({ id: referenceId, type: reference.type, code: reference.code, title: reference.title, relationLabel })),
+      references: input.references.map(({ referenceId, relationLabel, reference }) => ({ id: referenceId, type: reference.type, code: reference.code, title: reference.title, titleEnglish: reference.titleEnglish, relationLabel, scopeLabel: reference.scopeLabel, origin: reference.origin, scope: reference.scope, version: reference.version, status: reference.status, immutable: reference.immutable, framework: reference.framework, relationships: reference.relationships })),
+      activities: input.activities ?? [],
     },
   };
 }
@@ -90,6 +125,7 @@ export type PlaneaIASyllabiaContract = {
   version: number;
   content: JsonValue;
   references: SyllabiaCourseDefinitionContract["definition"]["references"];
+  activities: SyllabiaCourseDefinitionContract["definition"]["activities"];
 };
 
 export function toPlaneaIASyllabiaContract(contract: SyllabiaCourseDefinitionContract): PlaneaIASyllabiaContract {
@@ -102,6 +138,7 @@ export function toPlaneaIASyllabiaContract(contract: SyllabiaCourseDefinitionCon
     version: contract.definition.version,
     content: contract.definition.content,
     references: contract.definition.references,
+    activities: contract.definition.activities,
   };
 }
 
@@ -113,6 +150,7 @@ export type EvalIASyllabiaContract = {
   definitionVersion: number;
   masteryCriteria: JsonValue;
   references: SyllabiaCourseDefinitionContract["definition"]["references"];
+  activities: SyllabiaCourseDefinitionContract["definition"]["activities"];
 };
 
 export function toEvalIASyllabiaContract(contract: SyllabiaCourseDefinitionContract): EvalIASyllabiaContract {
@@ -124,5 +162,21 @@ export function toEvalIASyllabiaContract(contract: SyllabiaCourseDefinitionContr
     definitionVersion: contract.definition.version,
     masteryCriteria: contract.definition.masteryCriteria,
     references: contract.definition.references,
+    activities: contract.definition.activities,
   };
+}
+
+export type ImpactIASyllabiaContract = {
+  contractVersion: "impactia-syllabia-coverage.v1";
+  definitionId: number;
+  programId: number;
+  courseId: number;
+  definitionVersion: number;
+  references: SyllabiaCourseDefinitionContract["definition"]["references"];
+  activities: SyllabiaCourseDefinitionContract["definition"]["activities"];
+};
+
+export function toImpactIASyllabiaContract(contract: SyllabiaCourseDefinitionContract): ImpactIASyllabiaContract {
+  if (contract.definition.status !== "PUBLISHED") throw new Error("ImpactIA solo puede consumir definiciones publicadas.");
+  return { contractVersion: "impactia-syllabia-coverage.v1", definitionId: contract.definition.id, programId: contract.definition.programId, courseId: contract.definition.courseId, definitionVersion: contract.definition.version, references: contract.definition.references, activities: contract.definition.activities };
 }

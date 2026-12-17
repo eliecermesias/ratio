@@ -24,6 +24,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     await updateSyllabiaDefinitionForm(userId, id, { content: body.content as never, entryProfile: body.entryProfile as never, exitProfile: body.exitProfile as never, masteryCriteria: body.masteryCriteria as never });
     return NextResponse.json(await getSyllabiaDefinitionContract(userId, id));
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "No fue posible guardar la definición." }, { status: 403 });
+    const message = error instanceof Error ? error.message : "No fue posible guardar la definición.";
+    console.error("[SyllabIA] No fue posible actualizar la definición", { definitionId: (await params).id, status: 403, message });
+    return NextResponse.json({ error: message }, { status: 403 });
   }
 }
