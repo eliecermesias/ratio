@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArchiveBoxIcon, CheckIcon, ChevronDownIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { ArchiveBoxIcon, CheckIcon, ChevronDownIcon, PlusIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { confirmTableDelete, notifyTableError, notifyTableSaved } from "@/components/sweet-alert-feedback";
-import { archiveAcademicPeriod, saveAcademicPeriod } from "./actions";
+import { archiveAcademicPeriod, deleteAcademicPeriod, saveAcademicPeriod } from "./actions";
 
 type Period = {
   id: number;
@@ -24,13 +24,22 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
   const [editing, setEditing] = useState<Record<string, boolean>>({});
   const groupedPeriods = (institutionId: number) => periods.filter((period) => period.institutionId === institutionId);
 
-  async function save(period: Period, form: HTMLFormElement) {
+  async function save(period: Period, field: "name" | "startsAt" | "endsAt" | "status", value: string) {
+    const form = new FormData();
+    form.set("institutionId", String(period.institutionId));
+    form.set("code", period.code);
+    form.set("name", field === "name" ? value : period.name);
+    form.set("startsAt", field === "startsAt" ? value : formatDate(period.startsAt));
+    form.set("endsAt", field === "endsAt" ? value : formatDate(period.endsAt));
+    form.set("status", field === "status" ? value : period.status);
     try {
-      await saveAcademicPeriod(new FormData(form));
+      await saveAcademicPeriod(form);
       await notifyTableSaved("Período actualizado");
+      return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : "No se pudo guardar el período.";
       await notifyTableError(message);
+      return false;
     }
   }
   async function addPeriod(event: FormEvent<HTMLFormElement>) {
@@ -41,12 +50,15 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
 
   const editKey = (periodId: number, field: string) => `${field}-${periodId}`;
   const beginEdit = (periodId: number, field: string) => setEditing((current) => ({ ...current, [editKey(periodId, field)]: true }));
-  const finishEdit = async (period: Period, field: string, form: HTMLFormElement) => {
-    await save(period, form);
-    setEditing((current) => ({ ...current, [editKey(period.id, field)]: false }));
+  const finishEdit = async (period: Period, field: "name" | "startsAt" | "endsAt" | "status", value: string) => {
+    if (await save(period, field, value)) setEditing((current) => ({ ...current, [editKey(period.id, field)]: false }));
   };
   const activateOnKey = (event: KeyboardEvent, periodId: number, field: string) => {
     if (event.key === "Enter" || event.key === " ") { event.preventDefault(); beginEdit(periodId, field); }
+  };
+  const finishOnKey = (event: KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
+    if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
+    if (event.key === "Escape") { event.preventDefault(); setEditing((current) => ({ ...current, [event.currentTarget.dataset.editKey ?? ""]: false })); }
   };
   const formatDate = (value: string) => {
     const [year, month, day] = value.slice(0, 10).split("-");
@@ -80,12 +92,12 @@ export function PeriodConfigGrid({ institutions, periods }: { institutions: Arra
                 <td data-label="Acciones"><div className="settings-period-add-actions"><button className="settings-primary-button settings-period-icon-button settings-period-save-button" type="submit" form={`period-add-${institution.id}`} aria-label="Guardar nuevo periodo" data-tooltip="Guardar" title="Guardar"><CheckIcon aria-hidden="true" /></button><button className="settings-tertiary-button settings-period-icon-button settings-period-cancel-button" type="button" onClick={() => setAddingInstitution(null)} aria-label="Cancelar nuevo periodo" data-tooltip="Cancelar" title="Cancelar"><XMarkIcon aria-hidden="true" /></button></div></td>
               </tr>}{institutionPeriods.map((period) => <tr className={period.isCurrent ? "is-current" : ""} key={period.id}>
                 <td data-label="Código"><strong>{period.code}</strong>{period.isCurrent && <span className="settings-current-label">Actual</span>}</td>
-                <td data-label="Nombre"><form id={`period-config-${period.id}`}><input type="hidden" name="institutionId" value={period.institutionId} /><input type="hidden" name="code" value={period.code} />{editing[editKey(period.id, "name")] ? <input autoFocus className="settings-period-inline-input" name="name" defaultValue={period.name} aria-label={`Nombre de ${period.code}`} onBlur={(event) => { void finishEdit(period, "name", event.currentTarget.form!); }} /> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "name")} onKeyDown={(event) => activateOnKey(event, period.id, "name")} title="Doble clic para editar">{period.name}</span>}</form></td>
-                <td data-label="Fecha inicial">{editing[editKey(period.id, "startsAt")] ? <input autoFocus form={`period-config-${period.id}`} className="settings-period-inline-input" name="startsAt" defaultValue={formatDate(period.startsAt)} aria-label={`Fecha inicial de ${period.code} (dd/mm/yyyy)`} inputMode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" onBlur={() => { void finishEdit(period, "startsAt", document.getElementById(`period-config-${period.id}`) as HTMLFormElement); }} /> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "startsAt")} onKeyDown={(event) => activateOnKey(event, period.id, "startsAt")} title={`${formatLongDate(period.startsAt)} · Doble clic para editar`}>{formatDate(period.startsAt)}</span>}</td>
-                <td data-label="Fecha final">{editing[editKey(period.id, "endsAt")] ? <input autoFocus form={`period-config-${period.id}`} className="settings-period-inline-input" name="endsAt" defaultValue={formatDate(period.endsAt)} aria-label={`Fecha final de ${period.code} (dd/mm/yyyy)`} inputMode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" onBlur={() => { void finishEdit(period, "endsAt", document.getElementById(`period-config-${period.id}`) as HTMLFormElement); }} /> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "endsAt")} onKeyDown={(event) => activateOnKey(event, period.id, "endsAt")} title={`${formatLongDate(period.endsAt)} · Doble clic para editar`}>{formatDate(period.endsAt)}</span>}</td>
+                <td data-label="Nombre">{editing[editKey(period.id, "name")] ? <input autoFocus className="settings-period-inline-input" defaultValue={period.name} aria-label={`Nombre de ${period.code}`} data-edit-key={editKey(period.id, "name")} onKeyDown={finishOnKey} onBlur={(event) => { void finishEdit(period, "name", event.currentTarget.value); }} /> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "name")} onKeyDown={(event) => activateOnKey(event, period.id, "name")} title="Doble clic o Enter para editar">{period.name}</span>}</td>
+                <td data-label="Fecha inicial">{editing[editKey(period.id, "startsAt")] ? <input autoFocus className="settings-period-inline-input" defaultValue={formatDate(period.startsAt)} aria-label={`Fecha inicial de ${period.code} (dd/mm/yyyy)`} inputMode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" data-edit-key={editKey(period.id, "startsAt")} onKeyDown={finishOnKey} onBlur={(event) => { void finishEdit(period, "startsAt", event.currentTarget.value); }} /> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "startsAt")} onKeyDown={(event) => activateOnKey(event, period.id, "startsAt")} title={`${formatLongDate(period.startsAt)} · Doble clic o Enter para editar`}>{formatDate(period.startsAt)}</span>}</td>
+                <td data-label="Fecha final">{editing[editKey(period.id, "endsAt")] ? <input autoFocus className="settings-period-inline-input" defaultValue={formatDate(period.endsAt)} aria-label={`Fecha final de ${period.code} (dd/mm/yyyy)`} inputMode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" data-edit-key={editKey(period.id, "endsAt")} onKeyDown={finishOnKey} onBlur={(event) => { void finishEdit(period, "endsAt", event.currentTarget.value); }} /> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "endsAt")} onKeyDown={(event) => activateOnKey(event, period.id, "endsAt")} title={`${formatLongDate(period.endsAt)} · Doble clic o Enter para editar`}>{formatDate(period.endsAt)}</span>}</td>
                 <td data-label="Actual"><input className="settings-period-current-field" type="checkbox" checked={period.isCurrent} readOnly aria-label={period.isCurrent ? `${period.code} es el periodo actual` : `${period.code} no es el periodo actual`} /></td>
-                <td data-label="Estado"><span className={`settings-period-chip status-${period.status.toLowerCase()}`}><i aria-hidden="true" />{statusLabel[period.status]}</span></td>
-                <td data-label="Acciones">{period.status !== "ARCHIVED" && <form onSubmit={async (event) => { event.preventDefault(); if (!await confirmTableDelete(`El período ${period.code} quedará archivado y conservará su historial.`)) return; try { await archiveAcademicPeriod(new FormData(event.currentTarget)); await notifyTableSaved("Período archivado"); } catch (error) { await notifyTableError(error instanceof Error ? error.message : "No se pudo archivar el período."); } }}><input type="hidden" name="id" value={period.id} /><button className="settings-tertiary-button settings-period-icon-button settings-period-archive-button" type="submit" aria-label={`Archivar ${period.code}`} data-tooltip="Archivar" title="Archivar"><ArchiveBoxIcon aria-hidden="true" /></button></form>}</td>
+                <td data-label="Estado">{editing[editKey(period.id, "status")] ? <select autoFocus className="settings-period-inline-input" defaultValue={period.status} aria-label={`Estado de ${period.code}`} data-edit-key={editKey(period.id, "status")} onKeyDown={finishOnKey} onBlur={(event) => { void finishEdit(period, "status", event.currentTarget.value); }}><option value="PLANNED">Planeado</option><option value="OPEN">Abierto</option><option value="CLOSED">Cerrado</option><option value="ARCHIVED">Archivado</option></select> : <span className="settings-period-cell-value" role="button" tabIndex={0} onDoubleClick={() => beginEdit(period.id, "status")} onKeyDown={(event) => activateOnKey(event, period.id, "status")} title="Doble clic o Enter para editar"><span className={`settings-period-chip status-${period.status.toLowerCase()}`}><i aria-hidden="true" />{statusLabel[period.status]}</span></span>}</td>
+                <td data-label="Acciones"><div className="settings-period-actions">{period.status !== "ARCHIVED" && <form onSubmit={async (event) => { event.preventDefault(); if (!await confirmTableDelete(`El período ${period.code} quedará archivado y conservará su historial.`)) return; try { await archiveAcademicPeriod(new FormData(event.currentTarget)); await notifyTableSaved("Período archivado"); } catch (error) { await notifyTableError(error instanceof Error ? error.message : "No se pudo archivar el período."); } }}><input type="hidden" name="id" value={period.id} /><button className="settings-tertiary-button settings-period-icon-button settings-period-archive-button" type="submit" aria-label={`Archivar ${period.code}`} data-tooltip="Archivar" title="Archivar"><ArchiveBoxIcon aria-hidden="true" /></button></form>}{!period.isCurrent && <form onSubmit={async (event) => { event.preventDefault(); if (!await confirmTableDelete(`Eliminar ${period.code} es permanente. Solo se podrá eliminar si no tiene datos asociados.`)) return; try { await deleteAcademicPeriod(new FormData(event.currentTarget)); await notifyTableSaved("Período eliminado"); } catch (error) { await notifyTableError(error instanceof Error ? error.message : "No se pudo eliminar el período."); } }}><input type="hidden" name="id" value={period.id} /><button className="settings-tertiary-button settings-period-icon-button settings-period-delete-button" type="submit" aria-label={`Eliminar ${period.code}`} data-tooltip="Eliminar" title="Eliminar"><TrashIcon aria-hidden="true" /></button></form>}</div></td>
               </tr>)}</tbody>
             </table>
           </div>

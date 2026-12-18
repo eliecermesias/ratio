@@ -70,6 +70,21 @@ model User {
   assignedSecurityProfiles       UserSecurityProfileAssignment[]   @relation("SecurityProfileAssigner")
   teachingAssignments            TeachingAssignment[]              @relation("TeachingAssignee")
   assignedTeachingAssignments    TeachingAssignment[]              @relation("TeachingAssigner")
+  createdPlaneaIaSessionPlans    PlaneaIASessionPlan[]             @relation("PlaneaIASessionPlanCreatedBy")
+  reviewedPlaneaIaSessionPlans   PlaneaIASessionPlan[]             @relation("PlaneaIASessionPlanReviewedBy")
+  createdPlaneaIaMaterials       PlaneaIAMaterialSuggestion[]      @relation("PlaneaIAMaterialSuggestionCreatedBy")
+  requestedPlaneaIaResources     PlaneaIAResourceRequest[]         @relation("PlaneaIAResourceRequestRequestedBy")
+  decidedPlaneaIaResources       PlaneaIAResourceRequest[]         @relation("PlaneaIAResourceRequestDecidedBy")
+  reviewedPlaneaIaResources      PlaneaIAResourceRequestReview[]   @relation("PlaneaIAResourceRequestReviewer")
+  createdPlaneaIaDocuments       PlaneaIAGeneratedDocument[]       @relation("PlaneaIAGeneratedDocumentCreatedBy")
+  teacherAvailabilityRules       PlaneaIATeacherAvailabilityRule[] @relation("PlaneaIAAvailabilityTeacher")
+  createdAvailabilityRules       PlaneaIATeacherAvailabilityRule[] @relation("PlaneaIAAvailabilityCreatedBy")
+  availabilityExceptions         PlaneaIAAvailabilityException[]   @relation("PlaneaIAExceptionCreatedBy")
+  teacherAvailabilityExceptions  PlaneaIAAvailabilityException[]   @relation("PlaneaIAAvailabilityExceptionTeacher")
+  planeaIaSchedules              PlaneaIASchedule[]                @relation("PlaneaIAScheduleTeacher")
+  assignedPlaneaIaSchedules      PlaneaIASchedule[]                @relation("PlaneaIAScheduleAssignedBy")
+  createdPlaneaIaSpaces          PlaneaIASpace[]                   @relation("PlaneaIASpaceCreatedBy")
+  updatedPlaneaIaSpaces          PlaneaIASpace[]                   @relation("PlaneaIASpaceUpdatedBy")
 
   @@map("users")
 }
@@ -439,76 +454,90 @@ enum AiConnectionStatus {
 }
 
 model Institution {
-  id                         Int                               @id @default(autoincrement()) @map("Id")
-  sniesCode                  String                            @unique @map("snies_code")
-  nit                        String?
-  nitCheckDigit              String?                           @map("nit_check_digit")
-  officialName               String                            @map("official_name")
-  normalizedName             String                            @map("normalized_name")
-  shortName                  String?                           @map("short_name")
-  localNameOverride          String?                           @map("local_name_override")
-  correctionEvidence         String?                           @map("correction_evidence") @db.Text
-  parentInstitutionId        Int?                              @map("Institution_Id")
-  campusType                 InstitutionCampusType             @map("campus_type")
-  sector                     InstitutionSector
-  academicCharacter          AcademicCharacter                 @map("academic_character")
-  legalNature                String                            @map("legal_nature")
-  officialStatus             OfficialRecordStatus              @map("official_status")
-  countryCode                String                            @default("CO") @map("country_code")
-  departmentCode             String?                           @map("department_code")
-  departmentName             String                            @map("department_name")
-  municipalityCode           String?                           @map("municipality_code")
-  municipalityName           String                            @map("municipality_name")
-  address                    String?
-  websiteUrl                 String?                           @map("website_url")
-  legalActType               String?                           @map("legal_act_type")
-  legalActNumber             String?                           @map("legal_act_number")
-  legalActDate               DateTime?                         @map("legal_act_date") @db.Date
-  sourceKind                 CatalogSourceKind                 @map("source_kind")
-  sourceRecordId             String?                           @map("source_record_id")
-  sourceUpdatedAt            DateTime?                         @map("source_updated_at")
-  lastSyncedAt               DateTime?                         @map("last_synced_at")
-  sourceHash                 String?                           @map("source_hash")
-  verificationEvidence       String?                           @map("verification_evidence") @db.Text
-  isEnabled                  Boolean                           @default(true) @map("is_enabled")
-  version                    Int                               @default(1)
-  createdById                Int?                              @map("CreatedBy_User_Id")
-  updatedById                Int?                              @map("UpdatedBy_User_Id")
-  createdAt                  DateTime                          @default(now()) @map("created_at")
-  updatedAt                  DateTime                          @updatedAt @map("updated_at")
-  parent                     Institution?                      @relation("InstitutionHierarchy", fields: [parentInstitutionId], references: [id], onDelete: Restrict)
-  children                   Institution[]                     @relation("InstitutionHierarchy")
-  createdBy                  User?                             @relation("InstitutionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy                  User?                             @relation("InstitutionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  programs                   AcademicProgramCatalogEntry[]
-  faculties                  AcademicFaculty[]
-  accreditations             InstitutionalAccreditation[]
-  memberships                UserInstitution[]
-  activeContexts             UserActiveContext[]
-  missingRequests            CatalogMissingProgramRequest[]
-  auditEvents                AuditEvent[]
-  preferredBy                UserPreference[]
-  corporateUsers             User[]                            @relation("CorporateInstitution")
-  domainEvidence             InstitutionDomainEvidence[]
-  domainCandidates           InstitutionDomainCandidate[]
-  domainBindings             InstitutionDomainBinding[]
-  moodleInstances            MoodleInstance[]
-  moodleConnections          MoodleUserConnection[]
-  courseCatalog              AcademicCourseCatalog[]
-  curricularConfigurations   ProgramCurricularConfiguration[]
-  academicPeriods            AcademicPeriod[]
-  curriculumMaps             CurriculumMap[]
-  courseDocuments            CourseCurricularDocument[]
-  syllabiaDefinitions        SyllabiaCourseDefinition[]
-  courseAttachments          CourseDocumentAttachment[]
-  curricularReferences       CurricularReference[]
-  externalFrameworks         ExternalFramework[]
-  curricularRelationships    CurricularReferenceRelationship[]
-  syllabiaActivityTypes      SyllabiaActivityType[]
-  responsibilityAssignments  ResponsibilityAssignment[]
-  securityProfiles           SecurityProfile[]                 @relation("InstitutionSecurityProfiles")
-  securityProfileAssignments UserSecurityProfileAssignment[]
-  teachingAssignments        TeachingAssignment[]
+  id                             Int                                  @id @default(autoincrement()) @map("Id")
+  sniesCode                      String                               @unique @map("snies_code")
+  nit                            String?
+  nitCheckDigit                  String?                              @map("nit_check_digit")
+  officialName                   String                               @map("official_name")
+  normalizedName                 String                               @map("normalized_name")
+  shortName                      String?                              @map("short_name")
+  localNameOverride              String?                              @map("local_name_override")
+  correctionEvidence             String?                              @map("correction_evidence") @db.Text
+  parentInstitutionId            Int?                                 @map("Institution_Id")
+  campusType                     InstitutionCampusType                @map("campus_type")
+  sector                         InstitutionSector
+  academicCharacter              AcademicCharacter                    @map("academic_character")
+  legalNature                    String                               @map("legal_nature")
+  officialStatus                 OfficialRecordStatus                 @map("official_status")
+  countryCode                    String                               @default("CO") @map("country_code")
+  departmentCode                 String?                              @map("department_code")
+  departmentName                 String                               @map("department_name")
+  municipalityCode               String?                              @map("municipality_code")
+  municipalityName               String                               @map("municipality_name")
+  address                        String?
+  websiteUrl                     String?                              @map("website_url")
+  legalActType                   String?                              @map("legal_act_type")
+  legalActNumber                 String?                              @map("legal_act_number")
+  legalActDate                   DateTime?                            @map("legal_act_date") @db.Date
+  sourceKind                     CatalogSourceKind                    @map("source_kind")
+  sourceRecordId                 String?                              @map("source_record_id")
+  sourceUpdatedAt                DateTime?                            @map("source_updated_at")
+  lastSyncedAt                   DateTime?                            @map("last_synced_at")
+  sourceHash                     String?                              @map("source_hash")
+  verificationEvidence           String?                              @map("verification_evidence") @db.Text
+  isEnabled                      Boolean                              @default(true) @map("is_enabled")
+  version                        Int                                  @default(1)
+  createdById                    Int?                                 @map("CreatedBy_User_Id")
+  updatedById                    Int?                                 @map("UpdatedBy_User_Id")
+  createdAt                      DateTime                             @default(now()) @map("created_at")
+  updatedAt                      DateTime                             @updatedAt @map("updated_at")
+  parent                         Institution?                         @relation("InstitutionHierarchy", fields: [parentInstitutionId], references: [id], onDelete: Restrict)
+  children                       Institution[]                        @relation("InstitutionHierarchy")
+  createdBy                      User?                                @relation("InstitutionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy                      User?                                @relation("InstitutionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  programs                       AcademicProgramCatalogEntry[]
+  faculties                      AcademicFaculty[]
+  accreditations                 InstitutionalAccreditation[]
+  memberships                    UserInstitution[]
+  activeContexts                 UserActiveContext[]
+  missingRequests                CatalogMissingProgramRequest[]
+  auditEvents                    AuditEvent[]
+  preferredBy                    UserPreference[]
+  corporateUsers                 User[]                               @relation("CorporateInstitution")
+  domainEvidence                 InstitutionDomainEvidence[]
+  domainCandidates               InstitutionDomainCandidate[]
+  domainBindings                 InstitutionDomainBinding[]
+  moodleInstances                MoodleInstance[]
+  moodleConnections              MoodleUserConnection[]
+  courseCatalog                  AcademicCourseCatalog[]
+  curricularConfigurations       ProgramCurricularConfiguration[]
+  academicPeriods                AcademicPeriod[]
+  curriculumMaps                 CurriculumMap[]
+  courseDocuments                CourseCurricularDocument[]
+  syllabiaDefinitions            SyllabiaCourseDefinition[]
+  courseAttachments              CourseDocumentAttachment[]
+  curricularReferences           CurricularReference[]
+  externalFrameworks             ExternalFramework[]
+  curricularRelationships        CurricularReferenceRelationship[]
+  syllabiaActivityTypes          SyllabiaActivityType[]
+  responsibilityAssignments      ResponsibilityAssignment[]
+  securityProfiles               SecurityProfile[]                    @relation("InstitutionSecurityProfiles")
+  securityProfileAssignments     UserSecurityProfileAssignment[]
+  teachingAssignments            TeachingAssignment[]
+  planeaIaSessionPlans           PlaneaIASessionPlan[]
+  planeaIaAgendaSelections       PlaneaIASessionPlanAgendaSelection[] @relation("PlaneaIASelectionInstitution")
+  planeaIaMaterialSuggestions    PlaneaIAMaterialSuggestion[]
+  planeaIaResourceItems          PlaneaIAResourceItem[]
+  planeaIaResourceRequests       PlaneaIAResourceRequest[]
+  planeaIaResourceRequestItems   PlaneaIAResourceRequestItem[]
+  planeaIaResourceReviews        PlaneaIAResourceRequestReview[]
+  planeaIaRecipients             PlaneaIARequestRecipient[]
+  planeaIaDocuments              PlaneaIAGeneratedDocument[]
+  planeaIaAvailabilityRules      PlaneaIATeacherAvailabilityRule[]
+  planeaIaAvailabilityExceptions PlaneaIAAvailabilityException[]
+  planeaIaSchedules              PlaneaIASchedule[]
+  planeaIaScheduleOccurrences    PlaneaIAScheduleOccurrence[]
+  planeaIaSpaces                 PlaneaIASpace[]
 
   @@index([normalizedName])
   @@index([nit])
@@ -754,52 +783,56 @@ model UserAiConnection {
 }
 
 model AcademicProgramCatalogEntry {
-  id                        Int                               @id @default(autoincrement()) @map("Id")
-  institutionId             Int                               @map("Institution_Id")
-  facultyId                 Int?                              @map("AcademicFaculty_Id")
-  sniesCode                 String                            @map("snies_code")
-  uniqueRegistration        String?                           @map("unique_registration")
-  officialName              String                            @map("official_name")
-  localNameOverride         String?                           @map("local_name_override")
-  correctionEvidence        String?                           @map("correction_evidence") @db.Text
-  normalizedName            String                            @map("normalized_name")
-  officialStatus            OfficialRecordStatus              @map("official_status")
-  academicLevel             String                            @map("academic_level")
-  educationLevel            String                            @map("education_level")
-  modality                  String
-  menRecognition            String?                           @map("men_recognition")
-  cineBroadField            String?                           @map("cine_broad_field")
-  cineNarrowField           String?                           @map("cine_narrow_field")
-  cineDetailedField         String?                           @map("cine_detailed_field")
-  sourceKind                CatalogSourceKind                 @map("source_kind")
-  sourceRecordId            String?                           @map("source_record_id")
-  sourceUpdatedAt           DateTime?                         @map("source_updated_at")
-  lastSyncedAt              DateTime?                         @map("last_synced_at")
-  sourceHash                String?                           @map("source_hash")
-  verificationEvidence      String?                           @map("verification_evidence") @db.Text
-  isEnabled                 Boolean                           @default(true) @map("is_enabled")
-  version                   Int                               @default(1)
-  createdById               Int?                              @map("CreatedBy_User_Id")
-  updatedById               Int?                              @map("UpdatedBy_User_Id")
-  createdAt                 DateTime                          @default(now()) @map("created_at")
-  updatedAt                 DateTime                          @updatedAt @map("updated_at")
-  institution               Institution                       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  faculty                   AcademicFaculty?                  @relation(fields: [facultyId], references: [id], onDelete: SetNull)
-  createdBy                 User?                             @relation("ProgramCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  updatedBy                 User?                             @relation("ProgramUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  offeringLocations         ProgramOfferingLocation[]
-  userSelections            UserProgram[]
-  moodleCourseLinks         MoodleCourseProgramLink[]
-  resolvedRequests          CatalogMissingProgramRequest[]
-  curricularConfiguration   ProgramCurricularConfiguration?
-  courseCatalogLinks        ProgramCourseCatalogLink[]
-  curriculumMaps            CurriculumMap[]
-  courseDocuments           CourseCurricularDocument[]
-  syllabiaDefinitions       SyllabiaCourseDefinition[]
-  curricularReferences      CurricularReference[]
-  curricularRelationships   CurricularReferenceRelationship[]
-  responsibilityAssignments ResponsibilityAssignment[]
-  teachingAssignments       TeachingAssignment[]
+  id                          Int                               @id @default(autoincrement()) @map("Id")
+  institutionId               Int                               @map("Institution_Id")
+  facultyId                   Int?                              @map("AcademicFaculty_Id")
+  sniesCode                   String                            @map("snies_code")
+  uniqueRegistration          String?                           @map("unique_registration")
+  officialName                String                            @map("official_name")
+  localNameOverride           String?                           @map("local_name_override")
+  correctionEvidence          String?                           @map("correction_evidence") @db.Text
+  normalizedName              String                            @map("normalized_name")
+  officialStatus              OfficialRecordStatus              @map("official_status")
+  academicLevel               String                            @map("academic_level")
+  educationLevel              String                            @map("education_level")
+  modality                    String
+  menRecognition              String?                           @map("men_recognition")
+  cineBroadField              String?                           @map("cine_broad_field")
+  cineNarrowField             String?                           @map("cine_narrow_field")
+  cineDetailedField           String?                           @map("cine_detailed_field")
+  sourceKind                  CatalogSourceKind                 @map("source_kind")
+  sourceRecordId              String?                           @map("source_record_id")
+  sourceUpdatedAt             DateTime?                         @map("source_updated_at")
+  lastSyncedAt                DateTime?                         @map("last_synced_at")
+  sourceHash                  String?                           @map("source_hash")
+  verificationEvidence        String?                           @map("verification_evidence") @db.Text
+  isEnabled                   Boolean                           @default(true) @map("is_enabled")
+  version                     Int                               @default(1)
+  createdById                 Int?                              @map("CreatedBy_User_Id")
+  updatedById                 Int?                              @map("UpdatedBy_User_Id")
+  createdAt                   DateTime                          @default(now()) @map("created_at")
+  updatedAt                   DateTime                          @updatedAt @map("updated_at")
+  institution                 Institution                       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  faculty                     AcademicFaculty?                  @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  createdBy                   User?                             @relation("ProgramCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy                   User?                             @relation("ProgramUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  offeringLocations           ProgramOfferingLocation[]
+  userSelections              UserProgram[]
+  moodleCourseLinks           MoodleCourseProgramLink[]
+  resolvedRequests            CatalogMissingProgramRequest[]
+  curricularConfiguration     ProgramCurricularConfiguration?
+  courseCatalogLinks          ProgramCourseCatalogLink[]
+  curriculumMaps              CurriculumMap[]
+  courseDocuments             CourseCurricularDocument[]
+  syllabiaDefinitions         SyllabiaCourseDefinition[]
+  curricularReferences        CurricularReference[]
+  curricularRelationships     CurricularReferenceRelationship[]
+  responsibilityAssignments   ResponsibilityAssignment[]
+  teachingAssignments         TeachingAssignment[]
+  planeaIaSessionPlans        PlaneaIASessionPlan[]
+  planeaIaMaterialSuggestions PlaneaIAMaterialSuggestion[]
+  planeaIaResourceRequests    PlaneaIAResourceRequest[]
+  planeaIaSchedules           PlaneaIASchedule[]
 
   @@unique([institutionId, sniesCode])
   @@index([normalizedName])
@@ -866,6 +899,90 @@ enum SyllabiaDefinitionStatus {
   IN_REVIEW
   APPROVED
   PUBLISHED
+}
+
+enum PlaneaIASessionPlanStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  ARCHIVED
+}
+
+enum PlaneaIAMaterialVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  REJECTED
+}
+
+enum PlaneaIAResourceCategory {
+  AMBIENT
+  LABORATORY
+  AUDIOVISUAL
+  SOFTWARE
+  INSTRUMENT
+  EQUIPMENT
+  SUPPLY
+}
+
+enum PlaneaIAResourceAvailabilityStatus {
+  AVAILABLE
+  PARTIAL
+  UNAVAILABLE
+  MAINTENANCE
+}
+
+enum PlaneaIASpaceType {
+  CLASSROOM
+  LABORATORY
+  SPORTS
+  COURT
+  POOL
+  GYM
+  AUDITORIUM
+  MUSIC
+}
+
+enum PlaneaIASpaceStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum PlaneaIAResourceRequestStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  APPROVED
+  APPROVED_WITH_CHANGES
+  REJECTED
+}
+
+enum PlaneaIAAvailabilityStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum PlaneaIATeacherDedicationType {
+  TC
+  MT
+  HC
+}
+
+enum PlaneaIAAvailabilityExceptionKind {
+  HOLIDAY
+  ABSENCE
+  BLOCK
+}
+
+enum PlaneaIAScheduleStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum PlaneaIAScheduleOccurrenceStatus {
+  SCHEDULED
+  CANCELLED
 }
 
 enum CurricularReferenceType {
@@ -938,18 +1055,23 @@ enum SyllabiaActivityStatus {
 }
 
 model AcademicPeriod {
-  id                  Int                  @id @default(autoincrement()) @map("Id")
-  institutionId       Int                  @map("Institution_Id")
-  code                String               @map("period_code")
-  name                String               @map("period_name")
-  startsAt            DateTime             @map("starts_at") @db.Date
-  endsAt              DateTime             @map("ends_at") @db.Date
-  status              AcademicPeriodStatus @default(PLANNED)
-  isCurrent           Boolean              @default(false) @map("is_current")
-  createdAt           DateTime             @default(now()) @map("created_at")
-  updatedAt           DateTime             @updatedAt @map("updated_at")
-  institution         Institution          @relation(fields: [institutionId], references: [id], onDelete: Cascade)
-  teachingAssignments TeachingAssignment[]
+  id                             Int                               @id @default(autoincrement()) @map("Id")
+  institutionId                  Int                               @map("Institution_Id")
+  code                           String                            @map("period_code")
+  name                           String                            @map("period_name")
+  startsAt                       DateTime                          @map("starts_at") @db.Date
+  endsAt                         DateTime                          @map("ends_at") @db.Date
+  status                         AcademicPeriodStatus              @default(PLANNED)
+  isCurrent                      Boolean                           @default(false) @map("is_current")
+  createdAt                      DateTime                          @default(now()) @map("created_at")
+  updatedAt                      DateTime                          @updatedAt @map("updated_at")
+  institution                    Institution                       @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  teachingAssignments            TeachingAssignment[]
+  planeaIaSessionPlans           PlaneaIASessionPlan[]
+  planeaIaResourceRequests       PlaneaIAResourceRequest[]
+  planeaIaSchedules              PlaneaIASchedule[]
+  planeaIaAvailabilityRules      PlaneaIATeacherAvailabilityRule[]
+  planeaIaAvailabilityExceptions PlaneaIAAvailabilityException[]
 
   @@unique([institutionId, code])
   @@index([institutionId, startsAt])
@@ -976,22 +1098,26 @@ model ProgramCurricularConfiguration {
 }
 
 model AcademicCourseCatalog {
-  id                  Int                        @id @default(autoincrement()) @map("Id")
-  institutionId       Int                        @map("Institution_Id")
-  code                String?                    @map("course_code")
-  abbreviation        String?                    @map("course_abbreviation")
-  name                String                     @map("course_name")
-  credits             Int
-  isEnabled           Boolean                    @default(true) @map("is_enabled")
-  createdAt           DateTime                   @default(now()) @map("created_at")
-  updatedAt           DateTime                   @updatedAt @map("updated_at")
-  institution         Institution                @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  programs            ProgramCourseCatalogLink[]
-  mapCourses          CurriculumMapCourse[]
-  documents           CourseCurricularDocument[]
-  attachment          CourseDocumentAttachment?
-  teachingAssignments TeachingAssignment[]
-  syllabiaDefinitions SyllabiaCourseDefinition[]
+  id                          Int                          @id @default(autoincrement()) @map("Id")
+  institutionId               Int                          @map("Institution_Id")
+  code                        String?                      @map("course_code")
+  abbreviation                String?                      @map("course_abbreviation")
+  name                        String                       @map("course_name")
+  credits                     Int
+  isEnabled                   Boolean                      @default(true) @map("is_enabled")
+  createdAt                   DateTime                     @default(now()) @map("created_at")
+  updatedAt                   DateTime                     @updatedAt @map("updated_at")
+  institution                 Institution                  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  programs                    ProgramCourseCatalogLink[]
+  mapCourses                  CurriculumMapCourse[]
+  documents                   CourseCurricularDocument[]
+  attachment                  CourseDocumentAttachment?
+  teachingAssignments         TeachingAssignment[]
+  syllabiaDefinitions         SyllabiaCourseDefinition[]
+  planeaIaSessionPlans        PlaneaIASessionPlan[]
+  planeaIaMaterialSuggestions PlaneaIAMaterialSuggestion[]
+  planeaIaResourceRequests    PlaneaIAResourceRequest[]
+  planeaIaSchedules           PlaneaIASchedule[]
 
   @@index([institutionId, code])
   @@index([institutionId, isEnabled])
@@ -1012,24 +1138,25 @@ model ProgramCourseCatalogLink {
 }
 
 model CurriculumMap {
-  id                  Int                         @id @default(autoincrement()) @map("Id")
-  institutionId       Int                         @map("Institution_Id")
-  programId           Int                         @map("AcademicProgramCatalogEntry_Id")
-  version             Int                         @default(1)
-  status              CurriculumMapStatus         @default(DRAFT)
-  title               String                      @default("Malla curricular")
-  snapshot            Json                        @default("{}")
-  createdById         Int                         @map("CreatedBy_User_Id")
-  createdAt           DateTime                    @default(now()) @map("created_at")
-  updatedAt           DateTime                    @updatedAt @map("updated_at")
-  institution         Institution                 @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  program             AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Restrict)
-  createdBy           User                        @relation("CurriculumMapCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  terms               CurriculumMapTerm[]
-  courses             CurriculumMapCourse[]
-  prerequisites       CurriculumPrerequisite[]
-  documents           CourseCurricularDocument[]
-  syllabiaDefinitions SyllabiaCourseDefinition[]
+  id                   Int                         @id @default(autoincrement()) @map("Id")
+  institutionId        Int                         @map("Institution_Id")
+  programId            Int                         @map("AcademicProgramCatalogEntry_Id")
+  version              Int                         @default(1)
+  status               CurriculumMapStatus         @default(DRAFT)
+  title                String                      @default("Malla curricular")
+  snapshot             Json                        @default("{}")
+  createdById          Int                         @map("CreatedBy_User_Id")
+  createdAt            DateTime                    @default(now()) @map("created_at")
+  updatedAt            DateTime                    @updatedAt @map("updated_at")
+  institution          Institution                 @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program              AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Restrict)
+  createdBy            User                        @relation("CurriculumMapCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  terms                CurriculumMapTerm[]
+  courses              CurriculumMapCourse[]
+  prerequisites        CurriculumPrerequisite[]
+  documents            CourseCurricularDocument[]
+  syllabiaDefinitions  SyllabiaCourseDefinition[]
+  planeaIaSessionPlans PlaneaIASessionPlan[]
 
   @@unique([programId, version])
   @@index([institutionId, programId, status])
@@ -1152,12 +1279,373 @@ model SyllabiaCourseDefinition {
   events                SyllabiaDefinitionEvent[]
   activities            SyllabiaActivity[]
   snapshots             SyllabiaDefinitionSnapshot[]
+  planeaIaSessionPlans  PlaneaIASessionPlan[]
 
   @@unique([programId, courseId, version])
   @@index([institutionId, programId, courseId, status])
   @@index([sourceMapId, sourceMapVersion])
   @@index([sourceDocumentId, sourceDocumentVersion])
   @@map("syllabia_course_definitions")
+}
+
+model PlaneaIASessionPlan {
+  id                   Int                                  @id @default(autoincrement()) @map("Id")
+  institutionId        Int                                  @map("Institution_Id")
+  programId            Int                                  @map("AcademicProgramCatalogEntry_Id")
+  courseId             Int                                  @map("AcademicCourseCatalog_Id")
+  academicPeriodId     Int                                  @map("AcademicPeriod_Id")
+  teachingAssignmentId Int?                                 @map("TeachingAssignment_Id")
+  syllabiaDefinitionId Int                                  @map("SyllabiaCourseDefinition_Id")
+  sessionKey           String                               @map("session_key")
+  version              Int                                  @default(1)
+  status               PlaneaIASessionPlanStatus            @default(DRAFT)
+  groupCode            String?                              @map("group_code")
+  sessionDate          DateTime?                            @map("session_date")
+  title                String?
+  durationMinutes      Int?                                 @map("duration_minutes")
+  content              Json                                 @default("{}")
+  createdById          Int                                  @map("CreatedBy_User_Id")
+  reviewedById         Int?                                 @map("ReviewedBy_User_Id")
+  reviewedAt           DateTime?                            @map("reviewed_at")
+  createdAt            DateTime                             @default(now()) @map("created_at")
+  updatedAt            DateTime                             @updatedAt @map("updated_at")
+  institution          Institution                          @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program              AcademicProgramCatalogEntry          @relation(fields: [programId], references: [id], onDelete: Restrict)
+  course               AcademicCourseCatalog                @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicPeriod       AcademicPeriod                       @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
+  teachingAssignment   TeachingAssignment?                  @relation(fields: [teachingAssignmentId], references: [id], onDelete: Restrict)
+  syllabiaDefinition   SyllabiaCourseDefinition             @relation(fields: [syllabiaDefinitionId], references: [id], onDelete: Restrict)
+  createdBy            User                                 @relation("PlaneaIASessionPlanCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedBy           User?                                @relation("PlaneaIASessionPlanReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  agendaSelections     PlaneaIASessionPlanAgendaSelection[]
+  materialSuggestions  PlaneaIAMaterialSuggestion[]
+  resourceRequests     PlaneaIAResourceRequest[]
+  documents            PlaneaIAGeneratedDocument[]
+  curriculumMap        CurriculumMap?                       @relation(fields: [curriculumMapId], references: [id])
+  curriculumMapId      Int?
+
+  @@unique([institutionId, sessionKey, version])
+  @@index([institutionId, courseId, groupCode, academicPeriodId])
+  @@index([institutionId, programId, academicPeriodId, status])
+  @@index([syllabiaDefinitionId, version])
+  @@map("planeaia_session_plans")
+}
+
+model PlaneaIASessionPlanAgendaSelection {
+  id                 Int                 @id @default(autoincrement()) @map("Id")
+  institutionId      Int                 @map("Institution_Id")
+  sessionPlanId      Int                 @map("PlaneaIASessionPlan_Id")
+  agendaItemId       String              @map("agenda_item_id")
+  agendaItemPosition Int                 @map("agenda_item_position")
+  agendaItemSnapshot Json                @map("agenda_item_snapshot")
+  selectionOrder     Int                 @map("selection_order")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  institution        Institution         @relation("PlaneaIASelectionInstitution", fields: [institutionId], references: [id], onDelete: Restrict)
+  sessionPlan        PlaneaIASessionPlan @relation(fields: [sessionPlanId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionPlanId, agendaItemId])
+  @@index([institutionId, agendaItemId])
+  @@index([sessionPlanId, selectionOrder])
+  @@map("planeaia_session_plan_agenda_selections")
+}
+
+model PlaneaIAMaterialSuggestion {
+  id                            Int                                @id @default(autoincrement()) @map("Id")
+  institutionId                 Int                                @map("Institution_Id")
+  sessionPlanId                 Int?                               @map("PlaneaIASessionPlan_Id")
+  courseId                      Int?                               @map("AcademicCourseCatalog_Id")
+  agendaItemId                  String?                            @map("agenda_item_id")
+  title                         String
+  materialType                  String                             @map("material_type")
+  sourceUrl                     String?                            @map("source_url")
+  sourceIdentifier              String?                            @map("source_identifier")
+  provenance                    String                             @db.Text
+  license                       String?
+  relevanceReason               String                             @map("relevance_reason") @db.Text
+  verificationStatus            PlaneaIAMaterialVerificationStatus @default(UNVERIFIED) @map("verification_status")
+  provider                      String?
+  metadata                      Json                               @default("{}")
+  createdById                   Int                                @map("CreatedBy_User_Id")
+  createdAt                     DateTime                           @default(now()) @map("created_at")
+  updatedAt                     DateTime                           @updatedAt @map("updated_at")
+  institution                   Institution                        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  sessionPlan                   PlaneaIASessionPlan?               @relation(fields: [sessionPlanId], references: [id], onDelete: SetNull)
+  course                        AcademicCourseCatalog?             @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  createdBy                     User                               @relation("PlaneaIAMaterialSuggestionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  academicProgramCatalogEntry   AcademicProgramCatalogEntry?       @relation(fields: [academicProgramCatalogEntryId], references: [id])
+  academicProgramCatalogEntryId Int?
+
+  @@index([institutionId, verificationStatus, createdAt])
+  @@index([institutionId, courseId, agendaItemId])
+  @@index([sessionPlanId])
+  @@map("planeaia_material_suggestions")
+}
+
+model PlaneaIAResourceItem {
+  id                  Int                                @id @default(autoincrement()) @map("Id")
+  institutionId       Int                                @map("Institution_Id")
+  name                String
+  category            PlaneaIAResourceCategory           @map("resource_category")
+  unit                String
+  quantityAvailable   Int?                               @map("quantity_available")
+  availabilityStatus  PlaneaIAResourceAvailabilityStatus @default(AVAILABLE) @map("availability_status")
+  maintenanceStartsAt DateTime?                          @map("maintenance_starts_at")
+  maintenanceEndsAt   DateTime?                          @map("maintenance_ends_at")
+  metadata            Json                               @default("{}")
+  createdAt           DateTime                           @default(now()) @map("created_at")
+  updatedAt           DateTime                           @updatedAt @map("updated_at")
+  institution         Institution                        @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  requestItems        PlaneaIAResourceRequestItem[]
+
+  @@unique([institutionId, category, name])
+  @@index([institutionId, category, availabilityStatus])
+  @@map("planeaia_resource_items")
+}
+
+model PlaneaIASpace {
+  id            Int                 @id @default(autoincrement()) @map("Id")
+  institutionId Int                 @map("Institution_Id")
+  code          String?
+  name          String
+  type          PlaneaIASpaceType
+  capacity      Int?
+  locationLabel String?             @map("location_label")
+  status        PlaneaIASpaceStatus @default(ACTIVE)
+  metadata      Json                @default("{}")
+  createdById   Int                 @map("CreatedBy_User_Id")
+  updatedById   Int?                @map("UpdatedBy_User_Id")
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+  institution   Institution         @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  createdBy     User                @relation("PlaneaIASpaceCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy     User?               @relation("PlaneaIASpaceUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  schedules     PlaneaIASchedule[]
+
+  @@unique([institutionId, name])
+  @@unique([institutionId, code])
+  @@index([institutionId, type, status])
+  @@map("planeaia_spaces")
+}
+
+model PlaneaIAResourceRequest {
+  id               Int                             @id @default(autoincrement()) @map("Id")
+  institutionId    Int                             @map("Institution_Id")
+  programId        Int                             @map("AcademicProgramCatalogEntry_Id")
+  courseId         Int                             @map("AcademicCourseCatalog_Id")
+  academicPeriodId Int                             @map("AcademicPeriod_Id")
+  sessionPlanId    Int?                            @map("PlaneaIASessionPlan_Id")
+  requestedById    Int                             @map("RequestedBy_User_Id")
+  status           PlaneaIAResourceRequestStatus   @default(DRAFT)
+  justification    String                          @db.Text
+  decisionNote     String?                         @map("decision_note") @db.Text
+  decidedById      Int?                            @map("DecidedBy_User_Id")
+  decidedAt        DateTime?                       @map("decided_at")
+  createdAt        DateTime                        @default(now()) @map("created_at")
+  updatedAt        DateTime                        @updatedAt @map("updated_at")
+  institution      Institution                     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program          AcademicProgramCatalogEntry     @relation(fields: [programId], references: [id], onDelete: Restrict)
+  course           AcademicCourseCatalog           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicPeriod   AcademicPeriod                  @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
+  sessionPlan      PlaneaIASessionPlan?            @relation(fields: [sessionPlanId], references: [id], onDelete: SetNull)
+  requestedBy      User                            @relation("PlaneaIAResourceRequestRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy        User?                           @relation("PlaneaIAResourceRequestDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  items            PlaneaIAResourceRequestItem[]
+  reviews          PlaneaIAResourceRequestReview[]
+  recipients       PlaneaIARequestRecipient[]
+  documents        PlaneaIAGeneratedDocument[]
+
+  @@index([institutionId, programId, academicPeriodId, status])
+  @@index([institutionId, courseId, sessionPlanId])
+  @@map("planeaia_resource_requests")
+}
+
+model PlaneaIAResourceRequestItem {
+  id            Int                      @id @default(autoincrement()) @map("Id")
+  institutionId Int                      @map("Institution_Id")
+  requestId     Int                      @map("PlaneaIAResourceRequest_Id")
+  resourceId    Int?                     @map("PlaneaIAResourceItem_Id")
+  nameSnapshot  String                   @map("name_snapshot")
+  category      PlaneaIAResourceCategory
+  unit          String
+  quantity      Int
+  neededFrom    DateTime?                @map("needed_from")
+  neededUntil   DateTime?                @map("needed_until")
+  notes         String?                  @db.Text
+  institution   Institution              @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  request       PlaneaIAResourceRequest  @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  resource      PlaneaIAResourceItem?    @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+
+  @@index([institutionId, requestId], map: "planeaia_resource_request_items_institution_request_idx")
+  @@index([institutionId, resourceId], map: "planeaia_resource_request_items_institution_resource_idx")
+  @@map("planeaia_resource_request_items")
+}
+
+model PlaneaIAResourceRequestReview {
+  id            Int                            @id @default(autoincrement()) @map("Id")
+  institutionId Int                            @map("Institution_Id")
+  requestId     Int                            @map("PlaneaIAResourceRequest_Id")
+  reviewerId    Int                            @map("Reviewer_User_Id")
+  fromStatus    PlaneaIAResourceRequestStatus? @map("from_status")
+  toStatus      PlaneaIAResourceRequestStatus  @map("to_status")
+  note          String?                        @db.Text
+  createdAt     DateTime                       @default(now()) @map("created_at")
+  institution   Institution                    @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  request       PlaneaIAResourceRequest        @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  reviewer      User                           @relation("PlaneaIAResourceRequestReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, requestId, createdAt])
+  @@map("planeaia_resource_request_reviews")
+}
+
+model PlaneaIATeacherAvailabilityRule {
+  id               Int                             @id @default(autoincrement()) @map("Id")
+  institutionId    Int                             @map("Institution_Id")
+  teacherId        Int                             @map("Teacher_User_Id")
+  academicPeriodId Int                             @map("AcademicPeriod_Id")
+  dayOfWeek        Int                             @map("day_of_week")
+  startMinute      Int                             @map("start_minute")
+  endMinute        Int                             @map("end_minute")
+  startsOn         DateTime                        @map("starts_on") @db.Date
+  endsOn           DateTime                        @map("ends_on") @db.Date
+  timeZone         String                          @map("time_zone")
+  dedicationType   PlaneaIATeacherDedicationType   @default(HC) @map("dedication_type")
+  status           PlaneaIAAvailabilityStatus      @default(ACTIVE)
+  createdById      Int                             @map("CreatedBy_User_Id")
+  createdAt        DateTime                        @default(now()) @map("created_at")
+  updatedAt        DateTime                        @updatedAt @map("updated_at")
+  institution      Institution                     @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher          User                            @relation("PlaneaIAAvailabilityTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  academicPeriod   AcademicPeriod                  @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
+  createdBy        User                            @relation("PlaneaIAAvailabilityCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  exceptions       PlaneaIAAvailabilityException[]
+
+  @@index([institutionId, academicPeriodId, teacherId, dayOfWeek, startMinute])
+  @@index([teacherId, startsOn, endsOn, status])
+  @@map("planeaia_teacher_availability_rules")
+}
+
+model PlaneaIAAvailabilityException {
+  id               Int                               @id @default(autoincrement()) @map("Id")
+  institutionId    Int                               @map("Institution_Id")
+  teacherId        Int                               @map("Teacher_User_Id")
+  ruleId           Int?                              @map("PlaneaIATeacherAvailabilityRule_Id")
+  academicPeriodId Int                               @map("AcademicPeriod_Id")
+  exceptionDate    DateTime                          @map("exception_date") @db.Date
+  kind             PlaneaIAAvailabilityExceptionKind
+  reason           String                            @db.Text
+  createdById      Int                               @map("CreatedBy_User_Id")
+  createdAt        DateTime                          @default(now()) @map("created_at")
+  institution      Institution                       @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  teacher          User                              @relation("PlaneaIAAvailabilityExceptionTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  rule             PlaneaIATeacherAvailabilityRule?  @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  academicPeriod   AcademicPeriod                    @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
+  createdBy        User                              @relation("PlaneaIAExceptionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, teacherId, exceptionDate, ruleId])
+  @@index([institutionId, academicPeriodId, teacherId, exceptionDate])
+  @@map("planeaia_teacher_availability_exceptions")
+}
+
+model PlaneaIASchedule {
+  id                   Int                          @id @default(autoincrement()) @map("Id")
+  institutionId        Int                          @map("Institution_Id")
+  programId            Int                          @map("AcademicProgramCatalogEntry_Id")
+  courseId             Int                          @map("AcademicCourseCatalog_Id")
+  academicPeriodId     Int                          @map("AcademicPeriod_Id")
+  teachingAssignmentId Int?                         @map("TeachingAssignment_Id")
+  teacherId            Int?                         @map("Teacher_User_Id")
+  groupCode            String?                      @map("group_code")
+  dayOfWeek            Int                          @map("day_of_week")
+  startMinute          Int                          @map("start_minute")
+  endMinute            Int                          @map("end_minute")
+  recurrenceStartsOn   DateTime                     @map("recurrence_starts_on") @db.Date
+  recurrenceEndsOn     DateTime                     @map("recurrence_ends_on") @db.Date
+  timeZone             String                       @map("time_zone")
+  modality             String
+  locationLabel        String?                      @map("location_label")
+  resourceLabel        String?                      @map("resource_label")
+  spaceId              Int?                         @map("PlaneaIA_Space_Id")
+  status               PlaneaIAScheduleStatus       @default(DRAFT)
+  exceptionReason      String?                      @map("exception_reason") @db.Text
+  exceptionEvidence    String?                      @map("exception_evidence") @db.Text
+  assignedById         Int                          @map("AssignedBy_User_Id")
+  publishedAt          DateTime?                    @map("published_at")
+  createdAt            DateTime                     @default(now()) @map("created_at")
+  updatedAt            DateTime                     @updatedAt @map("updated_at")
+  institution          Institution                  @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program              AcademicProgramCatalogEntry  @relation(fields: [programId], references: [id], onDelete: Restrict)
+  course               AcademicCourseCatalog        @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicPeriod       AcademicPeriod               @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
+  teachingAssignment   TeachingAssignment?          @relation(fields: [teachingAssignmentId], references: [id], onDelete: Restrict)
+  teacher              User?                        @relation("PlaneaIAScheduleTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  assignedBy           User                         @relation("PlaneaIAScheduleAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+  space                PlaneaIASpace?               @relation(fields: [spaceId], references: [id], onDelete: SetNull)
+  occurrences          PlaneaIAScheduleOccurrence[]
+
+  @@index([institutionId, academicPeriodId, teacherId, recurrenceStartsOn, recurrenceEndsOn])
+  @@index([institutionId, programId, courseId, groupCode, status])
+  @@index([institutionId, dayOfWeek, startMinute, endMinute, status])
+  @@map("planeaia_schedules")
+}
+
+model PlaneaIAScheduleOccurrence {
+  id             Int                              @id @default(autoincrement()) @map("Id")
+  institutionId  Int                              @map("Institution_Id")
+  scheduleId     Int                              @map("PlaneaIASchedule_Id")
+  occurrenceDate DateTime                         @map("occurrence_date") @db.Date
+  startsAt       DateTime                         @map("starts_at")
+  endsAt         DateTime                         @map("ends_at")
+  status         PlaneaIAScheduleOccurrenceStatus @default(SCHEDULED)
+  createdAt      DateTime                         @default(now()) @map("created_at")
+  institution    Institution                      @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  schedule       PlaneaIASchedule                 @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  @@unique([scheduleId, occurrenceDate])
+  @@index([institutionId, occurrenceDate, startsAt, endsAt, status])
+  @@map("planeaia_schedule_occurrences")
+}
+
+model PlaneaIARequestRecipient {
+  id            Int                         @id @default(autoincrement()) @map("Id")
+  institutionId Int                         @map("Institution_Id")
+  requestId     Int                         @map("PlaneaIAResourceRequest_Id")
+  fullName      String                      @map("full_name")
+  roleTitle     String?                     @map("role_title")
+  organization  String?
+  email         String?
+  address       String?
+  snapshot      Json                        @default("{}")
+  createdAt     DateTime                    @default(now()) @map("created_at")
+  institution   Institution                 @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  request       PlaneaIAResourceRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  documents     PlaneaIAGeneratedDocument[]
+
+  @@index([institutionId, requestId])
+  @@map("planeaia_request_recipients")
+}
+
+model PlaneaIAGeneratedDocument {
+  id                Int                       @id @default(autoincrement()) @map("Id")
+  institutionId     Int                       @map("Institution_Id")
+  requestId         Int?                      @map("PlaneaIAResourceRequest_Id")
+  sessionPlanId     Int?                      @map("PlaneaIASessionPlan_Id")
+  recipientId       Int?                      @map("PlaneaIARequestRecipient_Id")
+  documentType      String                    @map("document_type")
+  format            String
+  version           Int                       @default(1)
+  recipientSnapshot Json                      @map("recipient_snapshot")
+  content           Json
+  createdById       Int                       @map("CreatedBy_User_Id")
+  createdAt         DateTime                  @default(now()) @map("created_at")
+  institution       Institution               @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  request           PlaneaIAResourceRequest?  @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  sessionPlan       PlaneaIASessionPlan?      @relation(fields: [sessionPlanId], references: [id], onDelete: SetNull)
+  recipient         PlaneaIARequestRecipient? @relation(fields: [recipientId], references: [id], onDelete: SetNull)
+  createdBy         User                      @relation("PlaneaIAGeneratedDocumentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, requestId, documentType, version])
+  @@index([institutionId, sessionPlanId, createdAt])
+  @@map("planeaia_generated_documents")
 }
 
 model SyllabiaDefinitionReference {
@@ -1675,25 +2163,27 @@ model ResponsibilityAssignment {
 }
 
 model TeachingAssignment {
-  id               Int                         @id @default(autoincrement()) @map("Id")
-  userId           Int                         @map("User_Id")
-  institutionId    Int                         @map("Institution_Id")
-  programId        Int                         @map("AcademicProgramCatalogEntry_Id")
-  courseId         Int                         @map("AcademicCourseCatalog_Id")
-  groupCode        String?                     @map("group_code")
-  academicPeriodId Int                         @map("AcademicPeriod_Id")
-  startsAt         DateTime                    @map("starts_at")
-  endsAt           DateTime?                   @map("ends_at")
-  status           TeachingAssignmentStatus    @default(ACTIVE)
-  assignedById     Int                         @map("AssignedBy_User_Id")
-  createdAt        DateTime                    @default(now()) @map("created_at")
-  updatedAt        DateTime                    @updatedAt @map("updated_at")
-  user             User                        @relation("TeachingAssignee", fields: [userId], references: [id], onDelete: Cascade)
-  institution      Institution                 @relation(fields: [institutionId], references: [id], onDelete: Restrict)
-  program          AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Restrict)
-  course           AcademicCourseCatalog       @relation(fields: [courseId], references: [id], onDelete: Restrict)
-  academicPeriod   AcademicPeriod              @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
-  assignedBy       User                        @relation("TeachingAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+  id                   Int                         @id @default(autoincrement()) @map("Id")
+  userId               Int                         @map("User_Id")
+  institutionId        Int                         @map("Institution_Id")
+  programId            Int                         @map("AcademicProgramCatalogEntry_Id")
+  courseId             Int                         @map("AcademicCourseCatalog_Id")
+  groupCode            String?                     @map("group_code")
+  academicPeriodId     Int                         @map("AcademicPeriod_Id")
+  startsAt             DateTime                    @map("starts_at")
+  endsAt               DateTime?                   @map("ends_at")
+  status               TeachingAssignmentStatus    @default(ACTIVE)
+  assignedById         Int                         @map("AssignedBy_User_Id")
+  createdAt            DateTime                    @default(now()) @map("created_at")
+  updatedAt            DateTime                    @updatedAt @map("updated_at")
+  user                 User                        @relation("TeachingAssignee", fields: [userId], references: [id], onDelete: Cascade)
+  institution          Institution                 @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  program              AcademicProgramCatalogEntry @relation(fields: [programId], references: [id], onDelete: Restrict)
+  course               AcademicCourseCatalog       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  academicPeriod       AcademicPeriod              @relation(fields: [academicPeriodId], references: [id], onDelete: Restrict)
+  assignedBy           User                        @relation("TeachingAssigner", fields: [assignedById], references: [id], onDelete: Restrict)
+  planeaIaSessionPlans PlaneaIASessionPlan[]
+  planeaIaSchedules    PlaneaIASchedule[]
 
   @@index([userId, institutionId, status, startsAt, endsAt])
   @@index([programId, courseId, academicPeriodId, status])

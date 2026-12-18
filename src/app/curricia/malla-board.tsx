@@ -63,6 +63,7 @@ type Props = {
   map: {
     id: number;
     version: number;
+    status: string;
     terms: Array<{ id: number; number: number; label: string }>;
     courses: Course[];
     prerequisites: Array<{
@@ -93,6 +94,7 @@ export function MallaBoard({
   summary,
 }: Props) {
   const router = useRouter();
+  const canEditMap = editable && (!map || map.status === "DRAFT");
   const [modalTerm, setModalTerm] = useState<number | null>(null);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
   const [dependentCourse, setDependentCourse] = useState<Course | null>(null);
@@ -134,6 +136,12 @@ export function MallaBoard({
           publicar.
         </div>
       )}
+      {editable && map?.status === "CURRENT" && (
+        <div className="curricia-board-status" role="status">
+          Esta malla está publicada y es de solo consulta. Crea una nueva
+          versión para editarla.
+        </div>
+      )}
       <div className="curricia-board-toolbar">
         <div>
           <p className="eyebrow">Programa académico</p>
@@ -146,35 +154,41 @@ export function MallaBoard({
       </div>
       {map && (
         <div className="curricia-map-actions">
-          <span className="status-pill status-draft">Malla borrador</span>
+          <span className={`status-pill status-${map.status.toLowerCase()}`}>
+            {map.status === "DRAFT" ? "Malla borrador" : "Malla publicada"}
+          </span>
           <MapHistoryModal programName={program.name} maps={mapHistory} />
           {editable && (
             <>
-              <form action={createCurriculumMapVersion}>
-                <input type="hidden" name="programId" value={program.id} />
-                <input type="hidden" name="mapId" value={map.id} />
-                <button
-                  className="button button-secondary button-small"
-                  type="submit"
-                >
-                  Crear versión
-                </button>
-              </form>
-              <form action={publishCurriculumMap}>
-                <input type="hidden" name="programId" value={program.id} />
-                <input type="hidden" name="mapId" value={map.id} />
-                <button className="button button-small" type="submit">
-                  Publicar malla
-                </button>
-              </form>
+              {map.status === "CURRENT" && (
+                <form action={createCurriculumMapVersion}>
+                  <input type="hidden" name="programId" value={program.id} />
+                  <input type="hidden" name="mapId" value={map.id} />
+                  <button
+                    className="button button-secondary button-small"
+                    type="submit"
+                  >
+                    Crear versión para editar
+                  </button>
+                </form>
+              )}
+              {map.status === "DRAFT" && (
+                <form action={publishCurriculumMap}>
+                  <input type="hidden" name="programId" value={program.id} />
+                  <input type="hidden" name="mapId" value={map.id} />
+                  <button className="button button-small" type="submit">
+                    Publicar malla
+                  </button>
+                </form>
+              )}
             </>
           )}
         </div>
       )}
-      {editable && (
+      {canEditMap && (
         <div className="curricia-board-help" role="note">
-          Doble clic en una columna para crear un curso. También puedes enfocarla
-          y pulsar Enter.
+          Doble clic en una columna para crear un curso. También puedes
+          enfocarla y pulsar Enter.
         </div>
       )}
       {editable && (
@@ -221,9 +235,9 @@ export function MallaBoard({
             key={term}
             role="gridcell"
             tabIndex={0}
-            onDoubleClick={() => editable && setModalTerm(term)}
+            onDoubleClick={() => canEditMap && setModalTerm(term)}
             onKeyDown={(event) => {
-              if (editable && (event.key === "Enter" || event.key === " ")) {
+              if (canEditMap && (event.key === "Enter" || event.key === " ")) {
                 event.preventDefault();
                 setModalTerm(term);
               }
@@ -246,57 +260,63 @@ export function MallaBoard({
                 <article
                   className="curricia-course-card"
                   key={item.id}
-                  draggable={editable}
-                  onDoubleClick={() => editable && setEditingCourse(item)}
+                  draggable={canEditMap}
+                  onDoubleClick={() => canEditMap && setEditingCourse(item)}
                 >
-                  {editable && <form
-                    className="curricia-course-remove"
-                    action={async (form) => {
-                      const answer = await Swal.fire({
-                        title: "¿Eliminar curso?",
-                        text: `¿Quieres retirar ${item.course.name} de la malla?`,
-                        icon: "warning",
-                        showCancelButton: true,
-                        confirmButtonText: "Eliminar curso",
-                        cancelButtonText: "Cancelar",
-                        confirmButtonColor: "#a12e25",
-                      });
-                      if (!answer.isConfirmed) return;
-                      try {
-                        await removeCurricularCourse(form);
-                        router.refresh();
-                        await Swal.fire({
-                          icon: "success",
-                          title: "Curso eliminado",
-                          text: "El curso se retiró de la malla curricular.",
-                          timer: 1800,
-                          showConfirmButton: false,
+                  {canEditMap && (
+                    <form
+                      className="curricia-course-remove"
+                      action={async (form) => {
+                        const answer = await Swal.fire({
+                          title: "¿Eliminar curso?",
+                          text: `¿Quieres retirar ${item.course.name} de la malla?`,
+                          icon: "warning",
+                          showCancelButton: true,
+                          confirmButtonText: "Eliminar curso",
+                          cancelButtonText: "Cancelar",
+                          confirmButtonColor: "#a12e25",
                         });
-                      } catch (caught) {
-                        await Swal.fire({
-                          icon: "error",
-                          title: "No se eliminó el curso",
-                          text:
-                            caught instanceof Error
-                              ? caught.message
-                              : "No fue posible eliminar el curso.",
-                          confirmButtonText: "Entendido",
-                        });
-                      }
-                    }}
-                  >
-                    <input type="hidden" name="programId" value={program.id} />
-                    <input type="hidden" name="mapId" value={map?.id ?? ""} />
-                    <input type="hidden" name="courseId" value={item.id} />
-                    <button
-                      className="curricia-course-remove-button"
-                      type="submit"
-                      aria-label={`Eliminar ${item.course.name}`}
-                      title="Eliminar curso"
+                        if (!answer.isConfirmed) return;
+                        try {
+                          await removeCurricularCourse(form);
+                          router.refresh();
+                          await Swal.fire({
+                            icon: "success",
+                            title: "Curso eliminado",
+                            text: "El curso se retiró de la malla curricular.",
+                            timer: 1800,
+                            showConfirmButton: false,
+                          });
+                        } catch (caught) {
+                          await Swal.fire({
+                            icon: "error",
+                            title: "No se eliminó el curso",
+                            text:
+                              caught instanceof Error
+                                ? caught.message
+                                : "No fue posible eliminar el curso.",
+                            confirmButtonText: "Entendido",
+                          });
+                        }
+                      }}
                     >
-                      <XMarkIcon aria-hidden="true" />
-                    </button>
-                  </form>}
+                      <input
+                        type="hidden"
+                        name="programId"
+                        value={program.id}
+                      />
+                      <input type="hidden" name="mapId" value={map?.id ?? ""} />
+                      <input type="hidden" name="courseId" value={item.id} />
+                      <button
+                        className="curricia-course-remove-button"
+                        type="submit"
+                        aria-label={`Eliminar ${item.course.name}`}
+                        title="Eliminar curso"
+                      >
+                        <XMarkIcon aria-hidden="true" />
+                      </button>
+                    </form>
+                  )}
                   <span className="curricia-course-code">
                     {item.course.code || "Sin código"}
                   </span>
@@ -305,7 +325,8 @@ export function MallaBoard({
                     {item.course.abbreviation || "Sin sigla"} ·{" "}
                     {item.course.credits} créditos
                   </span>
-                  {editable && <button
+                  {canEditMap && (
+                    <button
                       className="curricia-card-action curricia-card-action-primary"
                       type="button"
                       onClick={() => {
@@ -317,8 +338,9 @@ export function MallaBoard({
                                 (relation) =>
                                   relation.dependentCourseId === item.id,
                               )
-                              .map((relation) => relation.prerequisiteCourseId) ??
-                              [],
+                              .map(
+                                (relation) => relation.prerequisiteCourseId,
+                              ) ?? [],
                           ),
                         );
                         setPrerequisiteTerm(null);
@@ -330,10 +352,11 @@ export function MallaBoard({
                       title="Gestionar prerrequisitos"
                     >
                       <ArrowsRightLeftIcon aria-hidden="true" />
-                    </button>}
+                    </button>
+                  )}
                 </article>
               ))}
-              {editable && coursesByTerm(term).length === 0 && (
+              {canEditMap && coursesByTerm(term).length === 0 && (
                 <p className="curricia-term-empty">Doble clic para agregar</p>
               )}
             </div>
@@ -351,16 +374,16 @@ export function MallaBoard({
         programName={program.name}
         mapVersion={map?.version ?? 0}
         mapId={map?.id ?? 0}
-        editable={editable}
+        editable={canEditMap}
         onCourseDoubleClick={(courseId) => {
-          if (!editable || !map) return;
+          if (!canEditMap || !map) return;
           const course = map.courses.find(
             (item) => String(item.id) === courseId,
           );
           if (course) setEditingCourse(course);
         }}
       />
-      {editable && (
+      {canEditMap && (
         <CourseMovePanel
           courses={map?.courses ?? []}
           programId={program.id}
@@ -373,7 +396,7 @@ export function MallaBoard({
           }}
         />
       )}
-      {editable && modalTerm !== null && (
+      {canEditMap && modalTerm !== null && (
         <CourseEditorModal
           programId={program.id}
           periods={terms}
@@ -382,7 +405,7 @@ export function MallaBoard({
           onClose={closeModal}
         />
       )}
-      {editable && editingCourse && map && (
+      {canEditMap && editingCourse && map && (
         <CourseEditorModal
           programId={program.id}
           mapId={map.id}

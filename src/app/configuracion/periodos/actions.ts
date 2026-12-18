@@ -55,3 +55,20 @@ export async function archiveAcademicPeriod(form: FormData) {
   await prisma.academicPeriod.update({ where: { id }, data: { status: "ARCHIVED", isCurrent: false } });
   revalidatePath("/configuracion/periodos");
 }
+
+export async function deleteAcademicPeriod(form: FormData) {
+  const userId = await requireUser();
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id <= 0) throw new Error("El período académico no es válido.");
+  const period = await prisma.academicPeriod.findUnique({ where: { id }, select: { id: true, institutionId: true, code: true, isCurrent: true, _count: { select: { teachingAssignments: true, planeaIaSessionPlans: true, planeaIaResourceRequests: true, planeaIaSchedules: true, planeaIaAvailabilityRules: true, planeaIaAvailabilityExceptions: true } } } });
+  if (!period) throw new Error("El período académico no existe.");
+  await requireInstitutionAccess(userId, period.institutionId);
+  if (period.isCurrent) throw new Error("No puedes eliminar el período actual. Primero abre otro período.");
+  const dependencyCount = Object.values(period._count).reduce((total, count) => total + count, 0);
+  if (dependencyCount > 0) throw new Error(`No se puede eliminar ${period.code} porque tiene ${dependencyCount} registros asociados. Archívalo para conservar su historial.`);
+  await prisma.$transaction(async (tx) => {
+    await tx.academicPeriod.delete({ where: { id: period.id } });
+    await tx.auditEvent.create({ data: { actorId: userId, institutionId: period.institutionId, action: "ACADEMIC_PERIOD_DELETED", resourceType: "AcademicPeriod", resourceId: String(period.id), result: "SUCCESS", changes: { code: period.code } } });
+  });
+  revalidatePath("/configuracion/periodos");
+}

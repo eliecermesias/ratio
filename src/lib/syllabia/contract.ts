@@ -142,6 +142,124 @@ export function toPlaneaIASyllabiaContract(contract: SyllabiaCourseDefinitionCon
   };
 }
 
+export const planeaIASyllabiaContractVersionV2 = "planeaia-syllabia-definition.v2" as const;
+
+export type PlaneaIASyllabiaAgendaItem = {
+  id: string;
+  position: number;
+  sessionLabel: string;
+  week: number | null;
+  topic: string;
+  learningOutcomes: string[];
+  activities: string[];
+  resources: string[];
+  teacherStrategy: string[];
+  studentStrategy: string[];
+  teacherHours: number | null;
+  independentHours: number | null;
+  objectiveCodes: string[];
+  relationKeys: string[];
+  complete: boolean;
+};
+
+export type PlaneaIASyllabiaAgenda = {
+  status: "COMPLETE" | "INCOMPLETE";
+  items: PlaneaIASyllabiaAgendaItem[];
+  incompleteItems: Array<{ id: string; missingFields: Array<"sessionLabel" | "topic"> }>;
+};
+
+export type PlaneaIASyllabiaContractV2 = {
+  contractVersion: typeof planeaIASyllabiaContractVersionV2;
+  definitionId: number;
+  programId: number;
+  courseId: number;
+  version: number;
+  content: JsonValue;
+  agenda: PlaneaIASyllabiaAgenda;
+  references: SyllabiaCourseDefinitionContract["definition"]["references"];
+  activities: SyllabiaCourseDefinitionContract["definition"]["activities"];
+};
+
+const recordValue = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+const textValue = (value: unknown): string => typeof value === "string" ? value.trim() : typeof value === "number" && Number.isFinite(value) ? String(value) : "";
+
+const stringList = (value: unknown): string[] => {
+  if (Array.isArray(value)) return value.flatMap((item) => typeof item === "string" && item.trim() ? [item.trim()] : []);
+  if (typeof value === "string" && value.trim()) return value.split(",").map((item) => item.trim()).filter(Boolean);
+  return [];
+};
+
+const numberValue = (value: unknown): number | null => {
+  const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value.replace(",", ".")) : NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const weekValue = (value: unknown): number | null => {
+  const text = textValue(value);
+  const match = text.match(/(?:semana|week)\s*([0-9]+)/i) ?? text.match(/^([0-9]+)$/);
+  return match ? Number(match[1]) : null;
+};
+
+function normalizePlaneaIAAgenda(content: JsonValue): PlaneaIASyllabiaAgenda {
+  const contentRecord = recordValue(content);
+  const rawAgenda = Array.isArray(contentRecord.agenda) ? contentRecord.agenda : [];
+  const items = rawAgenda.map((rawItem, index): PlaneaIASyllabiaAgendaItem => {
+    const item = recordValue(rawItem);
+    const sessionLabel = textValue(item.classSession ?? item.session ?? item.week);
+    const topic = textValue(item.contents ?? item.content ?? item.topic ?? item.title);
+    const teacherStrategy = stringList(item.teacherStrategy);
+    const studentStrategy = stringList(item.studentStrategy);
+    const activities = stringList(item.activities ?? item.activity);
+    const derivedActivities = activities.length ? activities : [...teacherStrategy, ...studentStrategy].filter((value, activityIndex, values) => values.indexOf(value) === activityIndex);
+    const id = textValue(item.id) || `agenda-${index + 1}`;
+    const objectiveCodes = stringList(item.objectiveCodes ?? item.objectiveCode);
+    const relationKeys = stringList(item.relationKeys).filter((value) => value.includes("/"));
+    const learningOutcomes = stringList(item.learningOutcomes ?? item.outcomes ?? item.results ?? item.result);
+    const resources = stringList(item.resources);
+    return {
+      id,
+      position: index + 1,
+      sessionLabel,
+      week: weekValue(item.week ?? sessionLabel),
+      topic,
+      learningOutcomes,
+      activities: derivedActivities,
+      resources,
+      teacherStrategy,
+      studentStrategy,
+      teacherHours: numberValue(item.teacherHours),
+      independentHours: numberValue(item.independentHours),
+      objectiveCodes,
+      relationKeys,
+      complete: Boolean(sessionLabel && topic),
+    };
+  });
+  const incompleteItems = items.flatMap((item) => {
+    const missingFields: Array<"sessionLabel" | "topic"> = [];
+    if (!item.sessionLabel) missingFields.push("sessionLabel");
+    if (!item.topic) missingFields.push("topic");
+    return missingFields.length ? [{ id: item.id, missingFields }] : [];
+  });
+  return { status: items.length > 0 && incompleteItems.length === 0 ? "COMPLETE" : "INCOMPLETE", items, incompleteItems };
+}
+
+/** Expone a PlaneaIA una agenda publicada normalizada sin mutar ni completar la fuente. */
+export function toPlaneaIASyllabiaContractV2(contract: SyllabiaCourseDefinitionContract): PlaneaIASyllabiaContractV2 {
+  if (contract.definition.status !== "PUBLISHED") throw new Error("PlaneaIA solo puede consumir definiciones publicadas.");
+  return {
+    contractVersion: planeaIASyllabiaContractVersionV2,
+    definitionId: contract.definition.id,
+    programId: contract.definition.programId,
+    courseId: contract.definition.courseId,
+    version: contract.definition.version,
+    content: contract.definition.content,
+    agenda: normalizePlaneaIAAgenda(contract.definition.content),
+    references: contract.definition.references,
+    activities: contract.definition.activities,
+  };
+}
+
 export type EvalIASyllabiaContract = {
   contractVersion: "evalia-syllabia-mastery.v1";
   definitionId: number;
