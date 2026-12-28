@@ -13,8 +13,12 @@ const globalForPrisma = globalThis as unknown as {
 
 const adapter = new PrismaPg({ connectionString });
 
+const cachedPrisma = globalForPrisma.prisma;
+const hasCurrentClientShape =
+  cachedPrisma && typeof cachedPrisma.planeaIASpace?.findMany === "function";
+
 export const prisma =
-  globalForPrisma.prisma ??
+  (hasCurrentClientShape ? cachedPrisma : undefined) ??
   new PrismaClient({
     adapter,
   });

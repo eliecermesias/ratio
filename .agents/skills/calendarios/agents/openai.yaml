@@ -1,0 +1,5 @@
+interface:
+  display_name: "Calendarios"
+  short_description: "Diseña calendarios con eventos y modal"
+  brand_color: "#7829E9"
+  default_prompt: "Usa $calendarios para diseñar o implementar un calendario responsive con eventos y una modal accesible para crear o editar elementos."

@@ -1,6 +1,7 @@
 import { prisma } from "../prisma.ts";
 import { authorizeInstitutionalAction, requireInstitutionalProgramAction } from "../institutional-authorization.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
+import { assertSyllabiaMutationAllowed } from "./access.ts";
 
 export const baseSyllabiaActivityTypes = [
   { baseCode: "CLASE_MAGISTRAL_PARTICIPATIVA", code: "EXD-01", label: "Clase Magistral Participativa", category: "Expositivas y Dialógicas", description: "Exposición estructurada del docente intercalada con preguntas socráticas, pausas de reflexión y micro-ejercicios para mantener la atención activa.", mainCompetence: "Comprensión conceptual y síntesis teórica." },
@@ -86,6 +87,7 @@ export async function listCurricularReferences(userId: number, programId: number
 }
 
 export async function createCurricularReference(userId: number, input: CurricularReferenceInput) {
+  await assertSyllabiaMutationAllowed(userId);
   const context = await requireInstitutionalProgramAction(userId, input.programId, "curricular.edit");
   const code = clean(input.code, "código");
   const title = clean(input.title, "texto");
@@ -98,6 +100,7 @@ export async function createCurricularReference(userId: number, input: Curricula
 }
 
 export async function updateCurricularReference(userId: number, referenceId: number, input: Pick<CurricularReferenceInput, "title" | "titleEnglish" | "scopeLabel" | "sourceEvidence" | "sourceUri">) {
+  await assertSyllabiaMutationAllowed(userId);
   const reference = await prisma.curricularReference.findUnique({ where: { id: referenceId }, select: { id: true, institutionId: true, programId: true, immutable: true, origin: true, frameworkId: true, status: true } });
   if (!reference) throw new Error("La referencia curricular no está disponible.");
   await authorizeInstitutionalAction(userId, "curricular.edit", { institutionId: reference.institutionId, programId: reference.programId });
@@ -112,6 +115,7 @@ export async function updateCurricularReference(userId: number, referenceId: num
 }
 
 export async function setCurricularReferenceActive(userId: number, referenceId: number, isActive: boolean) {
+  await assertSyllabiaMutationAllowed(userId);
   const reference = await prisma.curricularReference.findUnique({ where: { id: referenceId }, select: { id: true, institutionId: true, programId: true, immutable: true, origin: true, frameworkId: true } });
   if (!reference) throw new Error("La referencia curricular no está disponible.");
   await authorizeInstitutionalAction(userId, "curricular.edit", { institutionId: reference.institutionId, programId: reference.programId });
@@ -121,6 +125,7 @@ export async function setCurricularReferenceActive(userId: number, referenceId: 
 }
 
 export async function retireCurricularReference(userId: number, referenceId: number) {
+  await assertSyllabiaMutationAllowed(userId);
   const reference = await prisma.curricularReference.findUnique({ where: { id: referenceId }, select: { id: true, institutionId: true, programId: true, immutable: true, frameworkId: true, origin: true } });
   if (!reference) throw new Error("La referencia curricular no está disponible.");
   await authorizeInstitutionalAction(userId, "curricular.edit", { institutionId: reference.institutionId, programId: reference.programId });
@@ -134,6 +139,7 @@ export async function retireCurricularReference(userId: number, referenceId: num
 }
 
 export async function importExternalFramework(userId: number, programId: number, manifest: ExternalFrameworkManifest) {
+  await assertSyllabiaMutationAllowed(userId);
   const context = await requireInstitutionalProgramAction(userId, programId, "curricular.edit");
   const code = clean(manifest.code, "código del marco");
   const version = clean(manifest.version, "versión del marco");
@@ -159,6 +165,7 @@ export async function importExternalFramework(userId: number, programId: number,
 }
 
 export async function relateCurricularReferences(userId: number, input: { programId: number; fromReferenceId: number; toReferenceId: number; relationType: "SUPPORTS" | "SATISFIES" | "DEMONSTRATES" | "ALIGNS_WITH" | "CONTRIBUTES_TO" | "PREREQUISITE_FOR" }) {
+  await assertSyllabiaMutationAllowed(userId);
   const context = await requireInstitutionalProgramAction(userId, input.programId, "curricular.edit");
   const references = await prisma.curricularReference.findMany({ where: { id: { in: [input.fromReferenceId, input.toReferenceId] }, institutionId: context.institutionId, programId: input.programId }, select: { id: true, type: true, immutable: true } });
   if (references.length !== 2) throw new Error("Las referencias de la relación no pertenecen al alcance autorizado.");
@@ -172,6 +179,7 @@ export async function relateCurricularReferences(userId: number, input: { progra
 }
 
 export async function seedBaseSyllabiaActivityTypes(userId: number) {
+  await assertSyllabiaMutationAllowed(userId);
   const strategyCodes = new Set(baseSyllabiaActivityTypes.map((type) => type.baseCode));
   await prisma.syllabiaActivityType.updateMany({
     where: { isBase: true, institutionId: null, baseCode: { notIn: [...strategyCodes] } },
@@ -195,6 +203,7 @@ export async function listSyllabiaActivityTypes(userId: number, includeInactive 
 }
 
 export async function personalizeSyllabiaActivityType(userId: number, input: { institutionId: number; baseCode: string; label: string; category?: string | null; description?: string | null; mainCompetence?: string | null; status?: "ACTIVE" | "INACTIVE" | "RETIRED" }) {
+  await assertSyllabiaMutationAllowed(userId);
   await authorizeInstitutionalAction(userId, "curricular.edit", { institutionId: input.institutionId });
   const base = await prisma.syllabiaActivityType.findFirst({ where: { baseCode: input.baseCode, isBase: true, institutionId: null, status: "ACTIVE" }, orderBy: { version: "desc" } });
   if (!base) throw new Error("El tipo base de actividad no existe.");
@@ -205,6 +214,7 @@ export async function personalizeSyllabiaActivityType(userId: number, input: { i
 }
 
 export async function saveSyllabiaActivity(userId: number, input: { definitionId: number; activityTypeId: number; name: string; description?: string | null; modality?: string | null; dedicationMinutes?: number | null; position: number; referenceIds?: number[] }) {
+  await assertSyllabiaMutationAllowed(userId);
   const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: input.definitionId }, select: { id: true, institutionId: true, programId: true, courseId: true, status: true } });
   if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
   if (definition.status === "PUBLISHED") throw new Error("Una definición publicada no se edita; crea una nueva versión.");
@@ -222,6 +232,7 @@ export async function saveSyllabiaActivity(userId: number, input: { definitionId
 }
 
 async function authorizeActivity(userId: number, activityId: number) {
+  await assertSyllabiaMutationAllowed(userId);
   const activity = await prisma.syllabiaActivity.findUnique({ where: { id: activityId }, include: { definition: { select: { id: true, institutionId: true, programId: true, courseId: true, status: true } } } });
   if (!activity) throw new Error("La actividad de SyllabIA no está disponible.");
   await authorizeInstitutionalAction(userId, "curricular.edit", { institutionId: activity.definition.institutionId, programId: activity.definition.programId, courseId: activity.definition.courseId });

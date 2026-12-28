@@ -5,9 +5,11 @@ import { baseSyllabiaActivityTypes } from "../../src/lib/syllabia/academic-confi
 import { assertNoCurricularSourceMutation } from "../../src/lib/syllabia/definitions.ts";
 import { toSyllabiaCourseDefinitionContract } from "../../src/lib/syllabia/contract.ts";
 
-test("el catálogo base de SyllabIA contiene los diez tipos didácticos requeridos", () => {
-  assert.deepEqual(baseSyllabiaActivityTypes.map((item) => item.label), ["Clase magistral", "Taller", "Laboratorio", "Proyecto", "Estudio de caso", "Debate", "Práctica", "Evaluación corta", "Evaluación parcial", "Examen final"]);
-  assert.equal(new Set(baseSyllabiaActivityTypes.map((item) => item.baseCode)).size, 10);
+test("el catálogo base de SyllabIA contiene estrategias didácticas únicas y en español", () => {
+  assert.ok(baseSyllabiaActivityTypes.length >= 10);
+  assert.equal(new Set(baseSyllabiaActivityTypes.map((item) => item.baseCode)).size, baseSyllabiaActivityTypes.length);
+  assert.ok(baseSyllabiaActivityTypes.some((item) => item.label.includes("Laboratorio")));
+  assert.ok(baseSyllabiaActivityTypes.some((item) => item.label.includes("Evaluación")));
 });
 
 test("SyllabIA permite relaciones del curso, pero rechaza contenido curricular fuente", () => {

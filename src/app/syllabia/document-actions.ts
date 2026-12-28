@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireCurriciaUser, requireProgramScope } from "@/lib/curricia/access";
+import { assertSyllabiaMutationAllowed } from "@/lib/syllabia/access";
 
 function value(form: FormData, key: string) { return String(form.get(key) ?? "").trim(); }
 function integer(form: FormData, key: string) { const parsed = Number(value(form, key)); return Number.isFinite(parsed) && parsed >= 0 ? parsed : null; }
 
 export async function createSyllabiaCourseDocument(form: FormData) {
   const userId = await requireCurriciaUser();
+  await assertSyllabiaMutationAllowed(userId);
   const programId = Number(value(form, "programId"));
   const mapId = Number(value(form, "mapId"));
   const mapCourseId = Number(value(form, "courseId"));
@@ -33,6 +35,7 @@ export async function createSyllabiaCourseDocument(form: FormData) {
 
 export async function updateSyllabiaCourseDocument(form: FormData) {
   const userId = await requireCurriciaUser();
+  await assertSyllabiaMutationAllowed(userId);
   const id = Number(value(form, "documentId"));
   const document = await prisma.courseCurricularDocument.findUnique({ where: { id }, select: { id: true, programId: true, status: true } });
   if (!document) throw new Error("Documento no encontrado.");
@@ -49,6 +52,7 @@ export async function updateSyllabiaCourseDocument(form: FormData) {
 
 export async function deleteSyllabiaCourseDocument(form: FormData) {
   const userId = await requireCurriciaUser();
+  await assertSyllabiaMutationAllowed(userId);
   const id = Number(value(form, "documentId"));
   const document = await prisma.courseCurricularDocument.findUnique({ where: { id }, select: { id: true, programId: true, status: true, syllabiaDefinitions: { select: { id: true }, take: 1 } } });
   if (!document) throw new Error("Documento no encontrado.");

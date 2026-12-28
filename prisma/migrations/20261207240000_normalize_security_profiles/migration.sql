@@ -15,6 +15,7 @@ INSERT INTO security_profiles (code, name, description, type, "Institution_Id", 
 SELECT d.code, d.name, 'Perfil reutilizable de pruebas por cargo.', 'INSTITUTIONAL', d.institution_id, 'ACTIVE',
        (SELECT MIN(u."Id") FROM users u JOIN user_global_roles ugr ON ugr."User_Id" = u."Id" JOIN global_roles gr ON gr."Id" = ugr."GlobalRole_Id" WHERE gr.code = 'SUPERADMIN'), now(), now()
 FROM definitions d
+JOIN institutions i ON i."Id" = d.institution_id
 ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, type = EXCLUDED.type, "Institution_Id" = EXCLUDED."Institution_Id", status = 'ACTIVE', updated_at = now();
 
 WITH definitions(institution_id, code, responsibility_code) AS (

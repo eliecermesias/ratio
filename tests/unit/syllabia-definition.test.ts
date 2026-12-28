@@ -2,7 +2,7 @@ import "dotenv/config";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { assertSyllabiaOwnContent, canTransitionSyllabiaDefinition, curricularReferenceIdsFromContent, isSyllabiaSourceOutdated, permissionForSyllabiaTransition } from "../../src/lib/syllabia/definitions.ts";
-import { toEvalIASyllabiaContract, toPlaneaIASyllabiaContract, toSyllabiaCourseDefinitionContract } from "../../src/lib/syllabia/contract.ts";
+import { toEvalIASyllabiaContract, toPlaneaIASyllabiaContract, toPlaneaIASyllabiaContractV2, toSyllabiaCourseDefinitionContract } from "../../src/lib/syllabia/contract.ts";
 
 test("SyllabIA extrae solo referencias curriculares de actividades y evidencias", () => {
   const content = {
@@ -72,4 +72,46 @@ test("PlaneaIA recibe solo definiciones publicadas", () => {
   assert.equal(output.contractVersion, "planeaia-syllabia-definition.v1");
   assert.equal(output.definitionId, 9);
   assert.equal("source" in output, false);
+});
+
+test("PlaneaIA v2 normaliza una agenda completa sin perder la versión publicada", () => {
+  const contract = toSyllabiaCourseDefinitionContract({
+    id: 20, institutionId: 2, programId: 3, courseId: 4, version: 7, status: "PUBLISHED",
+    sourceMapId: 5, sourceMapVersion: 4, sourceDocumentId: 6, sourceDocumentVersion: 5, sourceOutdated: false,
+    content: {
+      agenda: [{ id: "agenda-01", classSession: "Semana 1", contents: "Introducción a redes", teacherStrategy: ["Demostración"], studentStrategy: ["Práctica guiada"], teacherHours: "2", independentHours: "4", resources: "Simulador, guía", objectiveCodes: ["OE1"], relationKeys: ["C1/RA1"] }],
+    },
+    entryProfile: {}, exitProfile: {}, masteryCriteria: {}, references: [],
+  });
+  const output = toPlaneaIASyllabiaContractV2(contract);
+  assert.equal(output.contractVersion, "planeaia-syllabia-definition.v2");
+  assert.equal(output.agenda.status, "COMPLETE");
+  assert.deepEqual(output.agenda.items[0], {
+    id: "agenda-01", position: 1, sessionLabel: "Semana 1", week: 1, topic: "Introducción a redes",
+    learningOutcomes: [], activities: ["Demostración", "Práctica guiada"], resources: ["Simulador", "guía"],
+    teacherStrategy: ["Demostración"], studentStrategy: ["Práctica guiada"], teacherHours: 2, independentHours: 4,
+    objectiveCodes: ["OE1"], relationKeys: ["C1/RA1"], complete: true,
+  });
+});
+
+test("PlaneaIA v2 marca agendas incompletas sin inventar temas", () => {
+  const contract = toSyllabiaCourseDefinitionContract({
+    id: 21, institutionId: 2, programId: 3, courseId: 4, version: 8, status: "PUBLISHED",
+    sourceMapId: 5, sourceMapVersion: 4, sourceDocumentId: 6, sourceDocumentVersion: 5, sourceOutdated: false,
+    content: { agenda: [{ classSession: "Semana 1", contents: "" }, { classSession: "Semana 2", contents: "Circuitos" }] },
+    entryProfile: {}, exitProfile: {}, masteryCriteria: {}, references: [],
+  });
+  const output = toPlaneaIASyllabiaContractV2(contract);
+  assert.equal(output.agenda.status, "INCOMPLETE");
+  assert.deepEqual(output.agenda.incompleteItems, [{ id: "agenda-1", missingFields: ["topic"] }]);
+  assert.equal(output.agenda.items[0]?.topic, "");
+});
+
+test("PlaneaIA v2 rechaza definiciones no publicadas", () => {
+  const contract = toSyllabiaCourseDefinitionContract({
+    id: 22, institutionId: 2, programId: 3, courseId: 4, version: 1, status: "IN_REVIEW",
+    sourceMapId: 5, sourceMapVersion: 4, sourceDocumentId: 6, sourceDocumentVersion: 5, sourceOutdated: false,
+    content: { agenda: [{ classSession: "Semana 1", contents: "Tema" }] }, entryProfile: {}, exitProfile: {}, masteryCriteria: {}, references: [],
+  });
+  assert.throws(() => toPlaneaIASyllabiaContractV2(contract), /publicadas/);
 });

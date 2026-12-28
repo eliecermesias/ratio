@@ -3,6 +3,7 @@ import { prisma } from "../prisma.ts";
 import { getCurriciaContext } from "../curricia/context.ts";
 import { authorizeInstitutionalAction } from "../institutional-authorization.ts";
 import { toSyllabiaCourseDefinitionContract } from "./contract.ts";
+import { assertSyllabiaMutationAllowed } from "./access.ts";
 
 export type SyllabiaDefinitionStatus = "DRAFT" | "IN_REVIEW" | "APPROVED" | "PUBLISHED";
 
@@ -175,6 +176,7 @@ async function allowedCurricularReferenceIds(institutionId: number, programId: n
 }
 
 export async function updateSyllabiaLearningContent(userId: number, definitionId: number, content: Prisma.InputJsonValue) {
+  await assertSyllabiaMutationAllowed(userId);
   assertSyllabiaOwnContent(content);
   const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, include: { references: { select: { referenceId: true } } } });
   if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
@@ -199,6 +201,7 @@ export function sanitizeSyllabiaRichText(value: unknown) {
 }
 
 export async function updateSyllabiaDefinitionForm(userId: number, definitionId: number, input: { content: Prisma.InputJsonValue; entryProfile: Prisma.InputJsonValue; exitProfile: Prisma.InputJsonValue; masteryCriteria: Prisma.InputJsonValue }) {
+  await assertSyllabiaMutationAllowed(userId);
   assertSyllabiaOwnContent(input.content);
   assertEvaluationTotal(input.content);
   const entryProfile = sanitizeSyllabiaRichText(input.entryProfile);
@@ -220,6 +223,7 @@ export async function updateSyllabiaDefinitionForm(userId: number, definitionId:
 }
 
 export async function refreshSyllabiaSourceStatus(userId: number, definitionId: number) {
+  await assertSyllabiaMutationAllowed(userId);
   const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { id: true, institutionId: true, programId: true, courseId: true, sourceMapId: true, sourceMapVersion: true, sourceDocumentId: true, sourceDocumentVersion: true, sourceFingerprint: true, sourceOutdated: true } });
   if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
   const context = await getCurriciaContext(userId, definition.programId, definition.courseId);
@@ -234,6 +238,7 @@ export async function refreshSyllabiaSourceStatus(userId: number, definitionId: 
 }
 
 export async function transitionSyllabiaDefinition(userId: number, definitionId: number, toStatus: SyllabiaDefinitionStatus, note?: string) {
+  await assertSyllabiaMutationAllowed(userId);
   const definition = await prisma.syllabiaCourseDefinition.findUnique({ where: { id: definitionId }, select: { id: true, institutionId: true, programId: true, courseId: true, status: true, content: true, version: true, references: { include: { reference: { select: { id: true, type: true, code: true, title: true, version: true, origin: true, immutable: true } } } }, activities: { include: { activityType: { select: { id: true, baseCode: true, label: true, version: true } }, references: { select: { referenceId: true, relationType: true } } } } } });
   if (!definition) throw new Error("La definición de SyllabIA no está disponible.");
   const fromStatus = definition.status as SyllabiaDefinitionStatus;
@@ -269,6 +274,7 @@ export async function getSyllabiaDefinitionContract(userId: number, definitionId
 }
 
 export async function createSyllabiaDefinition(input: CreateSyllabiaDefinitionInput) {
+  await assertSyllabiaMutationAllowed(input.userId);
   assertSyllabiaOwnContent(input.content);
   assertEvaluationTotal(input.content);
   const entryProfile = sanitizeSyllabiaRichText(input.entryProfile);

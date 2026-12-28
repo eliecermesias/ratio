@@ -18,6 +18,7 @@ export default async function AcademicModulePage({ params, searchParams }: { par
   if (slug === "analytia") permanentRedirect("/modulos/impactia");
   if (slug === "curricia") permanentRedirect("/curricia");
   if (slug === "syllabia") permanentRedirect("/syllabia");
+  if (slug === "planeaia") permanentRedirect("/planeaia");
   const academicModule = findAcademicModule(slug);
   if (!academicModule) notFound();
 
