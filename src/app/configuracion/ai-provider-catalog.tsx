@@ -23,7 +23,7 @@ function ApiKeyConnectionForm({ kind, displayName, existing, onClose }: { kind: 
 }
 
 function ConnectionRow({ provider, connection, isAdmin, copilotPreviewEnabled, adminAction, adminPending }: {
-  provider: { kind: string; displayName: string; enabled: boolean; supportedAuthMethods: string[]; implemented: boolean };
+  provider: { kind: string; displayName: string; enabled: boolean; supportedAuthMethods: string[]; implemented: boolean; managedConfigured?: boolean };
   connection?: { id: number; status: string; providerKind: string; displayName: string; authMethod: string };
   isAdmin: boolean;
   copilotPreviewEnabled: boolean;
@@ -34,9 +34,11 @@ function ConnectionRow({ provider, connection, isAdmin, copilotPreviewEnabled, a
   const [editing, setEditing] = useState(false);
   const [removeState, removeAction, removePending] = useActionState(revokeAiConnection, emptyConnection);
   const canUseKey = provider.enabled && provider.implemented && provider.supportedAuthMethods.includes("API_KEY");
+  const isLocalFallback = provider.kind === "OLLAMA_LOCAL";
+  const isManagedOnline = provider.kind === "RATIO_MANAGED";
   const canUseCopilot = provider.kind === "MICROSOFT_COPILOT" && provider.enabled && copilotPreviewEnabled;
-  const authLabel = connection?.authMethod === "OAUTH_DELEGATED" ? t("authenticationMethods.OAUTH_DELEGATED") : connection?.authMethod === "API_KEY" ? t("authenticationMethods.API_KEY") : provider.supportedAuthMethods.includes("API_KEY") ? t("authenticationMethods.API_KEY") : provider.supportedAuthMethods.includes("OAUTH_DELEGATED") ? t("authenticationMethods.OAUTH_DELEGATED") : t("noMethod");
-  const statusLabel = connection ? t(`connectionStatuses.${connection.status}` as never) : provider.enabled ? t("notConnected") : t("disabled");
+  const authLabel = isManagedOnline ? t("managedByRatio") : connection?.authMethod === "OAUTH_DELEGATED" ? t("authenticationMethods.OAUTH_DELEGATED") : connection?.authMethod === "API_KEY" ? t("authenticationMethods.API_KEY") : isLocalFallback ? t("authenticationMethods.LOCAL") : provider.supportedAuthMethods.includes("API_KEY") ? t("authenticationMethods.API_KEY") : provider.supportedAuthMethods.includes("OAUTH_DELEGATED") ? t("authenticationMethods.OAUTH_DELEGATED") : t("noMethod");
+  const statusLabel = isManagedOnline ? provider.enabled && provider.managedConfigured ? t("managedOnline") : provider.enabled ? t("managedNotConfigured") : t("disabled") : connection ? t(`connectionStatuses.${connection.status}` as never) : isLocalFallback && provider.enabled ? t("localFallback") : provider.enabled ? t("notConnected") : t("disabled");
   return <>
     <tr>
       <th scope="row">{provider.displayName}</th>
@@ -51,11 +53,13 @@ function ConnectionRow({ provider, connection, isAdmin, copilotPreviewEnabled, a
     </tr>
     {editing && canUseKey ? <tr className="ai-editor-row"><td colSpan={4}><ApiKeyConnectionForm kind={provider.kind} displayName={provider.displayName} existing={connection} onClose={() => setEditing(false)} /></td></tr> : null}
     {provider.kind === "MICROSOFT_COPILOT" ? <tr className="ai-copilot-row"><td colSpan={4}><details className="ai-provider-notice"><summary>{t("microsoftNote")}</summary><p>{t("copilotPreviewWarning")}</p><p>{t("copilotPreviewLimit")}</p></details>{!copilotPreviewEnabled ? <small>{t("copilotPreviewDisabled")}</small> : null}</td></tr> : null}
+    {isLocalFallback ? <tr className="ai-copilot-row"><td colSpan={4}><p className="ai-provider-notice">{t("localFallbackNote")}</p></td></tr> : null}
+    {isManagedOnline ? <tr className="ai-copilot-row"><td colSpan={4}><p className="ai-provider-notice">{t("managedOnlineNote")}</p></td></tr> : null}
   </>;
 }
 
 export function AiProviderCatalog({ providers, isAdmin, connections = [], selection, copilotPreviewEnabled, copilotStatus }: {
-  providers: Array<{ kind: string; displayName: string; enabled: boolean; supportedAuthMethods: string[]; implemented: boolean }>;
+  providers: Array<{ kind: string; displayName: string; enabled: boolean; supportedAuthMethods: string[]; implemented: boolean; managedConfigured?: boolean }>;
   isAdmin: boolean;
   connections?: Array<{ id: number; status: string; providerKind: string; displayName: string; authMethod: string }>;
   selection?: { defaultConnectionId: number | null; fallbackConnectionId: number | null };

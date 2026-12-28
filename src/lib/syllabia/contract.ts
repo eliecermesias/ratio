@@ -246,7 +246,7 @@ function normalizePlaneaIAAgenda(content: JsonValue): PlaneaIASyllabiaAgenda {
 
 /** Expone a PlaneaIA una agenda publicada normalizada sin mutar ni completar la fuente. */
 export function toPlaneaIASyllabiaContractV2(contract: SyllabiaCourseDefinitionContract): PlaneaIASyllabiaContractV2 {
-  if (contract.definition.status !== "PUBLISHED") throw new Error("PlaneaIA solo puede consumir definiciones publicadas.");
+  if (contract.definition.status !== "PUBLISHED" && contract.definition.status !== "DRAFT") throw new Error("PlaneaIA solo puede consumir definiciones de SyllabIA en borrador o publicadas.");
   return {
     contractVersion: planeaIASyllabiaContractVersionV2,
     definitionId: contract.definition.id,

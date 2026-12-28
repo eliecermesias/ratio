@@ -123,23 +123,43 @@ export function PlaneaIAInventoryManagement({
   archiveResource: (form: FormData) => Promise<void>;
 }) {
   const [spaceQuery, setSpaceQuery] = useState("");
+  const [spaceBuildingFilter, setSpaceBuildingFilter] = useState("ALL");
+  const [spaceTypeFilter, setSpaceTypeFilter] = useState<Space["type"] | "ALL">("ALL");
   const [resourceQuery, setResourceQuery] = useState("");
+  const [resourceCategoryFilter, setResourceCategoryFilter] = useState<Resource["category"] | "ALL">("ALL");
+  const [resourceStatusFilter, setResourceStatusFilter] = useState<Resource["availabilityStatus"] | "ALL">("ALL");
   const [spaceDraft, setSpaceDraft] = useState<SpaceDraft>(emptySpace);
   const [resourceDraft, setResourceDraft] =
     useState<ResourceDraft>(emptyResource);
   const [dialog, setDialog] = useState<"space" | "resource" | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const filteredSpaces = spaces.filter((space) =>
-    `${space.name} ${space.code ?? ""} ${space.locationLabel ?? ""}`
+  const buildingOptions = Array.from(
+    new Set(
+      spaces
+        .map((space) => space.locationLabel?.trim())
+        .filter((location): location is string => Boolean(location)),
+    ),
+  ).sort((left, right) => left.localeCompare(right, "es-CO"));
+  const filteredSpaces = spaces.filter((space) => {
+    const matchesQuery = `${space.name} ${space.code ?? ""} ${space.locationLabel ?? ""}`
       .toLocaleLowerCase("es-CO")
-      .includes(spaceQuery.trim().toLocaleLowerCase("es-CO")),
-  );
-  const filteredResources = resources.filter((resource) =>
-    `${resource.name} ${categoryLabels[resource.category]}`
+      .includes(spaceQuery.trim().toLocaleLowerCase("es-CO"));
+    const matchesBuilding =
+      spaceBuildingFilter === "ALL" || space.locationLabel === spaceBuildingFilter;
+    const matchesType = spaceTypeFilter === "ALL" || space.type === spaceTypeFilter;
+    return matchesQuery && matchesBuilding && matchesType;
+  });
+  const filteredResources = resources.filter((resource) => {
+    const matchesQuery = `${resource.name} ${categoryLabels[resource.category]}`
       .toLocaleLowerCase("es-CO")
-      .includes(resourceQuery.trim().toLocaleLowerCase("es-CO")),
-  );
+      .includes(resourceQuery.trim().toLocaleLowerCase("es-CO"));
+    const matchesCategory =
+      resourceCategoryFilter === "ALL" || resource.category === resourceCategoryFilter;
+    const matchesStatus =
+      resourceStatusFilter === "ALL" || resource.availabilityStatus === resourceStatusFilter;
+    return matchesQuery && matchesCategory && matchesStatus;
+  });
   function openSpace(space?: Space) {
     setMessage("");
     setSpaceDraft(
@@ -267,15 +287,49 @@ export function PlaneaIAInventoryManagement({
               </button>
             ) : null}
           </div>
-          <label className="planeaia-inventory-search">
-            Buscar espacio
-            <input
-              type="search"
-              value={spaceQuery}
-              onChange={(event) => setSpaceQuery(event.target.value)}
-              placeholder="Nombre, código o ubicación"
-            />
-          </label>
+          <div className="planeaia-inventory-filter-row">
+            <label className="planeaia-inventory-search">
+              Buscar espacio
+              <input
+                type="search"
+                value={spaceQuery}
+                onChange={(event) => setSpaceQuery(event.target.value)}
+                placeholder="Nombre, código o ubicación"
+              />
+            </label>
+            <label className="planeaia-inventory-filter-field">
+              Edificio
+              <select
+                value={spaceBuildingFilter}
+                onChange={(event) => setSpaceBuildingFilter(event.target.value)}
+                aria-label="Filtrar espacios por edificio"
+              >
+                <option value="ALL">Todos los edificios</option>
+                {buildingOptions.map((building) => (
+                  <option value={building} key={building}>
+                    {building}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="planeaia-inventory-filter-field">
+              Categoría
+              <select
+                value={spaceTypeFilter}
+                onChange={(event) =>
+                  setSpaceTypeFilter(event.target.value as Space["type"] | "ALL")
+                }
+                aria-label="Filtrar espacios por categoría"
+              >
+                <option value="ALL">Todas las categorías</option>
+                {Object.entries(spaceTypeLabels).map(([value, label]) => (
+                  <option value={value} key={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="planeaia-inventory-table-wrap">
             <table className="planeaia-inventory-table">
               <caption className="sr-only">
@@ -365,17 +419,57 @@ export function PlaneaIAInventoryManagement({
               </button>
             ) : null}
           </div>
-          <label className="planeaia-inventory-search">
-            Buscar recurso
-            <input
-              type="search"
-              value={resourceQuery}
-              onChange={(event) => setResourceQuery(event.target.value)}
-              placeholder="Nombre o categoría"
-            />
-          </label>
+          <div className="planeaia-inventory-filter-row">
+            <label className="planeaia-inventory-search">
+              Buscar recurso
+              <input
+                type="search"
+                value={resourceQuery}
+                onChange={(event) => setResourceQuery(event.target.value)}
+                placeholder="Nombre o categoría"
+              />
+            </label>
+            <label className="planeaia-inventory-filter-field">
+              Categoría
+              <select
+                value={resourceCategoryFilter}
+                onChange={(event) =>
+                  setResourceCategoryFilter(
+                    event.target.value as Resource["category"] | "ALL",
+                  )
+                }
+                aria-label="Filtrar recursos por categoría"
+              >
+                <option value="ALL">Todas las categorías</option>
+                {Object.entries(categoryLabels).map(([value, label]) => (
+                  <option value={value} key={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="planeaia-inventory-filter-field">
+              Estado
+              <select
+                value={resourceStatusFilter}
+                onChange={(event) =>
+                  setResourceStatusFilter(
+                    event.target.value as Resource["availabilityStatus"] | "ALL",
+                  )
+                }
+                aria-label="Filtrar recursos por estado"
+              >
+                <option value="ALL">Todos los estados</option>
+                {Object.entries(resourceStatusLabels).map(([value, label]) => (
+                  <option value={value} key={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="planeaia-inventory-table-wrap">
-            <table className="planeaia-inventory-table">
+            <table className="planeaia-inventory-table planeaia-resource-table">
               <caption className="sr-only">
                 Recursos académicos de la institución
               </caption>
@@ -384,8 +478,6 @@ export function PlaneaIAInventoryManagement({
                   <th>Recurso</th>
                   <th>Categoría</th>
                   <th>Unidad</th>
-                  <th>Cantidad</th>
-                  <th>Estado</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -399,14 +491,6 @@ export function PlaneaIAInventoryManagement({
                       {categoryLabels[resource.category]}
                     </td>
                     <td data-label="Unidad">{resource.unit}</td>
-                    <td data-label="Cantidad">
-                      {resource.quantityAvailable ?? "—"}
-                    </td>
-                    <td data-label="Estado">
-                      <span className="planeaia-table-status">
-                        {resourceStatusLabels[resource.availabilityStatus]}
-                      </span>
-                    </td>
                     <td data-label="Acciones">
                       {canManage ? (
                         <div className="planeaia-table-actions">

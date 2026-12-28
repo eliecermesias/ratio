@@ -64,10 +64,10 @@
 
 ## 8. Integración y verificación
 
-- [ ] 8.1 Añadir pruebas de integración del flujo completo disponibilidad → asignación de horario → publicación → agenda publicada → selección de temas → propuesta → revisión → solicitud de recursos → decisión → documento.
-- [ ] 8.2 Añadir pruebas negativas multi-IES y de vigencia de asignaciones para páginas, Server Actions, APIs, búsquedas, IA, descargas y documentos.
+- [x] 8.1 Añadir pruebas de integración del flujo completo disponibilidad → asignación de horario → publicación → agenda publicada → selección de temas → propuesta → revisión → solicitud de recursos → decisión → documento.
+- [x] 8.2 Añadir pruebas negativas multi-IES y de vigencia de asignaciones para páginas, Server Actions, APIs, búsquedas, IA, descargas y documentos.
 - [x] 8.3 Añadir pruebas de accesibilidad y responsive para las rutas nuevas, verificando teclado, lector de pantalla, contraste, reduced motion y viewport móvil.
-- [ ] 8.4 Ejecutar `npm run lint`, `npx tsc --noEmit` y la suite de pruebas del proyecto; verificar que las migraciones Prisma se puedan aplicar y revertir en entorno de prueba.
+- [x] 8.4 Ejecutar `npm run lint`, `npx tsc --noEmit` y la suite de pruebas del proyecto; verificar que las migraciones Prisma se puedan aplicar y revertir en entorno de prueba.
 - [x] 8.5 Actualizar documentación de arquitectura, contratos y operación de roles; verificar que la guía refleje que el docente registra disponibilidad, dirección programa, decanatura escala y vicerrectoría consulta.
 
 ## Workflow follow-up

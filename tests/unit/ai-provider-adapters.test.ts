@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { AiProviderKind } from "../../src/generated/prisma/enums.ts";
-import { canUseFallback, createApiKeyAdapter, AiProviderError } from "../../src/lib/ai/provider-adapters.ts";
+import { canUseFallback, createApiKeyAdapter, createOllamaLocalAdapter, createRatioManagedOnlineAdapter, AiProviderError } from "../../src/lib/ai/provider-adapters.ts";
 
 const cases = [
   { kind: AiProviderKind.OPENAI, list: { data: [{ id: "gpt-test" }] }, response: { output_text: "respuesta OpenAI" }, model: "gpt-test" },
@@ -34,4 +34,57 @@ test("clasifica fallos de forma que solo se puedan respaldar fallos técnicos re
   }
   assert.equal(canUseFallback("SAFETY"), false);
   assert.equal(canUseFallback("USER_INPUT"), false);
+});
+
+test("adapta Ollama local sin exigir una clave API", async () => {
+  const previous = process.env.OLLAMA_ENABLED;
+  process.env.OLLAMA_ENABLED = "true";
+  try {
+    const adapter = createOllamaLocalAdapter()!;
+    let requestCount = 0;
+    const fetcher: typeof fetch = async (input, init) => {
+      requestCount += 1;
+      const url = String(input);
+      if (requestCount === 1) {
+        assert.equal(url, "http://127.0.0.1:11434/api/tags");
+        return new Response(JSON.stringify({ models: [{ name: "qwen3:4b" }] }), { status: 200 });
+      }
+      assert.equal(url, "http://127.0.0.1:11434/api/chat");
+      const body = JSON.parse(String(init?.body)) as { model: string; stream: boolean; messages: Array<{ content: string }> };
+      assert.deepEqual(body, { model: "qwen3:4b", stream: false, think: false, messages: [{ role: "user", content: "prepara la sesión" }], options: { temperature: 0.5, num_predict: 768 } });
+      return new Response(JSON.stringify({ message: { content: "respuesta local" } }), { status: 200 });
+    };
+    assert.deepEqual(await adapter.verify("http://127.0.0.1:11434", fetcher), { models: ["qwen3:4b"], capabilities: ["TEXT_GENERATION", "LOCAL_INFERENCE"] });
+    assert.equal(await adapter.complete("http://127.0.0.1:11434", "qwen3:4b", "prepara la sesión", fetcher), "respuesta local");
+  } finally {
+    if (previous === undefined) delete process.env.OLLAMA_ENABLED; else process.env.OLLAMA_ENABLED = previous;
+  }
+});
+
+test("adapta el servicio online experimental sin autenticación", async () => {
+  const previous = {
+    enabled: process.env.RATIO_ONLINE_AI_ENABLED,
+    baseUrl: process.env.RATIO_ONLINE_AI_BASE_URL,
+    model: process.env.RATIO_ONLINE_AI_MODEL,
+  };
+  process.env.RATIO_ONLINE_AI_ENABLED = "true";
+  process.env.RATIO_ONLINE_AI_BASE_URL = "https://mlvoca.test/api";
+  process.env.RATIO_ONLINE_AI_MODEL = "tinyllama";
+  try {
+    const adapter = createRatioManagedOnlineAdapter()!;
+    const response = await adapter.complete("", "tinyllama", "prepara la sesión", async (input, init) => {
+      assert.equal(String(input), "https://mlvoca.test/api/generate");
+      const request = JSON.parse(String(init?.body)) as { model: string; stream: boolean; format?: string };
+      assert.equal(request.model, "tinyllama");
+      assert.equal(request.stream, false);
+      assert.equal(request.format, "json");
+      assert.equal((init?.headers as Record<string, string>)["Authorization"], undefined);
+      return new Response(JSON.stringify({ response: "respuesta online" }), { status: 200 });
+    }, { responseFormat: "json", maxOutputTokens: 256 });
+    assert.equal(response, "respuesta online");
+  } finally {
+    if (previous.enabled === undefined) delete process.env.RATIO_ONLINE_AI_ENABLED; else process.env.RATIO_ONLINE_AI_ENABLED = previous.enabled;
+    if (previous.baseUrl === undefined) delete process.env.RATIO_ONLINE_AI_BASE_URL; else process.env.RATIO_ONLINE_AI_BASE_URL = previous.baseUrl;
+    if (previous.model === undefined) delete process.env.RATIO_ONLINE_AI_MODEL; else process.env.RATIO_ONLINE_AI_MODEL = previous.model;
+  }
 });

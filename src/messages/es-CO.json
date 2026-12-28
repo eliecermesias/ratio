@@ -196,7 +196,7 @@
   "Ai": {
     "catalogTitle": "Catálogo de servicios",
     "catalogDescription": "Conecta tus cuentas y elige qué servicio usar por defecto.",
-    "apiSubscriptionNote": "Usa una clave API del proveedor; las suscripciones web no incluyen acceso a su API.",
+    "apiSubscriptionNote": "Puedes configurar un proveedor personal. Si no eliges uno, Ratio usa su servicio online central y Ollama local como respaldo.",
     "saving": "Guardando…",
     "recentAuthRequired": "Verifica tu identidad en Cuenta y seguridad antes de conectar o revocar un servicio.",
     "connectionRevoked": "Conexión revocada.",
@@ -208,6 +208,12 @@
     "revoke": "Revocar conexión",
     "methods": "Métodos",
     "noMethod": "sin método configurado",
+    "localFallback": "Fallback local activo",
+    "localFallbackNote": "Este servicio es administrado por Ratio y se usa automáticamente cuando no tienes un proveedor personal configurado.",
+    "managedOnline": "MLVoca experimental activo",
+    "managedNotConfigured": "MLVoca experimental desactivado",
+    "managedByRatio": "Administrado por Ratio",
+    "managedOnlineNote": "MLVoca no requiere correo ni clave API. Úsalo solo durante el desarrollo: tiene límites compartidos, no garantiza disponibilidad y sus condiciones restringen el uso comercial.",
     "availableForConnection": "Disponible para iniciar una conexión personal",
     "disabled": "Desactivado",
     "yourConnection": "Tu conexión: {status}",
@@ -235,7 +241,8 @@
     "reconnect": "Renovar acceso",
     "authenticationMethods": {
       "API_KEY": "Clave API",
-      "OAUTH_DELEGATED": "Cuenta web"
+      "OAUTH_DELEGATED": "Cuenta web",
+      "LOCAL": "Servicio local"
     },
     "cancel": "Cancelar",
     "defaultProvider": "Servicio predeterminado",

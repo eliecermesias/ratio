@@ -42,12 +42,14 @@ type MaterialDetail = {
 export function PlaneaIASessionPlanning({
   assignment,
   agenda,
+  agendaStatus,
   generateProposal,
   approveProposal,
   createResourceRequest,
 }: {
   assignment: {
-    id: number;
+    id: number | null;
+    scheduleId: number | null;
     programId: number;
     courseId: number;
     academicPeriodId: number;
@@ -56,6 +58,7 @@ export function PlaneaIASessionPlanning({
     groupCode: string | null;
   };
   agenda: PlaneaIASyllabiaAgendaItem[];
+  agendaStatus: "DRAFT" | "PUBLISHED";
   generateProposal: (formData: FormData) => Promise<Generated>;
   approveProposal: (formData: FormData) => Promise<{ ok: boolean }>;
   createResourceRequest: (formData: FormData) => Promise<{ ok: boolean }>;
@@ -97,7 +100,12 @@ export function PlaneaIASessionPlanning({
     setMessage("");
     try {
       const form = new FormData();
-      form.set("teachingAssignmentId", String(assignment.id));
+      if (assignment.id) form.set("teachingAssignmentId", String(assignment.id));
+      if (assignment.scheduleId) form.set("scheduleId", String(assignment.scheduleId));
+      form.set("programId", String(assignment.programId));
+      form.set("courseId", String(assignment.courseId));
+      form.set("academicPeriodId", String(assignment.academicPeriodId));
+      form.set("groupCode", assignment.groupCode ?? "");
       form.set("selectedAgendaItemIds", JSON.stringify(selected));
       form.set("durationMinutes", duration);
       form.set("sessionKey", sessionKey);
@@ -203,23 +211,21 @@ export function PlaneaIASessionPlanning({
       <div className="planeaia-planning-heading">
         <div>
           <p className="eyebrow">PlaneaIA · agenda SyllabIA</p>
-          <h2 id="planeaia-planning-title">
-            Planifica una sesión con temas publicados
-          </h2>
+          <h2 id="planeaia-planning-title">Planifica una sesión con temas de SyllabIA</h2>
           <p>
             {assignment.courseLabel} · {assignment.periodLabel}
             {assignment.groupCode ? ` · Grupo ${assignment.groupCode}` : ""}
           </p>
         </div>
         <span className="planeaia-source-badge">
-          Fuente: SyllabIA publicada
+          Fuente: SyllabIA {agendaStatus === "DRAFT" ? "· borrador" : "· publicada"}
         </span>
       </div>
       <div className="planeaia-planning-grid">
         <div className="planeaia-agenda-panel">
           <h3>Selecciona uno o varios temas</h3>
           <p className="planeaia-panel-helper">
-            Los temas incompletos no se pueden asociar como referencia oficial.
+            Los temas incompletos no se pueden asociar a la propuesta.
           </p>
           {selectableAgenda.length ? (
             <div className="planeaia-agenda-options">
@@ -244,7 +250,7 @@ export function PlaneaIASessionPlanning({
             </div>
           ) : (
             <div className="planeaia-readonly-empty" role="status">
-              No hay temas completos publicados para esta asignación.
+              No hay temas completos disponibles en esta agenda.
             </div>
           )}
           <div className="planeaia-planning-fields">

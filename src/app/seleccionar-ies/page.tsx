@@ -7,7 +7,7 @@ import { InstitutionSelector } from "./institution-selector";
 export default async function SelectInstitutionPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/auth");
-  const availableInstitutions = await getSelectableInstitutions(await requireUser(), { take: 1 });
+  const availableInstitutions = await getSelectableInstitutions(await requireUser());
   if (!availableInstitutions.length) redirect("/configuracion/instituciones");
-  return <main className="institution-selection-page"><InstitutionSelector institutions={[]} /></main>;
+  return <main className="institution-selection-page"><InstitutionSelector institutions={availableInstitutions} /></main>;
 }

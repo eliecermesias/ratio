@@ -20,7 +20,8 @@ test("PlaneaIA ofrece agenda, selección accesible y propuesta editable", async 
   assert.match(styles, /prefers-reduced-motion/);
   assert.match(planning, /type="checkbox"/);
   assert.match(planning, /aria-label=\{`Actividad/);
-  assert.match(planning, /Fuente: SyllabIA publicada/);
+  assert.match(planning, /Fuente: SyllabIA/);
+  assert.match(planning, /agendaStatus/);
   assert.match(planning, /Sugerencia de IA/);
   assert.match(planning, /Revisión docente pendiente/);
   assert.match(page, /CurriciaProgramSelector/);
@@ -44,7 +45,7 @@ test("los tableros directivos no exponen controles de mutación", async () => {
 });
 
 test("PlaneaIA integra inventario y programación desde la malla publicada", async () => {
-  const [page, inventory, planner, service, schema, calendar, styles] =
+  const [page, inventory, planner, service, schema, calendar, sessionTabs, styles] =
     await Promise.all([
       readFile(new URL("page.tsx", root), "utf8"),
       readFile(new URL("inventory-management.tsx", root), "utf8"),
@@ -55,16 +56,32 @@ test("PlaneaIA integra inventario y programación desde la malla publicada", asy
       ),
       readFile(new URL("../../prisma/schema.prisma", import.meta.url), "utf8"),
       readFile(new URL("planeaia-calendar.tsx", root), "utf8"),
+      readFile(new URL("session-tabs.tsx", root), "utf8"),
       readFile(new URL("../globals.css", root), "utf8"),
     ]);
   assert.match(page, /PlaneaIAInventoryManagement/);
   assert.match(page, /PlaneaIAWeeklySchedulePlanner/);
+  assert.match(page, /isTeacherProfile/);
+  assert.match(page, /!platformOperator && Boolean\(teacherMembership\)/);
+  assert.match(page, /!isTeacherProfile \?/);
+  assert.match(page, /teacherId: userId/);
+  assert.match(page, /canManageTeacherScheduling/);
   assert.match(inventory, /Espacios académicos/);
+  assert.match(inventory, /Filtrar espacios por edificio/);
+  assert.match(inventory, /Filtrar espacios por categoría/);
+  assert.match(inventory, /planeaia-inventory-filter-row/);
   assert.match(inventory, /SPORTS/);
   assert.match(inventory, /Cancha/);
   assert.match(inventory, /Recursos/);
+  assert.match(inventory, /planeaia-resource-table/);
   assert.match(inventory, /AUDIOVISUAL/);
-  assert.match(planner, /Actualizar docentes disponibles/);
+  assert.doesNotMatch(planner, /Actualizar docentes disponibles/);
+  assert.match(planner, /Edificio/);
+  assert.match(planner, /Enlace de la sesión/);
+  assert.match(planner, /sessionLink/);
+  assert.match(planner, /Cancelar/);
+  assert.match(service, /sessionLink/);
+  assert.match(schema, /sessionLink/);
   assert.match(planner, /onDoubleClick/);
   assert.match(planner, /Semana genérica/);
   assert.match(planner, /academicPeriodId/);
@@ -77,6 +94,8 @@ test("PlaneaIA integra inventario y programación desde la malla publicada", asy
   assert.match(planner, /isSingle \? " is-single"/);
   assert.match(planner, /Bloque/);
   assert.match(planner, /planeaia-week-block-courses/);
+  assert.match(planner, /const blockInstanceKey = `\$\{period\.id\}-\$\{day\}-\$\{block\.key\}`/);
+  assert.match(planner, /setExpandedBlockKey\(isExpanded \? null : blockInstanceKey\)/);
   assert.doesNotMatch(planner, /\{block\.schedules\.length\} cursos/);
   assert.match(styles, /planeaia-week-block-label/);
   assert.match(styles, /rotate\(-90deg\)/);
@@ -102,8 +121,48 @@ test("PlaneaIA integra inventario y programación desde la malla publicada", asy
   assert.match(planner, /Eliminar planificación/);
   assert.match(planner, /deleteSchedule/);
   assert.match(page, /DRAFT.*PUBLISHED/);
+  assert.match(page, /status: \{ in: \["DRAFT", "PUBLISHED"\] \}/);
   assert.match(calendar, /Sesiones programadas/);
   assert.match(calendar, /calendarReferenceKey/);
+  assert.match(calendar, /planeaia-event-summary/);
+  assert.match(calendar, /courseCode/);
+  assert.match(calendar, /courseCredits/);
+  assert.match(calendar, /onDoubleClick/);
+  assert.doesNotMatch(calendar, /onKeyDown=\{\(event\) => \{[\s\S]*openClassPlan/);
+  assert.match(calendar, /planeaia-class-plan-dialog/);
+  assert.match(calendar, /classPlanDialogOpen && selectedEvent \?/);
+  assert.match(calendar, /planeaia-class-plan-agenda/);
+  assert.match(calendar, /syllabia-table-grid/);
+  assert.match(calendar, /selectedAgendaIds/);
+  assert.match(calendar, /planeaia-ai-notebook/);
+  assert.match(calendar, /planeaia-ai-response-space/);
+  assert.match(calendar, /Respuesta del agente/);
+  assert.match(calendar, /planeaia-ai-selection-context/);
+  assert.match(calendar, /Sesiones enviadas al chat de IA/);
+  assert.match(calendar, /planeaia-ai-composer-send/);
+  assert.match(calendar, /ArrowUpIcon/);
+  assert.match(calendar, /Enviar instrucción al agente/);
+  assert.doesNotMatch(calendar, /Preparar sesión con IA/);
+  assert.match(calendar, /PlaneaIAStreamingText/);
+  assert.match(calendar, /planeaia-streaming-caret/);
+  assert.match(calendar, /generateSessionProposal/);
+  assert.doesNotMatch(calendar, /agentModality|agentLocation|agentDuration|agentResources/);
+  assert.doesNotMatch(calendar, /<th>Sesión<\/th>/);
+  assert.match(styles, /planeaia-event-summary/);
+  assert.match(styles, /planeaia-class-plan-layout/);
+  assert.match(styles, /planeaia-ai-notebook/);
+  assert.match(styles, /dialog::backdrop/);
+  assert.match(page, /selectedProgram && activePeriod/);
+  assert.match(page, /PlaneaIASessionTabs/);
+  assert.doesNotMatch(page, /<PlaneaIACalendar/);
+  assert.match(sessionTabs, /role="tablist"/);
+  assert.match(sessionTabs, /Agenda SyllabIA/);
+  assert.match(sessionTabs, /Preparar sesión/);
+  assert.match(sessionTabs, /Planeador semanal/);
+  assert.match(sessionTabs, /Continuar preparación/);
+  assert.match(sessionTabs, /Dictada/);
+  assert.match(sessionTabs, /Pendiente/);
+  assert.match(sessionTabs, /selectedWeek/);
   assert.match(planner, /malla publicada/);
   assert.match(service, /status: "CURRENT"/);
   assert.match(service, /disponible o entra en conflicto/);

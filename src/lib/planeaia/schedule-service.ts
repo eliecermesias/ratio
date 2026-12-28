@@ -29,6 +29,7 @@ type ScheduleInput = {
   timeZone: string;
   modality: string;
   locationLabel?: string | null;
+  sessionLink?: string | null;
   resourceLabel?: string | null;
   spaceId?: number | null;
 };
@@ -416,6 +417,7 @@ export async function assignPlaneaIASchedule(
       timeZone: input.timeZone,
       modality: input.modality.trim(),
       locationLabel: input.locationLabel?.trim() || space?.name || null,
+      sessionLink: input.sessionLink?.trim() || null,
       resourceLabel: input.resourceLabel?.trim() || null,
       spaceId: input.spaceId ?? null,
       exceptionReason: input.allowOutsideAvailability

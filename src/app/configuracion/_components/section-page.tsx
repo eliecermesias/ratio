@@ -10,6 +10,7 @@ import { getLocale } from "next-intl/server";
 import { getTranslations } from "next-intl/server";
 import { AiProviderCatalog } from "../ai-provider-catalog";
 import { copilotPreviewIsEnabled } from "@/lib/ai/copilot-chat-preview";
+import { ratioManagedOnlineConfig } from "@/lib/ai/provider-adapters";
 import { AccessibilitySettings, NotificationSettings, ProfileSettings } from "../personal-settings";
 import {
   configurationSection,
@@ -35,7 +36,7 @@ export async function ConfigurationSectionPage({
   let moodleSettings: { canManage?: boolean; canAssignManager?: boolean; managerCandidates?: Array<{ membershipId: number; userName: string; email: string | null; canManageMoodle: boolean }>; institutionName?: string; selectedInstitutionId?: number; unavailable?: boolean; programs: Array<{ id: number; officialName: string; sniesCode: string; uniqueRegistration: string | null }>; instances: Array<{ id: number; name: string; canonicalUrl: string; academicScope: string; authMode: string; status: string; capabilities: unknown; connection?: { id: number; status: string; displayLabel: string | null; capabilities: unknown; courses: Array<{ id: number; name: string; canonicalUrl: string | null; remoteCode: string | null; isAvailable: boolean }> } }> } | undefined;
   let moodleInstitutions: Array<{ id: number; officialName: string }> = [];
   let moodleManagerableInstitutions: Array<{ id: number; officialName: string }> = [];
-  let aiProviders: Array<{ kind: string; displayName: string; enabled: boolean; supportedAuthMethods: string[]; implemented: boolean }> | undefined;
+  let aiProviders: Array<{ kind: string; displayName: string; enabled: boolean; supportedAuthMethods: string[]; implemented: boolean; managedConfigured?: boolean }> | undefined;
   let aiConnections: Array<{ id: number; status: string; providerKind: string; displayName: string; authMethod: string }> | undefined;
   let aiSelection: { defaultConnectionId: number | null; fallbackConnectionId: number | null } | undefined;
   let profileData: { name: string; email: string; emailVerified: boolean; accountMode: "INDIVIDUAL" | "CORPORATE"; createdAt: string; signInMethods: string[]; institutions: string[]; phone: string; cvlacUrl: string; profession: string; knowledgeAreas: string[]; availableKnowledgeAreas: string[] } | undefined;
@@ -116,7 +117,7 @@ export async function ConfigurationSectionPage({
   }
   if (slug === "servicios-ia") {
     const definitions = await prisma.aiProviderDefinition.findMany({ orderBy: { displayName: "asc" }, select: { kind: true, displayName: true, enabled: true, supportedAuthMethods: true, capabilities: true } });
-    aiProviders = definitions.map(({ capabilities, ...provider }) => ({ ...provider, implemented: Boolean(capabilities && typeof capabilities === "object" && "implemented" in capabilities && capabilities.implemented === true) }));
+    aiProviders = definitions.map(({ capabilities, ...provider }) => ({ ...provider, implemented: Boolean(capabilities && typeof capabilities === "object" && "implemented" in capabilities && capabilities.implemented === true), managedConfigured: provider.kind === "RATIO_MANAGED" ? ratioManagedOnlineConfig().configured : undefined }));
     const userAi = await prisma.user.findUnique({
       where: { id: Number(session.user.id) },
       select: {

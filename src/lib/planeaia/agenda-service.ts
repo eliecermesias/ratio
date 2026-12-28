@@ -9,6 +9,7 @@ export async function getPublishedPlaneaIAAgenda(input: {
   programId: number;
   courseId: number;
   academicPeriodId: number;
+  requireAssignment?: boolean;
 }) {
   await resolveInstitutionalContext(input.userId, input.institutionId);
   const assignment = await prisma.teachingAssignment.findFirst({
@@ -24,7 +25,7 @@ export async function getPublishedPlaneaIAAgenda(input: {
     },
     select: { id: true, groupCode: true },
   });
-  if (!assignment)
+  if (!assignment && input.requireAssignment !== false)
     throw new Error(
       "No tienes una asignación docente vigente para este curso y período.",
     );
@@ -46,7 +47,7 @@ export async function getPublishedPlaneaIAAgenda(input: {
       institutionId: input.institutionId,
       programId: input.programId,
       courseId: input.courseId,
-      status: "PUBLISHED",
+      status: { in: ["DRAFT", "PUBLISHED"] },
     },
     orderBy: { version: "desc" },
     include: {
@@ -121,8 +122,12 @@ export async function getPublishedPlaneaIAAgenda(input: {
     },
   });
   return {
-    assignmentId: assignment.id,
-    groupCode: assignment.groupCode,
+    assignmentId: assignment?.id ?? null,
+    groupCode: assignment?.groupCode ?? null,
+    definitionStatus:
+      definition.status === "DRAFT"
+        ? ("DRAFT" as const)
+        : ("PUBLISHED" as const),
     agenda: contract,
   };
 }
@@ -146,8 +151,13 @@ export async function createPlaneaIASessionPlan(input: {
     programId: input.programId,
     courseId: input.courseId,
     academicPeriodId: input.academicPeriodId,
+    requireAssignment: false,
   });
-  if (input.groupCode !== undefined && input.groupCode !== source.groupCode)
+  if (
+    input.groupCode !== undefined &&
+    source.groupCode !== null &&
+    input.groupCode !== source.groupCode
+  )
     throw new Error(
       "El grupo del plan no coincide con la asignación docente vigente.",
     );

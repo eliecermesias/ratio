@@ -40,6 +40,9 @@ export type RatioAiRuntimeInput = {
   tool: RatioAiToolDefinition;
   prompt: string;
   fetcher?: typeof fetch;
+  responseFormat?: "json";
+  responseSchema?: Record<string, unknown>;
+  maxOutputTokens?: number;
 };
 
 export async function executeRatioAiTask(db: PrismaClient, input: RatioAiRuntimeInput, executor: PersonalAiExecutor = defaultPersonalAiExecutor): Promise<RatioAiExecutionResult> {
@@ -57,6 +60,9 @@ export async function executeRatioAiTask(db: PrismaClient, input: RatioAiRuntime
     programId: safeContext.scope.programId,
     courseId: safeContext.scope.courseId,
     fetcher: input.fetcher,
+    ...(input.responseFormat ? { responseFormat: input.responseFormat } : {}),
+    ...(input.responseSchema ? { responseSchema: input.responseSchema } : {}),
+    ...(input.maxOutputTokens ? { maxOutputTokens: input.maxOutputTokens } : {}),
   });
   return result;
 }

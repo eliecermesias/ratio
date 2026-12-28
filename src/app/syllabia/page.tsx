@@ -11,6 +11,7 @@ import { findAcademicModule } from "@/lib/academic-modules";
 import { CurriciaProgramSelector } from "@/app/curricia/context-selector";
 import { SyllabiaBoard } from "./syllabia-board";
 import { listCurricularReferences } from "@/lib/syllabia/academic-configuration";
+import { isSyllabiaTeacher } from "@/lib/syllabia/access";
 
 export default async function SyllabiaPage({
   searchParams,
@@ -92,8 +93,9 @@ export default async function SyllabiaPage({
     facultyId: program.faculty?.id ?? null,
     facultyName: program.faculty?.name ?? "Sin facultad",
   }));
-  let canEdit = platformOperator;
-  if (selectedProgram && !platformOperator) {
+  const teacherProfile = await isSyllabiaTeacher(userId);
+  let canEdit = platformOperator && !teacherProfile;
+  if (selectedProgram && !platformOperator && !teacherProfile) {
     try {
       await requireProgramScope(userId, selectedProgram.id, "curricular.edit");
       canEdit = true;

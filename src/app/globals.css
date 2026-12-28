@@ -304,7 +304,7 @@
   min-width: 0;
   border: 1px solid #d9dee8;
   border-radius: 0.9rem;
-  overflow: hidden;
+  overflow: visible;
 }
 .planeaia-weekdays,
 .planeaia-calendar-days {
@@ -367,6 +367,8 @@
   gap: 0.25rem;
 }
 .planeaia-event-label {
+  position: relative;
+  z-index: 1;
   display: block;
   overflow: hidden;
   border-radius: 0.35rem;
@@ -377,6 +379,40 @@
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: help;
+}
+.planeaia-event-label:hover,
+.planeaia-event-label:focus-visible {
+  z-index: 10;
+  overflow: visible;
+}
+.planeaia-event-summary {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 20;
+  display: none;
+  width: min(17rem, calc(100vw - 2rem));
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid #d9dee8;
+  border-radius: 0.7rem;
+  background: #fff;
+  box-shadow: 0 14px 32px rgb(15 23 42 / 20%);
+  color: #263244;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  pointer-events: none;
+}
+.planeaia-event-summary strong {
+  color: #111827;
+  font-size: 0.84rem;
+}
+.planeaia-event-label:hover .planeaia-event-summary,
+.planeaia-event-label:focus-visible .planeaia-event-summary {
+  display: grid;
 }
 .planeaia-event-label[data-category="disponibilidad"],
 .planeaia-event-dot[data-category="disponibilidad"],
@@ -456,6 +492,7 @@
 .planeaia-event-dialog {
   width: min(44rem, calc(100vw - 2rem));
   max-height: min(92dvh, 52rem);
+  margin: auto;
   overflow-y: auto;
   border: 0;
   border-radius: 1.1rem;
@@ -560,6 +597,951 @@
   border-top: 1px solid #e4e7ec;
   padding-top: 1rem;
 }
+.planeaia-class-plan-dialog {
+  width: min(86rem, calc(100vw - 2rem));
+  max-height: min(92dvh, 58rem);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.planeaia-class-plan-dialog > .planeaia-dialog-heading,
+.planeaia-class-plan-dialog > .planeaia-class-plan-context,
+.planeaia-class-plan-dialog > .planeaia-class-plan-layout,
+.planeaia-class-plan-dialog > .planeaia-dialog-actions {
+  margin-right: 1.25rem;
+  margin-left: 1.25rem;
+}
+.planeaia-class-plan-dialog > .planeaia-dialog-heading {
+  margin-top: 1.25rem;
+}
+.planeaia-class-plan-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  border: 1px solid #e3e7ee;
+  border-radius: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: #f8fafc;
+  color: #526074;
+}
+.planeaia-class-plan-context span {
+  font-size: 0.84rem;
+}
+.planeaia-class-plan-context strong {
+  flex: 1 0 100%;
+  color: #1e293b;
+}
+.planeaia-class-plan-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(24rem, 0.92fr);
+  gap: 1rem;
+  margin-top: 1rem;
+  min-height: 0;
+  overflow: hidden;
+}
+.planeaia-class-plan-agenda {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  border-color: #d8c9f5;
+  background: #faf8ff;
+}
+.planeaia-class-plan-agenda .syllabia-table-grid-heading {
+  flex: 0 0 auto;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+.planeaia-class-plan-agenda .syllabia-helper {
+  margin: 0.35rem 0 0;
+  color: #5b4d73;
+  font-size: 0.85rem;
+}
+.planeaia-class-plan-agenda-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(42dvh, 28rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.planeaia-class-plan-agenda-scroll table {
+  min-width: 0;
+}
+.planeaia-class-plan-agenda-scroll th:first-child,
+.planeaia-class-plan-agenda-scroll td:first-child {
+  width: 4.5rem;
+  text-align: center;
+}
+.planeaia-class-plan-agenda-scroll input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: #6d28d9;
+}
+.planeaia-selection-count {
+  flex: 0 0 auto;
+  border: 1px solid #d8c9f5;
+  border-radius: 999px;
+  padding: 0.35rem 0.6rem;
+  background: #fff;
+  color: #5b21b6;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.planeaia-class-plan-agenda-empty {
+  display: grid;
+  align-content: center;
+  min-height: 16rem;
+  border: 1px dashed #c7d2e1;
+  border-radius: 0.85rem;
+  padding: 1.25rem;
+  color: #526074;
+  line-height: 1.5;
+  text-align: center;
+}
+.planeaia-class-plan-agenda-empty strong {
+  margin-bottom: 0.35rem;
+  color: #334155;
+}
+.planeaia-class-plan-agenda-empty p {
+  margin: 0;
+}
+.planeaia-ai-notebook {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: visible;
+  border: 1px solid #cfe1ed;
+  border-radius: 0.85rem;
+  padding: 0.75rem;
+  background: linear-gradient(180deg, #f7fbfd 0%, #fff 42%);
+}
+.planeaia-ai-notebook-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.planeaia-ai-notebook-heading h3 {
+  margin: 0.15rem 0 0;
+  color: #163d52;
+}
+.planeaia-ai-notebook-helper {
+  margin: 0;
+  color: #526074;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.planeaia-ai-selection-context {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid #d7e7ee;
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  background: #f8fcfd;
+}
+.planeaia-ai-selection-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #163d52;
+  font-size: 0.78rem;
+}
+.planeaia-ai-selection-heading span {
+  color: #526074;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.planeaia-ai-selection-context ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  max-height: 4.1rem;
+  margin: 0;
+  overflow: hidden;
+  padding: 0;
+  list-style: none;
+}
+.planeaia-ai-selection-context li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  border: 1px solid #c9e0ea;
+  border-radius: 999px;
+  padding: 0.22rem 0.5rem;
+  background: #fff;
+  color: #304653;
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+.planeaia-ai-selection-context li span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.planeaia-ai-selection-context li span:first-child {
+  color: #15803d;
+  font-weight: 800;
+}
+.planeaia-ai-selection-context li.is-summary {
+  border-style: dashed;
+  color: #526074;
+  font-weight: 700;
+}
+.planeaia-ai-selection-context p {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.76rem;
+}
+.planeaia-ai-notebook label {
+  display: grid;
+  gap: 0.35rem;
+  color: #263244;
+  font-weight: 700;
+}
+.planeaia-ai-notebook input,
+.planeaia-ai-notebook select,
+.planeaia-ai-notebook textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #c8d6df;
+  border-radius: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  color: #1d2735;
+  font: inherit;
+}
+.planeaia-ai-notebook textarea {
+  resize: vertical;
+}
+.planeaia-ai-composer {
+  position: relative;
+  display: block;
+  gap: 0.3rem;
+}
+.planeaia-ai-composer-shell {
+  position: relative;
+  display: block;
+}
+.planeaia-ai-composer textarea {
+  min-height: 7rem;
+  padding-right: 3.75rem;
+  resize: none;
+}
+.planeaia-ai-composer-send {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.55rem;
+  z-index: 2;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #163d52;
+  color: #fff;
+  cursor: pointer;
+  transition: background 160ms ease, opacity 160ms ease, transform 160ms ease;
+}
+.planeaia-agenda-checkbox {
+  position: relative;
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  margin: -0.35rem auto;
+  cursor: pointer;
+}
+.planeaia-agenda-checkbox input[type="checkbox"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+.planeaia-agenda-checkbox > span {
+  position: relative;
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #94a3b8;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.planeaia-agenda-checkbox:hover > span {
+  border-color: #6d28d9;
+}
+.planeaia-agenda-checkbox:has(input:checked) > span {
+  border-color: #6d28d9;
+  background: #6d28d9;
+  transform: scale(1.04);
+}
+.planeaia-agenda-checkbox:has(input:checked) > span::after {
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  width: 4px;
+  height: 7px;
+  border: solid #fff;
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+.planeaia-agenda-checkbox:has(input:focus-visible) > span {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+.planeaia-inline-agenda td:first-child {
+  vertical-align: middle;
+  text-align: center;
+}
+.planeaia-ai-composer-send svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.planeaia-ai-composer-send:hover:not(:disabled) {
+  background: #0f2d3d;
+  transform: translateY(-1px);
+}
+.planeaia-ai-composer-send:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+.planeaia-ai-composer-send:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.planeaia-ai-notebook-message {
+  margin: 0;
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  background: #ecfdf5;
+  color: #166534;
+  font-size: 0.84rem;
+}
+.planeaia-ai-notebook-message.is-error {
+  background: #fff1f2;
+  color: #9f1239;
+}
+.planeaia-session-chat {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  overflow: hidden;
+}
+.planeaia-session-chat-context {
+  display: grid;
+  gap: 0.45rem;
+  border: 1px solid #d7e7ee;
+  border-radius: 0.65rem;
+  padding: 0.6rem 0.7rem;
+  background: #f8fcfd;
+}
+.planeaia-session-chat-context p {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.78rem;
+}
+.planeaia-session-chat-topic-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-height: 4.4rem;
+  overflow-y: auto;
+}
+.planeaia-session-chat-topic-list span {
+  max-width: 100%;
+  border: 1px solid #c9dce5;
+  border-radius: 999px;
+  padding: 0.25rem 0.5rem;
+  background: #fff;
+  color: #304653;
+  font-size: 0.74rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.planeaia-session-chat-messages {
+  display: flex;
+  min-height: 10rem;
+  max-height: 22rem;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem;
+  border: 1px solid #dce8ee;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  scroll-behavior: smooth;
+}
+.planeaia-session-chat-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 9rem;
+  gap: 0.3rem;
+  padding: 1rem;
+  color: #64748b;
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.planeaia-session-chat-empty strong {
+  color: #163d52;
+  font-size: 0.95rem;
+}
+.planeaia-session-chat-message {
+  display: grid;
+  gap: 0.25rem;
+  max-width: min(92%, 38rem);
+  border: 1px solid #d7e7ee;
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  color: #304653;
+  line-height: 1.5;
+}
+.planeaia-session-chat-message.is-user {
+  align-self: flex-end;
+  border-color: #c9d7f8;
+  background: #eef4ff;
+}
+.planeaia-session-chat-message.is-assistant {
+  align-self: flex-start;
+}
+.planeaia-session-chat-message.is-pending {
+  background: #f7fbfd;
+}
+.planeaia-session-chat-message p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.planeaia-session-chat-markdown {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+.planeaia-session-chat-markdown p,
+.planeaia-session-chat-markdown h1,
+.planeaia-session-chat-markdown h2,
+.planeaia-session-chat-markdown h3,
+.planeaia-session-chat-markdown h4,
+.planeaia-session-chat-markdown ul,
+.planeaia-session-chat-markdown ol,
+.planeaia-session-chat-markdown blockquote,
+.planeaia-session-chat-markdown pre {
+  margin: 0;
+}
+.planeaia-session-chat-markdown h1,
+.planeaia-session-chat-markdown h2,
+.planeaia-session-chat-markdown h3,
+.planeaia-session-chat-markdown h4 {
+  color: #163d52;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.planeaia-session-chat-markdown ul,
+.planeaia-session-chat-markdown ol {
+  display: grid;
+  gap: 0.25rem;
+  padding-left: 1.2rem;
+}
+.planeaia-session-chat-markdown li {
+  padding-left: 0.1rem;
+}
+.planeaia-session-chat-markdown blockquote {
+  border-left: 3px solid #7aa8bb;
+  padding: 0.3rem 0.65rem;
+  color: #526074;
+  background: #f5fafc;
+}
+.planeaia-session-chat-markdown code {
+  border-radius: 0.25rem;
+  padding: 0.08rem 0.25rem;
+  background: #edf3f6;
+  color: #163d52;
+  font-size: 0.78rem;
+}
+.planeaia-session-chat-markdown pre {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  background: #102a38;
+  color: #e5f4f8;
+}
+.planeaia-session-chat-markdown pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+.planeaia-session-chat-markdown a {
+  color: #2563eb;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+.planeaia-session-chat-message .planeaia-streaming-text {
+  min-height: 0;
+  font-size: 0.84rem;
+}
+.planeaia-session-chat-role {
+  color: #526074;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.planeaia-session-chat-message.is-user .planeaia-session-chat-role {
+  color: #3155a6;
+}
+.planeaia-session-chat-message small {
+  color: #64748b;
+  font-size: 0.7rem;
+}
+.planeaia-session-chat-composer {
+  display: grid;
+  gap: 0.35rem;
+}
+.planeaia-session-chat-composer > label {
+  color: #263244;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.planeaia-session-chat-input-shell {
+  position: relative;
+}
+.planeaia-session-chat-input-shell textarea {
+  min-height: 4.25rem;
+  padding-right: 3.75rem;
+  resize: none;
+}
+.planeaia-session-chat-input-shell .planeaia-ai-composer-send {
+  bottom: 0.5rem;
+}
+.planeaia-session-chat-hint {
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+.planeaia-session-chat-approval {
+  display: grid;
+  gap: 0.45rem;
+  border: 1px solid #c8d8f4;
+  border-radius: 0.75rem;
+  padding: 0.7rem;
+  background: #f5f8ff;
+}
+.planeaia-session-chat-approval > label {
+  color: #1e3a8a;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.planeaia-session-chat-approval textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 5rem;
+  resize: vertical;
+  border: 1px solid #b9c9e9;
+  border-radius: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  background: #fff;
+  color: #1d2735;
+  font: inherit;
+}
+.planeaia-session-chat-approval-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.planeaia-session-chat-approval-actions span {
+  color: #526074;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+.planeaia-approved-plan-dialog {
+  width: min(76rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: min(88vh, 54rem);
+  margin: auto;
+  border: 0;
+  border-radius: 1rem;
+  padding: 0;
+  overflow: hidden;
+  color: #304653;
+  box-shadow: 0 1.5rem 4rem rgb(15 44 60 / 28%);
+}
+.planeaia-approved-plan-dialog::backdrop {
+  background: rgb(10 28 39 / 58%);
+  backdrop-filter: blur(2px);
+}
+.planeaia-approved-plan-dialog-inner {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: min(88vh, 54rem);
+  overflow: hidden;
+  background: #fff;
+}
+.planeaia-approved-plan-modal-body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+  background: #f8fafc;
+}
+.planeaia-approved-plan-dialog .planeaia-dialog-heading {
+  padding: 1.15rem 1.35rem 0.9rem;
+  background: linear-gradient(135deg, #f4fbfd, #ffffff 68%);
+}
+.planeaia-approved-plan-dialog .planeaia-dialog-heading p:last-child {
+  margin: 0.35rem 0 0;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+.planeaia-approved-plan-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  border-top: 1px solid #e3edf1;
+  border-bottom: 1px solid #e3edf1;
+  padding: 0.75rem 1.35rem;
+  background: #fbfdfe;
+  font-size: 0.78rem;
+}
+.planeaia-approved-plan-context strong {
+  flex-basis: 100%;
+  color: #163d52;
+  font-size: 1rem;
+}
+.planeaia-approved-plan-context span {
+  color: #526074;
+}
+.planeaia-approved-plan-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #526074;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.planeaia-approved-plan-version select {
+  min-height: 2rem;
+  border: 1px solid #c9dce5;
+  border-radius: 0.45rem;
+  padding: 0.25rem 0.45rem;
+  background: #fff;
+  color: #304653;
+  font: inherit;
+}
+.planeaia-approved-plan-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(15rem, 0.75fr);
+  gap: 1rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 1rem 1.35rem;
+  background: #f8fafc;
+}
+.planeaia-approved-plan-body > .planeaia-approved-plan-section,
+.planeaia-approved-plan-sidebar {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+}
+.planeaia-approved-plan-section {
+  min-width: 0;
+  border: 1px solid #dce8ee;
+  border-radius: 0.85rem;
+  padding: 0.95rem;
+  background: #fff;
+}
+.planeaia-approved-plan-sidebar {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.planeaia-approved-plan-agenda-list {
+  display: grid;
+  gap: 0.45rem;
+  max-height: 13rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+.planeaia-approved-plan-agenda-list article {
+  display: grid;
+  gap: 0.15rem;
+  border-left: 3px solid #7aa8bb;
+  padding: 0.35rem 0.5rem;
+  background: #f5fafc;
+}
+.planeaia-approved-plan-agenda-list strong,
+.planeaia-approved-plan-list strong {
+  color: #163d52;
+  font-size: 0.76rem;
+}
+.planeaia-approved-plan-agenda-list span {
+  color: #526074;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.planeaia-approved-plan-list {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+.planeaia-approved-plan-list ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: #526074;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.planeaia-approved-plan-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.planeaia-approved-plan-tags span {
+  border: 1px solid #c9dce5;
+  border-radius: 999px;
+  padding: 0.22rem 0.45rem;
+  background: #f8fcfd;
+  color: #304653;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.planeaia-approved-plan-resource-options {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 9rem;
+  overflow-y: auto;
+  margin-bottom: 0.6rem;
+  padding-right: 0.2rem;
+}
+.planeaia-approved-plan-resource-options label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  color: #526074;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.planeaia-approved-plan-resource-options input {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.08rem;
+  accent-color: #2563eb;
+}
+.planeaia-approved-plan-section textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.55rem;
+  resize: vertical;
+  border: 1px solid #c9dce5;
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  background: #fff;
+  color: #304653;
+  font: inherit;
+}
+.planeaia-approved-plan-section textarea:focus-visible,
+.planeaia-approved-plan-version select:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 25%);
+  outline-offset: 2px;
+}
+.planeaia-approved-plan-section h3 {
+  margin: 0.15rem 0 0.75rem;
+  color: #163d52;
+  font-size: 1rem;
+}
+.planeaia-approved-plan-section > p:last-child {
+  margin: 0;
+  color: #304653;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.planeaia-approved-plan-section .planeaia-session-chat-markdown {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0.25rem;
+}
+.planeaia-approved-plan-section.is-additional {
+  align-self: start;
+  border-color: #c8d8f4;
+  background: #f8fbff;
+}
+.planeaia-approved-plan-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  border-top: 1px solid #e3edf1;
+  padding: 0.8rem 1.35rem;
+  background: #fff;
+}
+.planeaia-approved-plan-dialog .planeaia-dialog-actions {
+  justify-content: flex-end;
+  border-top: 1px solid #e3edf1;
+  padding: 0.8rem 1.35rem;
+  background: #fff;
+}
+@media (max-width: 760px) {
+  .planeaia-approved-plan-body {
+    grid-template-columns: 1fr;
+  }
+  .planeaia-approved-plan-section .planeaia-session-chat-markdown {
+    max-height: none;
+  }
+}
+.planeaia-session-status.is-planned {
+  border-color: #93c5fd;
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.planeaia-session-card.is-planned {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+.planeaia-ai-response-space {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  min-height: 8rem;
+  border: 1px dashed #b9d0dc;
+  border-radius: 0.75rem;
+  padding: 0.65rem;
+  background: #fbfdfe;
+}
+.planeaia-ai-response-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid #e0ebf0;
+  padding-bottom: 0.55rem;
+}
+.planeaia-ai-response-heading h4 {
+  margin: 0;
+  color: #163d52;
+}
+.planeaia-ai-response-heading span {
+  color: #526074;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.planeaia-ai-response-empty {
+  align-self: center;
+  margin: 0;
+  color: #64748b;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.planeaia-streaming-text {
+  min-height: 3rem;
+  margin: 0;
+  color: #304653;
+  font-size: 0.84rem;
+  line-height: 1.65;
+}
+.planeaia-streaming-text span {
+  transition: color 700ms ease, opacity 700ms ease;
+}
+.planeaia-streaming-text span.is-new {
+  color: #2563eb;
+}
+.planeaia-streaming-text.is-pending {
+  color: #526074;
+}
+.planeaia-streaming-caret {
+  display: inline-block;
+  width: 0.12rem;
+  height: 1.05em;
+  margin-left: 0.25rem;
+  vertical-align: -0.15em;
+  background: #2563eb;
+  animation: planeaia-streaming-caret 900ms step-end infinite;
+}
+@keyframes planeaia-streaming-caret {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .planeaia-streaming-text span,
+  .planeaia-streaming-caret {
+    animation: none;
+    transition: none;
+  }
+}
+.planeaia-ai-notebook-result {
+  display: grid;
+  gap: 0.45rem;
+  border-top: 1px solid #dce8ee;
+  padding-top: 0.85rem;
+}
+.planeaia-ai-notebook-result > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.planeaia-ai-notebook-result h4 {
+  margin: 0.35rem 0 0;
+  color: #163d52;
+}
+.planeaia-ai-notebook-result p {
+  margin: 0;
+  color: #3d5360;
+  line-height: 1.45;
+}
+.planeaia-ai-notebook-result ol {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.planeaia-ai-notebook-result li {
+  display: grid;
+  gap: 0.12rem;
+  color: #304653;
+}
+.planeaia-ai-notebook-result li small {
+  color: #64748b;
+}
+/* RATIO modal foundation: centered, layered and consistent across native dialogs. */
+dialog {
+  box-sizing: border-box;
+  margin: auto;
+  max-width: calc(100vw - 2rem);
+}
+dialog::backdrop {
+  background: rgb(15 23 42 / 54%);
+  backdrop-filter: blur(3px);
+}
+.curricia-modal-backdrop {
+  backdrop-filter: blur(3px);
+}
+.curricia-modal,
+dialog {
+  box-shadow: 0 24px 72px rgb(15 23 42 / 24%);
+}
 .button-danger {
   border-color: #be123c;
   color: #9f1239;
@@ -621,6 +1603,23 @@
   }
   .planeaia-dialog-actions .button {
     width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .planeaia-class-plan-dialog {
+    max-height: calc(100dvh - 1rem);
+  }
+  .planeaia-class-plan-layout {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .planeaia-class-plan-agenda,
+  .planeaia-ai-notebook {
+    min-height: 18rem;
+  }
+  .planeaia-class-plan-agenda-scroll {
+    max-height: 24rem;
   }
 }
 
@@ -1026,6 +2025,7 @@
     flex-direction: column;
   }
 }
+
 @media (max-width: 560px) {
   .planeaia-planning-fields {
     grid-template-columns: 1fr;
@@ -1039,6 +2039,365 @@
     max-width: none;
     width: 100%;
   }
+}
+
+/* PlaneaIA: workspace tabbed de seguimiento y preparación */
+.planeaia-session-tabs {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  border: 1px solid #dfe5ee;
+  border-radius: 1.25rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  background: #fff;
+  box-shadow: 0 18px 45px rgba(20, 34, 61, 0.07);
+}
+.planeaia-teacher-overview {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  border: 1px solid #d7e7ee;
+  border-radius: 1rem;
+  padding: clamp(1rem, 2vw, 1.35rem);
+  background: linear-gradient(135deg, #f5fbfd 0%, #ffffff 68%);
+  box-shadow: 0 12px 30px rgb(20 60 80 / 7%);
+}
+.planeaia-teacher-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.planeaia-teacher-view > .module-workspace-hero { order: 0; }
+.planeaia-teacher-view > .curricia-context-panel { order: 1; }
+.planeaia-teacher-view > .planeaia-teacher-overview { order: 2; }
+.planeaia-teacher-view > .planeaia-weekly-schedule { order: 3; }
+.planeaia-teacher-view > .planeaia-availability-table-grid { order: 4; }
+.planeaia-teacher-view > .planeaia-session-tabs { order: 5; }
+.planeaia-teacher-view > .planeaia-proposal-empty { order: 6; }
+.planeaia-teacher-overview-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.planeaia-teacher-overview-heading h2 {
+  margin: 0.2rem 0 0.3rem;
+  color: #163d52;
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+}
+.planeaia-teacher-overview-heading p:not(.eyebrow) {
+  margin: 0;
+  color: #526074;
+  font-size: 0.84rem;
+}
+.planeaia-teacher-overview-period {
+  flex: 0 0 auto;
+  border: 1px solid #c9dce5;
+  border-radius: 999px;
+  padding: 0.45rem 0.7rem;
+  background: #fff;
+  color: #24556d;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.planeaia-teacher-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+.planeaia-teacher-metrics > div {
+  display: grid;
+  gap: 0.3rem;
+  min-height: 4.4rem;
+  border: 1px solid #dce8ee;
+  border-radius: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  background: rgb(255 255 255 / 82%);
+}
+.planeaia-teacher-metrics span {
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.planeaia-teacher-metrics strong {
+  color: #163d52;
+  font-size: 1.05rem;
+}
+.planeaia-teacher-metrics > div.is-ready strong {
+  color: #166534;
+  font-size: 0.9rem;
+}
+.planeaia-teacher-metrics > div.is-pending strong {
+  color: #9a3412;
+  font-size: 0.9rem;
+}
+@media (max-width: 760px) {
+  .planeaia-teacher-overview-heading {
+    flex-direction: column;
+  }
+  .planeaia-teacher-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .planeaia-teacher-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+.planeaia-session-tabs-heading,
+.planeaia-week-selector,
+.planeaia-session-picker {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.planeaia-session-tabs-heading h2,
+.planeaia-week-selector h3 {
+  margin: 0.2rem 0 0.35rem;
+  color: #182338;
+}
+.planeaia-session-tabs-heading p:not(.eyebrow) {
+  max-width: 52rem;
+  margin: 0;
+  color: #64748b;
+}
+.planeaia-period-chip,
+.planeaia-session-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 0.42rem 0.7rem;
+  background: #edf4ff;
+  color: #2456a6;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.planeaia-session-tabs-list {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  border-bottom: 1px solid #e5eaf1;
+}
+.planeaia-session-tabs-list button {
+  min-height: 44px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 0.65rem 0.85rem;
+  background: transparent;
+  color: #64748b;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.planeaia-session-tabs-list button:hover,
+.planeaia-session-tabs-list button:focus-visible,
+.planeaia-session-tabs-list button.is-active {
+  border-bottom-color: var(--workspace-accent, #2563eb);
+  color: #172554;
+}
+.planeaia-session-tab-panel {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.planeaia-session-picker {
+  align-items: end;
+  border-radius: 0.9rem;
+  padding: 0.9rem;
+  background: #f7f9fc;
+}
+.planeaia-session-picker label,
+.planeaia-week-selector label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: min(100%, 24rem);
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.planeaia-session-picker select,
+.planeaia-week-selector select {
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.65rem;
+  padding: 0 0.7rem;
+  background: #fff;
+  color: #1e293b;
+  font: inherit;
+}
+.planeaia-session-context {
+  display: grid;
+  gap: 0.25rem;
+  align-self: center;
+  color: #64748b;
+  text-align: right;
+}
+.planeaia-session-context strong {
+  color: #172033;
+}
+.planeaia-inline-agenda {
+  overflow: hidden;
+}
+.planeaia-inline-plan-layout .planeaia-ai-selection-context > span {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid #c9e0ea;
+  border-radius: 999px;
+  padding: 0.22rem 0.5rem;
+  background: #fff;
+  color: #304653;
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+.planeaia-inline-agenda-scroll {
+  max-height: min(27rem, 48dvh);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.planeaia-agenda-detail-table {
+  width: 100%;
+  min-width: 32rem;
+}
+.planeaia-agenda-detail-table th,
+.planeaia-agenda-detail-table td {
+  vertical-align: top;
+}
+.planeaia-agenda-detail-table th:first-child,
+.planeaia-agenda-detail-table td:first-child {
+  width: 3.5rem;
+  min-width: 3.5rem;
+  text-align: center;
+}
+.planeaia-agenda-detail-table th:nth-child(2),
+.planeaia-agenda-detail-table td:nth-child(2) {
+  min-width: 18rem;
+}
+.planeaia-agenda-detail-table td > span,
+.planeaia-agenda-detail-table td > strong {
+  display: block;
+}
+.planeaia-agenda-detail-table td > strong {
+  margin-bottom: 0.25rem;
+  color: #172033;
+  font-size: 0.78rem;
+}
+.planeaia-agenda-detail-table td > span {
+  color: #475569;
+  line-height: 1.4;
+}
+.planeaia-agenda-detail-table td small {
+  display: inline-block;
+  margin-top: 0.35rem;
+  border-radius: 0.35rem;
+  padding: 0.18rem 0.35rem;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.planeaia-inline-plan-layout {
+  align-items: stretch;
+}
+.planeaia-inline-plan-layout .planeaia-class-plan-agenda,
+.planeaia-inline-plan-layout .planeaia-ai-notebook {
+  min-height: 27rem;
+}
+.planeaia-week-selector {
+  align-items: end;
+  border-bottom: 1px solid #e5eaf1;
+  padding-bottom: 1rem;
+}
+.planeaia-session-week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.85rem;
+}
+.planeaia-session-card {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+  border: 1px solid #dfe5ee;
+  border-left: 4px solid #f59e0b;
+  border-radius: 0.9rem;
+  padding: 1rem;
+  background: #fffdf7;
+}
+.planeaia-session-card.is-completed {
+  border-left-color: #16a34a;
+  background: #f7fff9;
+}
+.planeaia-session-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.planeaia-session-status.is-pending {
+  background: #fff3d6;
+  color: #9a5b00;
+}
+.planeaia-session-status.is-completed {
+  background: #dcfce7;
+  color: #166534;
+}
+.planeaia-session-card h4 {
+  margin: 0;
+  color: #172033;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.planeaia-session-card p {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.86rem;
+}
+.planeaia-session-card .button {
+  justify-self: start;
+  margin-top: 0.35rem;
+}
+@media (max-width: 700px) {
+  .planeaia-session-tabs-heading,
+  .planeaia-session-picker,
+  .planeaia-week-selector {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .planeaia-period-chip {
+    align-self: flex-start;
+  }
+  .planeaia-session-context {
+    text-align: left;
+  }
+  .planeaia-session-picker label,
+  .planeaia-week-selector label {
+    min-width: 0;
+  }
+}
+
+/* La agenda compacta no debe heredar el ancho mínimo de las tablas SyllabIA
+   de diez columnas. */
+.planeaia-session-tabs .planeaia-agenda-detail-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.planeaia-session-tabs .planeaia-agenda-detail-table th:first-child,
+.planeaia-session-tabs .planeaia-agenda-detail-table td:first-child {
+  width: 4.5rem;
+  min-width: 4.5rem;
+}
+.planeaia-session-tabs .planeaia-agenda-detail-table th:nth-child(2),
+.planeaia-session-tabs .planeaia-agenda-detail-table td:nth-child(2) {
+  width: auto;
+  min-width: 0;
 }
 @media (max-width: 560px) {
   .planeaia-material-card {
@@ -1907,6 +3266,31 @@
   display: block;
   margin-top: 0.2rem;
   color: #64748b;
+}
+.planeaia-resource-table th:nth-child(1),
+.planeaia-resource-table td:nth-child(1) {
+  width: 40%;
+}
+.planeaia-resource-table th:nth-child(2),
+.planeaia-resource-table td:nth-child(2) {
+  width: 20%;
+}
+.planeaia-resource-table th:nth-child(3),
+.planeaia-resource-table td:nth-child(3) {
+  width: 18%;
+}
+.planeaia-resource-table th:nth-child(4),
+.planeaia-resource-table td:nth-child(4) {
+  width: 22%;
+}
+.planeaia-resource-table td:nth-child(4) .planeaia-table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  max-width: 100%;
+}
+.planeaia-resource-table td:nth-child(4) .planeaia-table-icon-button {
+  flex: 0 0 44px;
 }
 .planeaia-inventory-backdrop {
   position: fixed;
@@ -17303,6 +18687,278 @@ h3 {
   }
 }
 
+/* TableGrid RATIO: disponibilidad con filtros, ordenamiento y scroll interno. */
+.planeaia-availability-toolbar {
+  align-items: end;
+  flex-wrap: wrap;
+}
+.planeaia-availability-toolbar > label {
+  flex: 1 1 22rem;
+}
+.planeaia-availability-table-controls {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: end;
+  gap: 0.55rem;
+}
+.planeaia-availability-table-controls label {
+  min-width: min(12rem, 100%);
+}
+.planeaia-availability-toolbar select,
+.planeaia-table-pagination select {
+  min-height: 44px;
+  border: 1px solid #c8cfda;
+  border-radius: 0.65rem;
+  background: #fff;
+  padding: 0.65rem 0.75rem;
+  color: #263244;
+  font: inherit;
+}
+.planeaia-availability-toolbar select:focus-visible,
+.planeaia-table-pagination select:focus-visible {
+  outline: 3px solid #7c3aed;
+  outline-offset: 2px;
+}
+.planeaia-availability-table-wrap {
+  max-height: min(38rem, 60dvh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  border: 1px solid #d9dee8;
+  border-radius: 0.8rem;
+}
+.planeaia-availability-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f7f8fb;
+}
+.planeaia-availability-table th,
+.planeaia-availability-table td {
+  cursor: default;
+}
+.planeaia-table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+  color: #64748b;
+  font-size: 0.86rem;
+}
+.planeaia-table-pagination > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #475569;
+  font-weight: 700;
+}
+.planeaia-table-pagination select {
+  min-height: 40px;
+  padding: 0.45rem 0.6rem;
+}
+.planeaia-table-pagination-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.planeaia-table-pagination-actions .planeaia-table-icon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.planeaia-table-icon-button:hover:not(:disabled) {
+  border-color: #7c3aed;
+  background: #faf8ff;
+}
+@media (max-width: 760px) {
+  .planeaia-availability-table-controls {
+    width: 100%;
+  }
+  .planeaia-availability-table-controls label {
+    flex: 1 1 auto;
+  }
+  .planeaia-table-pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .planeaia-table-pagination > label,
+  .planeaia-table-pagination-actions {
+    justify-content: space-between;
+  }
+}
+
+/* PlaneaIA visual refinement: filters stay in one deliberate responsive row. */
+.planeaia-inventory-filter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(11rem, 0.8fr) minmax(11rem, 0.8fr);
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1rem 0 0.75rem;
+}
+.planeaia-inventory-filter-row .planeaia-inventory-search,
+.planeaia-inventory-filter-field {
+  min-width: 0;
+  margin: 0;
+}
+.planeaia-inventory-filter-field {
+  display: grid;
+  gap: 0.35rem;
+  color: #263244;
+  font-weight: 700;
+}
+.planeaia-inventory-filter-field select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #c8cfda;
+  border-radius: 0.65rem;
+  background: #fff;
+  padding: 0.65rem 0.75rem;
+  color: #1d2735;
+  font: inherit;
+}
+.planeaia-inventory-filter-field select:focus-visible {
+  outline: 3px solid #7c3aed;
+  outline-offset: 2px;
+}
+.planeaia-availability-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+  align-items: end;
+  gap: 0.75rem;
+}
+.planeaia-availability-toolbar > label {
+  width: min(28rem, 100%);
+  min-width: 0;
+  flex: none;
+}
+.planeaia-availability-table-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: end;
+  gap: 0.55rem;
+  width: 100%;
+  min-width: 0;
+}
+.planeaia-availability-table-controls label {
+  min-width: 0;
+}
+.planeaia-availability-table-controls .planeaia-table-icon-button {
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+.planeaia-availability-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  min-height: 13rem;
+  padding: 2rem 1.25rem;
+  background: linear-gradient(180deg, #faf8ff 0%, #fff 100%);
+}
+.planeaia-availability-empty > svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: #7c3aed;
+}
+.planeaia-availability-empty strong,
+.planeaia-availability-empty p {
+  max-width: 48rem;
+  margin: 0;
+}
+.planeaia-availability-empty p {
+  color: #64748b;
+}
+.planeaia-empty-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  margin-top: 0.35rem;
+}
+.planeaia-empty-action svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.planeaia-availability-table th:nth-child(1),
+.planeaia-availability-table td:nth-child(1) {
+  width: 20%;
+}
+.planeaia-availability-table th:nth-child(2),
+.planeaia-availability-table td:nth-child(2) {
+  width: 22%;
+}
+.planeaia-availability-table th:nth-child(3),
+.planeaia-availability-table td:nth-child(3) {
+  width: 16%;
+}
+.planeaia-availability-table th:nth-child(4),
+.planeaia-availability-table td:nth-child(4) {
+  width: 10%;
+}
+.planeaia-availability-table th:nth-child(5),
+.planeaia-availability-table td:nth-child(5) {
+  width: 8%;
+}
+.planeaia-availability-table th:nth-child(6),
+.planeaia-availability-table td:nth-child(6) {
+  width: 24%;
+}
+.planeaia-availability-table td:nth-child(6) {
+  vertical-align: middle;
+}
+.planeaia-availability-table td:nth-child(6) .planeaia-table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  max-width: 100%;
+}
+.planeaia-availability-table td:nth-child(6) .planeaia-table-icon-button {
+  flex: 0 0 44px;
+}
+.planeaia-availability-table td a {
+  color: #5b21b6;
+  overflow-wrap: anywhere;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.16em;
+}
+.planeaia-availability-table .planeaia-dedication-badge,
+.planeaia-availability-table .planeaia-table-status {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+@media (max-width: 900px) {
+  .planeaia-inventory-filter-row {
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 0.75fr);
+  }
+  .planeaia-inventory-filter-row .planeaia-inventory-search {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 620px) {
+  .planeaia-inventory-filter-row {
+    grid-template-columns: 1fr;
+  }
+  .planeaia-inventory-filter-row .planeaia-inventory-search {
+    grid-column: auto;
+  }
+}
+@media (max-width: 760px) {
+  .planeaia-availability-toolbar {
+    grid-template-columns: 1fr;
+  }
+  .planeaia-availability-toolbar > label {
+    width: 100%;
+    max-width: 100%;
+  }
+  .planeaia-availability-table-controls {
+    width: 100%;
+  }
+}
+
 /* Shared sidebar final alignment: the collapse control hugs the rail and
    group arrows remain real, visible buttons while the rail is collapsed. */
 .dashboard-shell-frame .dashboard-sidebar-controls {
@@ -17586,5 +19242,97 @@ h3 {
   .dashboard-shell-frame .dashboard-sidebar-controls {
     right: 10px;
     top: 16px;
+  }
+}
+
+/* PlaneaIA schedule modal: keep the footer visible while each content column
+   absorbs its own overflow. */
+.planeaia-weekly-schedule-dialog {
+  height: min(48rem, calc(100dvh - 2rem));
+}
+.planeaia-weekly-schedule-dialog form {
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  overflow: hidden;
+}
+.planeaia-weekly-schedule-dialog .planeaia-course-listbox {
+  min-height: 5rem;
+  max-height: 7rem;
+}
+.planeaia-weekly-schedule-dialog .planeaia-space-location-fields {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+  width: 100%;
+}
+.planeaia-weekly-schedule-dialog .planeaia-space-location-fields > label {
+  min-width: 0;
+  width: 100%;
+}
+.planeaia-weekly-schedule-dialog .planeaia-space-location-fields > label > select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+.planeaia-weekly-schedule-dialog .planeaia-dialog-layout {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.planeaia-weekly-schedule-dialog .planeaia-dialog-layout > * {
+  min-width: 0;
+}
+.planeaia-weekly-schedule-dialog .planeaia-dialog-layout > .planeaia-dialog-fields {
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+  scrollbar-gutter: stable;
+}
+.planeaia-weekly-schedule-dialog .planeaia-teacher-picker {
+  overflow: hidden;
+}
+.planeaia-weekly-schedule-dialog .planeaia-dialog-actions {
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+.planeaia-weekly-schedule-dialog .planeaia-dialog-actions .button {
+  white-space: normal;
+}
+.planeaia-teacher-search-status {
+  min-height: 1.25rem;
+  margin: 0;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+.planeaia-weekly-schedule-dialog .planeaia-course-listbox,
+.planeaia-weekly-schedule-dialog .planeaia-teacher-listbox {
+  overflow-x: hidden;
+}
+.planeaia-weekly-schedule-dialog .planeaia-course-option {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .planeaia-weekly-schedule-dialog {
+    height: auto;
+  }
+  .planeaia-weekly-schedule-dialog form {
+    grid-template-rows: auto auto auto auto;
+    overflow-y: auto;
+  }
+  .planeaia-weekly-schedule-dialog .planeaia-dialog-layout {
+    overflow: visible;
+  }
+  .planeaia-weekly-schedule-dialog .planeaia-dialog-layout > .planeaia-dialog-fields {
+    overflow: visible;
+    padding-right: 0;
+  }
+  .planeaia-weekly-schedule-dialog .planeaia-space-location-fields {
+    grid-template-columns: 1fr;
   }
 }

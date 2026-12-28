@@ -35,6 +35,15 @@ export function InstitutionSelector({ institutions }: { institutions: Institutio
       setSearchResults(institutions);
       return;
     }
+
+    // La pantalla ya recibe todas las IES accesibles para la cuenta. Esto evita
+    // depender de una ruta de búsqueda reservada para operadores de plataforma
+    // y permite que docentes y demás perfiles encuentren su IES asociada.
+    if (institutions.length > 0) {
+      setSearchResults(institutions);
+      return;
+    }
+
     const currentRequest = ++requestId.current;
     const timer = window.setTimeout(() => {
       startSearch(async () => {

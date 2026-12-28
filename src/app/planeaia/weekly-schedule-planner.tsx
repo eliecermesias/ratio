@@ -21,6 +21,7 @@ type Space = {
   name: string;
   type: string;
   capacity: number | null;
+  locationLabel: string | null;
 };
 type WeeklySchedule = {
   id: number;
@@ -37,6 +38,7 @@ type WeeklySchedule = {
   groupCode: string | null;
   locationLabel: string | null;
   resourceLabel: string | null;
+  sessionLink: string | null;
   modality: string;
   status: "DRAFT" | "PUBLISHED";
 };
@@ -178,6 +180,7 @@ export function PlaneaIAWeeklySchedulePlanner({
   period,
   periods,
   courses,
+  teachers,
   spaces,
   schedules,
   canManage,
@@ -193,6 +196,7 @@ export function PlaneaIAWeeklySchedulePlanner({
     status: "PLANNED" | "OPEN";
   }>;
   courses: Course[];
+  teachers: Teacher[];
   spaces: Space[];
   schedules: WeeklySchedule[];
   canManage: boolean;
@@ -211,14 +215,16 @@ export function PlaneaIAWeeklySchedulePlanner({
   const [courseId, setCourseId] = useState("");
   const [courseQuery, setCourseQuery] = useState("");
   const [teacherId, setTeacherId] = useState("");
-  const [availableTeachers, setAvailableTeachers] = useState<Teacher[]>([]);
+  const [availableTeachers, setAvailableTeachers] = useState<Teacher[]>(teachers);
   const [teacherQuery, setTeacherQuery] = useState("");
   const [availableSpaceIds, setAvailableSpaceIds] = useState<number[]>(
     spaces.map((space) => space.id),
   );
+  const [buildingFilter, setBuildingFilter] = useState("");
   const [spaceId, setSpaceId] = useState("");
   const [groupCode, setGroupCode] = useState("");
   const [resourceLabel, setResourceLabel] = useState("");
+  const [sessionLink, setSessionLink] = useState("");
   const [modality, setModality] = useState("Presencial");
   const [slotConflicts, setSlotConflicts] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -237,6 +243,27 @@ export function PlaneaIAWeeklySchedulePlanner({
     [],
   );
   const selectedSpace = spaces.find((space) => String(space.id) === spaceId);
+  const buildingOptions = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          spaces
+            .map((space) => space.locationLabel?.trim())
+            .filter((location): location is string => Boolean(location)),
+        ),
+      ).sort((left, right) => left.localeCompare(right, "es-CO")),
+    [spaces],
+  );
+  const filteredSpaces = useMemo(
+    () =>
+      spaces.filter(
+        (space) =>
+          availableSpaceIds.includes(space.id) &&
+          (!buildingFilter || space.locationLabel === buildingFilter),
+      ),
+    [availableSpaceIds, buildingFilter, spaces],
+  );
+  const isRemoteModality = modality !== "Presencial";
   const selectedCourse = courses.find(
     (course) => String(course.id) === courseId,
   );
@@ -311,13 +338,19 @@ export function PlaneaIAWeeklySchedulePlanner({
               email: schedule.teacherEmail,
             },
           ]
-        : [],
+        : teachers,
     );
     setTeacherQuery("");
     setAvailableSpaceIds(spaces.map((space) => space.id));
     setSpaceId(schedule?.spaceId ? String(schedule.spaceId) : "");
+    setBuildingFilter(
+      schedule?.spaceId
+        ? spaces.find((space) => space.id === schedule.spaceId)?.locationLabel ?? ""
+        : "",
+    );
     setGroupCode(schedule?.groupCode ?? "");
     setResourceLabel(schedule?.resourceLabel ?? "");
+    setSessionLink(schedule?.sessionLink ?? "");
     setModality(schedule?.modality ?? "Presencial");
     setSlotConflicts([]);
     setModalOpen(true);
@@ -377,6 +410,14 @@ export function PlaneaIAWeeklySchedulePlanner({
     }
   }
 
+  useEffect(() => {
+    if (!modalOpen || !slot || !courseId) return;
+    void searchAvailableTeachers();
+    // The search is intentionally refreshed only when the scheduling slot or
+    // course changes; selecting a teacher must not clear the current choice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalOpen, courseId, slot?.dayOfWeek, slot?.startMinute, slot?.endMinute]);
+
   async function assign() {
     if (
       !slot ||
@@ -398,8 +439,16 @@ export function PlaneaIAWeeklySchedulePlanner({
       form.set("startDate", period.startsOn);
       form.set("endDate", period.endsOn);
       form.set("groupCode", groupCode);
-      form.set("spaceId", spaceId);
-      form.set("locationLabel", selectedSpace?.name ?? "");
+      form.set("spaceId", isRemoteModality ? "" : spaceId);
+      form.set(
+        "locationLabel",
+        isRemoteModality
+          ? ""
+          : [selectedSpace?.locationLabel, selectedSpace?.name]
+              .filter(Boolean)
+              .join(" · "),
+      );
+      form.set("sessionLink", isRemoteModality ? sessionLink : "");
       form.set("resourceLabel", resourceLabel);
       form.set("modality", modality);
       if (editingSchedule) form.set("scheduleId", String(editingSchedule.id));
@@ -481,11 +530,12 @@ export function PlaneaIAWeeklySchedulePlanner({
         <div>
           <p className="eyebrow">PlaneaIA · programación semanal</p>
           <h2 id="planeaia-weekly-schedule-title">
-            Horarios de la malla publicada
+            {canManage ? "Horarios de la malla publicada" : "Mi horario semanal"}
           </h2>
           <p>
-            Semana genérica. Haz doble clic sobre una franja para buscar
-            docentes disponibles y asignar un curso.
+            {canManage
+              ? "Semana genérica. Haz doble clic sobre una franja para buscar docentes disponibles y asignar un curso."
+              : "Semana genérica de consulta. Revisa tus cursos, horarios y espacios asignados en el período."}
           </p>
         </div>
         <label className="planeaia-week-period-picker">
@@ -509,7 +559,7 @@ export function PlaneaIAWeeklySchedulePlanner({
       </div>
       {!canManage ? (
         <p className="planeaia-panel-helper">
-          Vista de consulta. La asignación corresponde al director de programa.
+          Vista de consulta docente. La asignación y los cambios corresponden al director de programa.
         </p>
       ) : null}
       <div
@@ -539,11 +589,12 @@ export function PlaneaIAWeeklySchedulePlanner({
                     onDoubleClick={(event) =>
                       openSlot(day, event.currentTarget, hour)
                     }
-                    aria-label={`${dayLabels[day]} ${clock(hour)}. Doble clic para programar`}
+                    aria-label={`${dayLabels[day]} ${clock(hour)}${canManage ? ". Doble clic para programar" : ". Franja de consulta"}`}
                   />
                 ))}
                 {dayScheduleBlocks.map((block) => {
-                  const isExpanded = expandedBlockKey === block.key;
+                  const blockInstanceKey = `${period.id}-${day}-${block.key}`;
+                  const isExpanded = expandedBlockKey === blockInstanceKey;
                   const isSingle =
                     block.schedules.length === 1 && block.laneCount === 1;
                   const top =
@@ -568,12 +619,12 @@ export function PlaneaIAWeeklySchedulePlanner({
                             }),
                         zIndex: isExpanded ? 10 : 2,
                       }}
-                      key={block.key}
+                      key={blockInstanceKey}
                     >
                       <summary
                         onClick={(event) => {
                           event.preventDefault();
-                          setExpandedBlockKey(isExpanded ? null : block.key);
+                          setExpandedBlockKey(isExpanded ? null : blockInstanceKey);
                         }}
                       >
                         <strong className="planeaia-week-block-label">
@@ -705,6 +756,7 @@ export function PlaneaIAWeeklySchedulePlanner({
                     onChange={(event) => {
                       setCourseQuery(event.target.value);
                       setCourseId("");
+                      setTeacherId("");
                     }}
                     placeholder="Escriba el nombre o código del curso"
                     required
@@ -786,41 +838,90 @@ export function PlaneaIAWeeklySchedulePlanner({
                   />
                 </label>
                 <label>
-                  Espacio
-                  <select
-                    value={spaceId}
-                    onChange={(event) => setSpaceId(event.target.value)}
-                  >
-                    <option value="">Sin espacio seleccionado</option>
-                    {spaces
-                      .filter((space) => availableSpaceIds.includes(space.id))
-                      .map((space) => (
-                        <option value={space.id} key={space.id}>
-                          {space.name}
-                          {space.capacity ? ` · ${space.capacity} cupos` : ""}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <label>
-                  Recurso principal
-                  <input
-                    value={resourceLabel}
-                    onChange={(event) => setResourceLabel(event.target.value)}
-                    placeholder="Software, instrumento o audiovisual"
-                  />
-                </label>
-                <label>
                   Modalidad
                   <select
                     value={modality}
-                    onChange={(event) => setModality(event.target.value)}
+                    onChange={(event) => {
+                      const nextModality = event.target.value;
+                      setModality(nextModality);
+                      if (nextModality === "Presencial") {
+                        setSessionLink("");
+                      } else {
+                        setBuildingFilter("");
+                        setSpaceId("");
+                      }
+                    }}
                   >
                     <option>Presencial</option>
+                    <option>Remota</option>
                     <option>Virtual</option>
                     <option>Híbrida</option>
                   </select>
                 </label>
+                {isRemoteModality ? (
+                  <label className="planeaia-wide-field">
+                    Enlace de la sesión
+                    <input
+                      type="url"
+                      value={sessionLink}
+                      onChange={(event) => setSessionLink(event.target.value)}
+                      placeholder="https://..."
+                      required
+                    />
+                    <small>Usa el enlace de Meet, Teams, Zoom u otra plataforma institucional.</small>
+                  </label>
+                ) : (
+                  <div className="planeaia-space-location-fields planeaia-wide-field">
+                    <label>
+                      Edificio
+                      <select
+                        value={buildingFilter}
+                        onChange={(event) => {
+                          const nextBuilding = event.target.value;
+                          setBuildingFilter(nextBuilding);
+                          if (
+                            spaceId &&
+                            !spaces.some(
+                              (space) =>
+                                space.id === Number(spaceId) &&
+                                space.locationLabel === nextBuilding,
+                            )
+                          )
+                            setSpaceId("");
+                        }}
+                        required
+                      >
+                        <option value="">Selecciona un edificio</option>
+                        {buildingOptions.map((building) => (
+                          <option value={building} key={building}>
+                            {building}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Espacio
+                      <select
+                        value={spaceId}
+                        onChange={(event) => setSpaceId(event.target.value)}
+                        required
+                        disabled={!buildingFilter}
+                      >
+                        <option value="">
+                          {buildingFilter
+                            ? "Selecciona un aula o laboratorio"
+                            : "Primero selecciona un edificio"}
+                        </option>
+                        {filteredSpaces.map((space) => (
+                          <option value={space.id} key={space.id}>
+                            {space.name}
+                            {space.capacity ? ` · ${space.capacity} cupos` : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                )}
               </div>
               <section
                 className="planeaia-teacher-picker"
@@ -888,14 +989,15 @@ export function PlaneaIAWeeklySchedulePlanner({
                     </p>
                   ) : null}
                 </div>
-                <button
-                  type="button"
-                  className="button button-secondary planeaia-teacher-search-button"
-                  onClick={() => void searchAvailableTeachers()}
-                  disabled={searching || busy}
-                >
-                  {searching ? "Buscando…" : "Actualizar docentes disponibles"}
-                </button>
+                <p className="planeaia-teacher-search-status" role="status" aria-live="polite">
+                  {searching
+                    ? "Buscando docentes disponibles…"
+                    : courseId
+                      ? filteredTeachers.length
+                        ? "Docentes disponibles para la franja."
+                        : "No hay docentes disponibles para la franja."
+                      : "Selecciona un curso para consultar docentes disponibles."}
+                </p>
               </section>
             </div>
             {slotConflicts.length ? (
@@ -917,6 +1019,14 @@ export function PlaneaIAWeeklySchedulePlanner({
                   Desasignar docente
                 </button>
               ) : null}
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={closeDialog}
+                disabled={busy}
+              >
+                Cancelar
+              </button>
               <button
                 type="submit"
                 className="button"

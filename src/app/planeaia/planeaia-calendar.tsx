@@ -1,10 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowUpIcon } from "@heroicons/react/24/solid";
 
 type CalendarEvent = {
   id: string;
   title: string;
+  programId?: number;
+  courseId?: number;
+  academicPeriodId?: number;
+  scheduleId?: number;
+  teachingAssignmentId?: number | null;
+  groupCode?: string | null;
+  courseCode?: string;
+  courseCredits?: number;
+  agenda?: CalendarAgendaItem[];
   start: string;
   end?: string;
   description?: string;
@@ -13,6 +23,100 @@ type CalendarEvent = {
   location?: string;
   customFields?: Record<string, string | number | boolean | null>;
 };
+
+type CalendarAgendaItem = {
+  id: string;
+  position: number;
+  sessionLabel: string;
+  topic: string;
+  week: number | null;
+  complete: boolean;
+  learningOutcomes: string[];
+  activities: string[];
+  resources: string[];
+};
+
+type SessionProposal = {
+  objective: string;
+  pedagogicalRationale?: string;
+  sequence: Array<{
+    order: number;
+    phase?: string;
+    activity: string;
+    minutes: number;
+    methodology: string;
+  }>;
+  materials: string[];
+  formativeAssessment: string;
+  teacherQuestions?: string[];
+  studentEvidence?: string;
+  differentiation?: string[];
+  alternatives?: string[];
+  constraints: string[];
+};
+
+type SessionGenerationResult = {
+  sessionPlanId: number;
+  proposal: {
+    content: SessionProposal;
+    provider: string;
+    usedFallback: boolean;
+  };
+};
+
+function proposalText(result: SessionGenerationResult | null) {
+  if (!result) return "";
+  return [
+    result.proposal.content.pedagogicalRationale ? `Fundamentación pedagógica: ${result.proposal.content.pedagogicalRationale}` : "",
+    result.proposal.content.objective,
+    ...result.proposal.content.sequence.map(
+      (step) => `${step.phase ? `${step.phase}: ` : ""}${step.activity} (${step.minutes} min · ${step.methodology})`,
+    ),
+    result.proposal.content.teacherQuestions?.length ? `Preguntas detonadoras: ${result.proposal.content.teacherQuestions.join("; ")}` : "",
+    result.proposal.content.studentEvidence ? `Evidencia de aprendizaje: ${result.proposal.content.studentEvidence}` : "",
+    result.proposal.content.differentiation?.length ? `Diferenciación: ${result.proposal.content.differentiation.join("; ")}` : "",
+    result.proposal.content.alternatives?.length ? `Alternativas: ${result.proposal.content.alternatives.join("; ")}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+export function PlaneaIAStreamingText({ text }: { text: string }) {
+  const words = useMemo(() => text.trim().split(/\s+/).filter(Boolean), [text]);
+  const [revealed, setRevealed] = useState(0);
+  const streaming = revealed < words.length;
+
+  useEffect(() => {
+    setRevealed(0);
+    if (!words.length) return undefined;
+    const timer = window.setInterval(() => {
+      setRevealed((current) => {
+        const next = Math.min(current + 2, words.length);
+        if (next >= words.length) window.clearInterval(timer);
+        return next;
+      });
+    }, 70);
+    return () => window.clearInterval(timer);
+  }, [words]);
+
+  return (
+    <p className="planeaia-streaming-text" aria-live="polite">
+      {words.slice(0, revealed).map((word, index) => (
+        <span
+          className={
+            streaming && index >= Math.max(0, revealed - 2)
+              ? "is-new"
+              : undefined
+          }
+          key={`${word}-${index}`}
+        >
+          {word}{index < revealed - 1 ? " " : ""}
+        </span>
+      ))}
+      {streaming ? <span className="planeaia-streaming-caret" aria-hidden="true" /> : null}
+    </p>
+  );
+}
 
 type CalendarFieldDefinition = {
   id: string;
@@ -137,6 +241,7 @@ export function PlaneaIACalendar({
   timeZone,
   saveAvailability,
   showAvailabilityEditor = true,
+  generateSessionProposal,
 }: {
   events: CalendarEvent[];
   periods: Array<{
@@ -149,6 +254,9 @@ export function PlaneaIACalendar({
   timeZone: string;
   saveAvailability: (formData: FormData) => Promise<void>;
   showAvailabilityEditor?: boolean;
+  generateSessionProposal?: (
+    formData: FormData,
+  ) => Promise<SessionGenerationResult>;
 }) {
   const selectedPeriod =
     periods.find((period) => period.id === selectedPeriodId) ?? periods[0];
@@ -168,6 +276,20 @@ export function PlaneaIACalendar({
   );
   const [activeDate, setActiveDate] = useState(() => calendarReferenceKey);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [classPlanDialogOpen, setClassPlanDialogOpen] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(
+    null,
+  );
+  const [selectedAgendaIds, setSelectedAgendaIds] = useState<string[]>([]);
+  const [agentInstruction, setAgentInstruction] = useState("");
+  const [agentBusy, setAgentBusy] = useState(false);
+  const [agentMessage, setAgentMessage] = useState("");
+  const [generatedSession, setGeneratedSession] =
+    useState<SessionGenerationResult | null>(null);
+  const agentResponseText = useMemo(
+    () => proposalText(generatedSession),
+    [generatedSession],
+  );
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState("");
@@ -187,10 +309,18 @@ export function PlaneaIACalendar({
     Record<string, string | number | boolean>
   >({});
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const classPlanDialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
+  const classPlanOpenerRef = useRef<HTMLElement | null>(null);
   const days = useMemo(() => monthDays(month), [month]);
   const activeEvents = events.filter(
     (event) => event.start.slice(0, 10) === activeDate,
+  );
+  const selectedAgendaItems = useMemo(
+    () =>
+      selectedEvent?.agenda?.filter((item) => selectedAgendaIds.includes(item.id)) ??
+      [],
+    [selectedAgendaIds, selectedEvent],
   );
   const activeDateLabel = fullDateFormatter.format(parseDate(activeDate));
 
@@ -200,6 +330,12 @@ export function PlaneaIACalendar({
     if (dialogOpen && !dialog.open) dialog.showModal();
     if (!dialogOpen && dialog.open) dialog.close();
   }, [dialogOpen]);
+
+  useEffect(() => {
+    const dialog = classPlanDialogRef.current;
+    if (!dialog) return;
+    if (classPlanDialogOpen && !dialog.open) dialog.showModal();
+  }, [classPlanDialogOpen]);
 
   useEffect(() => {
     const referenceDate = parseDate(calendarReferenceKey);
@@ -229,6 +365,68 @@ export function PlaneaIACalendar({
       return;
     setDialogOpen(false);
     requestAnimationFrame(() => openerRef.current?.focus());
+  }
+
+  function openClassPlan(event: CalendarEvent, opener: HTMLElement) {
+    classPlanOpenerRef.current = opener;
+    setSelectedEvent(event);
+    setSelectedAgendaIds([]);
+    setAgentInstruction("");
+    setAgentMessage("");
+    setGeneratedSession(null);
+    setClassPlanDialogOpen(true);
+  }
+
+  function closeClassPlan() {
+    setClassPlanDialogOpen(false);
+    requestAnimationFrame(() => classPlanOpenerRef.current?.focus());
+  }
+
+  async function prepareSessionWithAgent() {
+    if (!generateSessionProposal || !selectedEvent) return;
+    if (!selectedAgendaIds.length) {
+      setAgentMessage("Selecciona al menos una temática de la agenda.");
+      return;
+    }
+    if (
+      !selectedEvent.programId ||
+      !selectedEvent.courseId ||
+      !selectedEvent.academicPeriodId ||
+      !selectedEvent.scheduleId
+    ) {
+      setAgentMessage("La sesión no tiene un contexto académico completo.");
+      return;
+    }
+    setAgentBusy(true);
+    setAgentMessage("");
+    try {
+      const form = new FormData();
+      if (selectedEvent.teachingAssignmentId) {
+        form.set(
+          "teachingAssignmentId",
+          String(selectedEvent.teachingAssignmentId),
+        );
+      }
+      form.set("scheduleId", String(selectedEvent.scheduleId));
+      form.set("programId", String(selectedEvent.programId));
+      form.set("courseId", String(selectedEvent.courseId));
+      form.set("academicPeriodId", String(selectedEvent.academicPeriodId));
+      form.set("groupCode", selectedEvent.groupCode ?? "");
+      form.set("selectedAgendaItemIds", JSON.stringify(selectedAgendaIds));
+      form.set("sessionKey", selectedEvent.id);
+      form.set("instruction", agentInstruction);
+      const result = await generateSessionProposal(form);
+      setGeneratedSession(result);
+      setAgentMessage("Borrador preparado. Revísalo antes de continuar.");
+    } catch (error) {
+      setAgentMessage(
+        error instanceof Error
+          ? error.message
+          : "No fue posible preparar la sesión.",
+      );
+    } finally {
+      setAgentBusy(false);
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -416,8 +614,24 @@ export function PlaneaIACalendar({
                         data-category={item.category ?? "disponibilidad"}
                         key={item.id}
                         title={item.title}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${item.title}. Doble clic para abrir el plan de clase.`}
+                        onDoubleClick={(event) => {
+                          event.stopPropagation();
+                          openClassPlan(item, event.currentTarget);
+                        }}
                       >
                         {item.title}
+                        <span className="planeaia-event-summary" role="tooltip">
+                          <strong>{item.title}</strong>
+                          <span>
+                            Código: {item.courseCode ?? "Sin código"}
+                          </span>
+                          <span>
+                            Créditos: {item.courseCredits ?? "No registrados"}
+                          </span>
+                        </span>
                       </span>
                     ))}
                     {dayEvents.length > 3 && (
@@ -720,6 +934,239 @@ export function PlaneaIACalendar({
           </div>
         </form>
       </dialog>
+      {classPlanDialogOpen && selectedEvent ? (
+        <dialog
+          ref={classPlanDialogRef}
+          className="planeaia-event-dialog planeaia-class-plan-dialog"
+          aria-labelledby="planeaia-class-plan-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            closeClassPlan();
+          }}
+        >
+        <div className="planeaia-dialog-heading">
+          <div>
+            <p className="eyebrow">PlaneaIA · Plan de clase</p>
+            <h2 id="planeaia-class-plan-title">Plan de clase ajustado</h2>
+            <p>
+              Usa la agenda de SyllabIA, incluso cuando todavía está en borrador.
+            </p>
+          </div>
+          <button
+            className="planeaia-dialog-close"
+            type="button"
+            onClick={closeClassPlan}
+            aria-label="Cerrar plan de clase"
+          >
+            ×
+          </button>
+        </div>
+        {selectedEvent ? (
+          <div className="planeaia-class-plan-context">
+            <strong>{selectedEvent.title}</strong>
+            <span>Código: {selectedEvent.courseCode ?? "Sin código"}</span>
+            <span>Créditos: {selectedEvent.courseCredits ?? "No registrados"}</span>
+            <span>
+              Horario: {formatTime(selectedEvent.start)}
+              {selectedEvent.end ? ` – ${formatTime(selectedEvent.end)}` : ""}
+            </span>
+          </div>
+        ) : null}
+        <div className="planeaia-class-plan-layout">
+          {selectedEvent?.agenda?.length ? (
+            <section
+              className="planeaia-class-plan-agenda syllabia-table-grid syllabia-agenda-grid"
+              aria-labelledby="planeaia-class-plan-agenda-title"
+            >
+              <div className="syllabia-table-grid-heading">
+                <div>
+                  <p className="eyebrow">Fuente SyllabIA</p>
+                  <h3 id="planeaia-class-plan-agenda-title">
+                    Selecciona las temáticas
+                  </h3>
+                  <p className="syllabia-helper">
+                    Marca una o varias sesiones para preparar el plan de clase.
+                  </p>
+                </div>
+                <span className="planeaia-selection-count" aria-live="polite">
+                  {selectedAgendaIds.length} seleccionadas
+                </span>
+              </div>
+              <div className="syllabia-table-scroll planeaia-class-plan-agenda-scroll">
+                <table>
+                  <caption className="sr-only">
+                    Temáticas de la agenda SyllabIA
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>Usar</th>
+                      <th>Temática</th>
+                      <th>Semana</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedEvent.agenda.map((item) => (
+                      <tr key={item.id}>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={selectedAgendaIds.includes(item.id)}
+                            onChange={() =>
+                              setSelectedAgendaIds((current) =>
+                                current.includes(item.id)
+                                  ? current.filter((id) => id !== item.id)
+                                  : [...current, item.id],
+                              )
+                            }
+                            aria-label={`Usar ${item.topic}`}
+                          />
+                        </td>
+                        <td>{item.topic}</td>
+                        <td>{item.week ? `Sem. ${item.week}` : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : (
+            <section className="planeaia-class-plan-agenda-empty" role="status">
+              <strong>No hay una agenda disponible para este curso.</strong>
+              <p>El agente se habilitará cuando SyllabIA tenga temáticas.</p>
+            </section>
+          )}
+          <section
+            className="planeaia-ai-notebook"
+            aria-labelledby="planeaia-ai-notebook-title"
+          >
+            <div className="planeaia-ai-notebook-heading">
+              <div>
+                <p className="eyebrow">PlaneaIA · agente de preparación</p>
+                <h3 id="planeaia-ai-notebook-title">Cuaderno de sesión</h3>
+              </div>
+              <span className="planeaia-ai-badge">IA</span>
+            </div>
+            <p className="planeaia-ai-notebook-helper">
+              Trabaja sobre las temáticas seleccionadas y conserva la propuesta
+              como borrador editable.
+            </p>
+            <div
+              className="planeaia-ai-selection-context"
+              aria-live="polite"
+              aria-label="Sesiones enviadas al chat de IA"
+            >
+              <div className="planeaia-ai-selection-heading">
+                <strong>Contexto del chat</strong>
+                <span>{selectedAgendaItems.length} sesiones</span>
+              </div>
+              {selectedAgendaItems.length ? (
+                <ul>
+                  {selectedAgendaItems.slice(0, 4).map((item) => (
+                    <li key={item.id}>
+                      <span aria-hidden="true">✓</span>
+                      <span>
+                        {item.topic}
+                        {item.week ? ` · Sem. ${item.week}` : ""}
+                      </span>
+                    </li>
+                  ))}
+                  {selectedAgendaItems.length > 4 ? (
+                    <li className="is-summary">
+                      +{selectedAgendaItems.length - 4} sesiones más seleccionadas
+                    </li>
+                  ) : null}
+                </ul>
+              ) : (
+                <p>Marca sesiones de la agenda para enviarlas al chat.</p>
+              )}
+            </div>
+            <section
+              className="planeaia-ai-response-space"
+              aria-labelledby="planeaia-ai-response-title"
+              aria-live="polite"
+              aria-busy={agentBusy}
+            >
+              <div className="planeaia-ai-response-heading">
+                <h4 id="planeaia-ai-response-title">Respuesta del agente</h4>
+                {agentBusy ? <span>Generando…</span> : null}
+              </div>
+              {agentBusy && !generatedSession ? (
+                <p className="planeaia-streaming-text is-pending">
+                  El agente está preparando la sesión
+                  <span className="planeaia-streaming-caret" aria-hidden="true" />
+                </p>
+              ) : generatedSession ? (
+                <>
+                  <PlaneaIAStreamingText text={agentResponseText} />
+                  <div className="planeaia-ai-notebook-result">
+                    <div>
+                      <span className="planeaia-human-badge">Borrador editable</span>
+                      <small>
+                        Proveedor: {generatedSession.proposal.provider}
+                        {generatedSession.proposal.usedFallback ? " · respaldo" : ""}
+                      </small>
+                    </div>
+                    <h4>Objetivo sugerido</h4>
+                    <p>{generatedSession.proposal.content.objective}</p>
+                    <h4>Secuencia</h4>
+                    <ol>
+                      {generatedSession.proposal.content.sequence.map((step) => (
+                        <li key={`${step.order}-${step.activity}`}>
+                          <strong>{step.activity}</strong>
+                          <small>
+                            {step.minutes} min · {step.methodology}
+                          </small>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                </>
+              ) : (
+                <p className="planeaia-ai-response-empty">
+                  Selecciona una o varias temáticas, escribe una instrucción y
+                  aquí aparecerá la propuesta de la IA.
+                </p>
+              )}
+            </section>
+            <label className="planeaia-ai-composer">
+              <span>¿Qué quieres preparar?</span>
+              <span className="planeaia-ai-composer-shell">
+                <textarea
+                  rows={3}
+                  value={agentInstruction}
+                  onChange={(event) => setAgentInstruction(event.target.value)}
+                  placeholder="Escribe una instrucción para preparar la sesión…"
+                />
+                <button
+                  className="planeaia-ai-composer-send"
+                  type="button"
+                  disabled={
+                    agentBusy ||
+                    !generateSessionProposal ||
+                    !selectedAgendaIds.length
+                  }
+                  onClick={() => void prepareSessionWithAgent()}
+                  aria-label="Enviar instrucción al agente"
+                  title="Enviar al agente"
+                >
+                  <ArrowUpIcon aria-hidden="true" />
+                </button>
+              </span>
+            </label>
+            {agentMessage ? (
+              <p className="planeaia-ai-notebook-message" role="status">
+                {agentMessage}
+              </p>
+            ) : null}
+          </section>
+        </div>
+        <div className="planeaia-dialog-actions">
+          <button className="button button-secondary" type="button" onClick={closeClassPlan}>
+            Cerrar
+          </button>
+        </div>
+        </dialog>
+      ) : null}
     </section>
   );
 }

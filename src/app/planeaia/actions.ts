@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/catalog/access";
+import { isPlatformOperator, requireUser } from "@/lib/catalog/access";
 import { prisma } from "@/lib/prisma";
 import { authorizeInstitutionalAction } from "@/lib/institutional-authorization";
 import {
@@ -251,6 +251,15 @@ export async function generatePlaneaIASessionProposal(form: FormData) {
     select: { activeInstitutionId: true },
   });
   const assignmentId = integer(form, "teachingAssignmentId");
+  const scheduleId = integer(form, "scheduleId");
+  const programId = integer(form, "programId");
+  const courseId = integer(form, "courseId");
+  const academicPeriodId = integer(form, "academicPeriodId");
+  const locale = text(form, "locale") === "en" ? "en" : "es-CO";
+  const sessionDateValue = text(form, "sessionDate");
+  const sessionDate = /^\d{4}-\d{2}-\d{2}$/.test(sessionDateValue)
+    ? new Date(`${sessionDateValue}T12:00:00`)
+    : null;
   const selectedAgendaItemIds = JSON.parse(
     text(form, "selectedAgendaItemIds") || "[]",
   ) as unknown;
@@ -259,25 +268,65 @@ export async function generatePlaneaIASessionProposal(form: FormData) {
         (value): value is string => typeof value === "string",
       )
     : [];
-  if (!context || !assignmentId || !selected.length)
+  if (!context || !selected.length || (!assignmentId && !scheduleId))
     throw new Error(
-      "Selecciona una IES, una asignación y al menos un tema de la agenda.",
+      "Selecciona una IES, un curso programado y al menos un tema de la agenda.",
     );
-  const assignment = await prisma.teachingAssignment.findFirst({
-    where: {
-      id: assignmentId,
-      userId,
-      institutionId: context.activeInstitutionId,
-      status: "ACTIVE",
-    },
-    select: {
-      programId: true,
-      courseId: true,
-      academicPeriodId: true,
-      groupCode: true,
-    },
-  });
-  if (!assignment) throw new Error("La asignación docente no está vigente.");
+  let assignment: {
+    programId: number;
+    courseId: number;
+    academicPeriodId: number;
+    groupCode: string | null;
+  } | null = null;
+  if (assignmentId) {
+    assignment = await prisma.teachingAssignment.findFirst({
+      where: {
+        id: assignmentId,
+        userId,
+        institutionId: context.activeInstitutionId,
+        status: "ACTIVE",
+      },
+      select: {
+        programId: true,
+        courseId: true,
+        academicPeriodId: true,
+        groupCode: true,
+      },
+    });
+  }
+  if (!assignment && scheduleId && programId && courseId && academicPeriodId) {
+    const schedule = await prisma.planeaIASchedule.findFirst({
+      where: {
+        id: scheduleId,
+        institutionId: context.activeInstitutionId,
+        programId,
+        courseId,
+        academicPeriodId,
+        status: { in: ["DRAFT", "PUBLISHED"] },
+      },
+      select: { teacherId: true, groupCode: true },
+    });
+    if (schedule) {
+      if (
+        schedule.teacherId !== userId &&
+        !(await isPlatformOperator(userId))
+      ) {
+        await authorizeInstitutionalAction(userId, "teaching.assign", {
+          institutionId: context.activeInstitutionId,
+          programId,
+          courseId,
+        });
+      }
+      assignment = {
+        programId,
+        courseId,
+        academicPeriodId,
+        groupCode: schedule.groupCode,
+      };
+    }
+  }
+  if (!assignment)
+    throw new Error("El curso no tiene una asignación de horario válida.");
   const sessionKey = `${assignment.courseId}-${text(form, "sessionKey") || new Date().toISOString().slice(0, 10)}`;
   const plan = await createPlaneaIASessionPlan({
     userId,
@@ -287,7 +336,8 @@ export async function generatePlaneaIASessionProposal(form: FormData) {
     academicPeriodId: assignment.academicPeriodId,
     groupCode: assignment.groupCode,
     sessionKey,
-    durationMinutes: integer(form, "durationMinutes"),
+    sessionDate,
+    durationMinutes: integer(form, "durationMinutes") ?? 90,
     selectedAgendaItemIds: selected,
   });
   const proposal = await generatePlaneaIASessionPlanProposal({
@@ -298,6 +348,8 @@ export async function generatePlaneaIASessionProposal(form: FormData) {
     modality: text(form, "modality") || "Presencial",
     location: text(form, "location") || null,
     resources: text(form, "resources") || null,
+    instruction: text(form, "instruction") || null,
+    locale,
   });
   return { sessionPlanId: plan.id, proposal };
 }
@@ -317,6 +369,52 @@ export async function approvePlaneaIASessionProposal(form: FormData) {
     institutionId: context.activeInstitutionId,
     sessionPlanId,
     content,
+  });
+  revalidatePath("/planeaia");
+  return { ok: true };
+}
+
+export async function markPlaneaIASessionDelivered(form: FormData) {
+  const actorId = await requireUser();
+  const context = await prisma.userActiveContext.findUnique({
+    where: { userId: actorId },
+    select: { activeInstitutionId: true },
+  });
+  const sessionPlanId = integer(form, "sessionPlanId");
+  if (!context || !sessionPlanId) throw new Error("El plan de sesión no es válido.");
+  const current = await prisma.planeaIASessionPlan.findFirst({
+    where: { id: sessionPlanId, institutionId: context.activeInstitutionId, createdById: actorId },
+    select: { id: true, content: true, status: true },
+  });
+  if (!current) throw new Error("Solo puedes marcar como dictada una sesión propia.");
+  if (current.status !== "APPROVED") throw new Error("Solo puedes cerrar una planeación aprobada.");
+  const previous = current.content && typeof current.content === "object" && !Array.isArray(current.content)
+    ? current.content as Record<string, unknown>
+    : {};
+  const deliveryEvidence = text(form, "deliveryEvidence");
+  await prisma.$transaction(async (tx) => {
+    await tx.planeaIASessionPlan.update({
+      where: { id: current.id },
+      data: {
+        content: {
+          ...previous,
+          deliveryStatus: "DELIVERED",
+          deliveredAt: new Date().toISOString(),
+          deliveryEvidence,
+        } as never,
+      },
+    });
+    await tx.auditEvent.create({
+      data: {
+        actorId,
+        institutionId: context.activeInstitutionId,
+        action: "PLANEAIA_SESSION_DELIVERED",
+        resourceType: "PlaneaIASessionPlan",
+        resourceId: String(current.id),
+        result: "SUCCESS",
+        changes: { hasEvidence: Boolean(deliveryEvidence) },
+      },
+    });
   });
   revalidatePath("/planeaia");
   return { ok: true };
@@ -738,6 +836,12 @@ export async function assignPlaneaIAScheduleAction(form: FormData) {
     endMinute === null
   )
     throw new Error("Selecciona una franja válida para programar.");
+  const modality = text(form, "modality") || "Presencial";
+  const sessionLink = text(form, "sessionLink").trim();
+  if (modality !== "Presencial" && !sessionLink)
+    throw new Error("Ingresa el enlace de la sesión para una modalidad remota o virtual.");
+  if (sessionLink && !/^https?:\/\//i.test(sessionLink))
+    throw new Error("El enlace de la sesión debe comenzar con http:// o https://.");
   const schedule = await assignPlaneaIASchedule({
     actorId,
     scheduleId,
@@ -753,8 +857,9 @@ export async function assignPlaneaIAScheduleAction(form: FormData) {
     recurrenceStartsOn: text(form, "startDate"),
     recurrenceEndsOn: text(form, "endDate"),
     timeZone: "America/Bogota",
-    modality: text(form, "modality") || "Presencial",
+    modality,
     locationLabel: text(form, "locationLabel") || null,
+    sessionLink: modality === "Presencial" ? null : sessionLink,
     resourceLabel: text(form, "resourceLabel") || null,
     spaceId: integer(form, "spaceId"),
   });

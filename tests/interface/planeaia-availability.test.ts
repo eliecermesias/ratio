@@ -15,10 +15,21 @@ test("la disponibilidad docente se gestiona en TableGrid con modal centrada", as
   assert.match(table, /<table className="planeaia-availability-table">/);
   assert.match(table, /data-table-ratio="planeaia-availability"/);
   assert.match(table, /availabilityGroups/);
-  assert.match(
-    table,
-    /<th>Docente<\/th>\s*<th>Período<\/th>\s*<th>Dedicación<\/th>\s*<th>Estado<\/th>\s*<th>Acciones<\/th>/,
-  );
+  assert.match(table, /planeaia-availability-table-controls/);
+  assert.match(table, /Ordenar por/);
+  assert.match(table, /ArrowUpIcon/);
+  assert.match(table, /ArrowDownIcon/);
+  assert.match(table, /planeaia-table-pagination/);
+  assert.match(table, /Registros por página/);
+  assert.match(table, /ChevronLeftIcon/);
+  assert.match(table, /ChevronRightIcon/);
+  assert.match(table, /Docente\s*<\/th>/);
+  assert.match(table, /Período\s*<\/th>/);
+  assert.match(table, /Dedicación\s*<\/th>/);
+  assert.match(table, /Correo\s*<\/th>/);
+  assert.match(table, /Estado\s*<\/th>/);
+  assert.match(table, /Acciones\s*<\/th>/);
+  assert.doesNotMatch(table, /planeaia-table-count/);
   assert.match(table, /Disponibilidad extendida/);
   assert.match(table, /CalendarDaysIcon/);
   assert.match(table, /planeaia-availability-detail-dialog/);
@@ -61,6 +72,11 @@ test("la disponibilidad docente se gestiona en TableGrid con modal centrada", as
   );
   assert.match(
     styles,
+    /max-height: min\(38rem, 60dvh\)/,
+  );
+  assert.match(styles, /scrollbar-gutter: stable/);
+  assert.match(
+    styles,
     /planeaia-availability-detail-dialog \{[^}]*overflow: hidden/,
   );
   assert.match(
@@ -87,7 +103,7 @@ test("la disponibilidad docente se gestiona en TableGrid con modal centrada", as
   assert.match(actions, /no pertenece a la jornada indicada/);
   assert.match(actions, /20 horas semanales/);
   assert.match(page, /PlaneaIAAvailabilityTable/);
-  assert.match(page, /showAvailabilityEditor=\{false\}/);
+  assert.match(page, /PlaneaIASessionTabs/);
   assert.match(page, /academicPeriodId: \{ in: periods\.map/);
 });
 

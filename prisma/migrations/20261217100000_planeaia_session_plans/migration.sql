@@ -44,11 +44,11 @@ CREATE INDEX "planeaia_session_plans_Institution_Id_AcademicProgramCatalogEntry_
   ON "planeaia_session_plans"("Institution_Id", "AcademicProgramCatalogEntry_Id", "AcademicPeriod_Id", "status");
 CREATE INDEX "planeaia_session_plans_SyllabiaCourseDefinition_Id_version_idx"
   ON "planeaia_session_plans"("SyllabiaCourseDefinition_Id", "version");
-CREATE UNIQUE INDEX "planeaia_session_plan_agenda_selections_PlaneaIASessionPlan_Id_agenda_item_id_key"
+CREATE UNIQUE INDEX "planeaia_session_plan_agenda_unique"
   ON "planeaia_session_plan_agenda_selections"("PlaneaIASessionPlan_Id", "agenda_item_id");
 CREATE INDEX "planeaia_session_plan_agenda_selections_Institution_Id_agenda_item_id_idx"
   ON "planeaia_session_plan_agenda_selections"("Institution_Id", "agenda_item_id");
-CREATE INDEX "planeaia_session_plan_agenda_selections_PlaneaIASessionPlan_Id_selection_order_idx"
+CREATE INDEX "planeaia_session_plan_agenda_order_idx"
   ON "planeaia_session_plan_agenda_selections"("PlaneaIASessionPlan_Id", "selection_order");
 
 ALTER TABLE "planeaia_session_plans"

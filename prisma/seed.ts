@@ -452,10 +452,31 @@ async function seed() {
       },
     },
     {
+      kind: "OLLAMA_LOCAL",
+      displayName: "Ollama local (fallback de Ratio)",
+      supportedAuthMethods: ["LOCAL"],
+      enabled: true,
+      capabilities: {
+        implemented: true,
+        textGeneration: true,
+        managedByRatio: true,
+        noSubscription: true,
+      },
+    },
+    {
       kind: "RATIO_MANAGED",
-      displayName: "RATIO Managed (futuro)",
+      displayName: "RATIO Online experimental (MLVoca)",
       supportedAuthMethods: [],
-      capabilities: { implemented: false, reserved: true },
+      enabled: true,
+      capabilities: {
+        implemented: true,
+        textGeneration: true,
+        managedByRatio: true,
+        serverCredentialOnly: true,
+        freeTierCompatible: true,
+        noAuthentication: true,
+        nonCommercialDevelopmentOnly: true,
+      },
     },
   ] as const;
   for (const provider of aiProviders) {

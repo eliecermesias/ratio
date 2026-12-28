@@ -45,6 +45,7 @@ export async function connectPersonalApiKey(db: PrismaClient, input: { userId: n
       select: { id: true },
     });
     if (previous?.secretId) await tx.secretEnvelope.deleteMany({ where: { id: previous.secretId, ownerId: input.userId } });
+    await tx.user.updateMany({ where: { id: input.userId, defaultAiConnectionId: null }, data: { defaultAiConnectionId: connection.id } });
     await tx.auditEvent.create({ data: { actorId: input.userId, action: "AI_CONNECTION_CONNECTED", resourceType: "UserAiConnection", resourceId: String(connection.id), result: "SUCCESS", changes: { provider: input.kind, authMethod: "API_KEY", modelCount: verified.models.length } } });
   });
 }

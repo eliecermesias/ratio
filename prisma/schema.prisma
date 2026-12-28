@@ -437,6 +437,7 @@ enum AiProviderKind {
   OPENAI
   ANTHROPIC_CLAUDE
   DEEPSEEK
+  OLLAMA_LOCAL
   RATIO_MANAGED
 }
 
@@ -1322,7 +1323,7 @@ model PlaneaIASessionPlan {
   resourceRequests     PlaneaIAResourceRequest[]
   documents            PlaneaIAGeneratedDocument[]
   curriculumMap        CurriculumMap?                       @relation(fields: [curriculumMapId], references: [id])
-  curriculumMapId      Int?
+  curriculumMapId      Int?                                 @map("CurriculumMap_Id")
 
   @@unique([institutionId, sessionKey, version])
   @@index([institutionId, courseId, groupCode, academicPeriodId])
@@ -1563,6 +1564,7 @@ model PlaneaIASchedule {
   timeZone             String                       @map("time_zone")
   modality             String
   locationLabel        String?                      @map("location_label")
+  sessionLink          String?                      @map("session_link")
   resourceLabel        String?                      @map("resource_label")
   spaceId              Int?                         @map("PlaneaIA_Space_Id")
   status               PlaneaIAScheduleStatus       @default(DRAFT)

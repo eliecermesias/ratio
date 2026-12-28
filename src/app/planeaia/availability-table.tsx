@@ -10,7 +10,11 @@ import {
 } from "react";
 import {
   ArchiveBoxIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
   CalendarDaysIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   PencilSquareIcon,
   PlusIcon,
   TrashIcon,
@@ -25,6 +29,7 @@ type AvailabilityRow = {
   id: number;
   teacherId: number;
   teacher: string;
+  teacherEmail: string;
   period: string;
   periodId: number;
   dayOfWeek: number;
@@ -60,12 +65,14 @@ type AvailabilityGroup = {
   key: string;
   teacherId: number;
   teacher: string;
+  teacherEmail: string;
   period: string;
   periodId: number;
   status: string;
   dedicationType: "TC" | "MT" | "HC";
   rules: AvailabilityRow[];
 };
+type AvailabilitySortKey = "teacher" | "period" | "status";
 
 const days = [
   "",
@@ -182,6 +189,10 @@ export function PlaneaIAAvailabilityTable({
   deleteAvailability: (formData: FormData) => Promise<void>;
 }) {
   const [query, setQuery] = useState("");
+  const [sortKey, setSortKey] = useState<AvailabilitySortKey>("teacher");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [editing, setEditing] = useState<AvailabilityRow | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -222,6 +233,7 @@ export function PlaneaIAAvailabilityTable({
           key,
           teacherId: row.teacherId,
           teacher: row.teacher,
+          teacherEmail: row.teacherEmail,
           period: row.period,
           periodId: row.periodId,
           status: row.status,
@@ -240,6 +252,32 @@ export function PlaneaIAAvailabilityTable({
         .includes(normalized),
     );
   }, [availabilityGroups, query]);
+  const sortedGroups = useMemo(() => {
+    const direction = sortDirection === "asc" ? 1 : -1;
+    return [...visibleGroups].sort((left, right) => {
+      const leftValue =
+        sortKey === "status"
+          ? left.status === "ACTIVE"
+            ? "Activa"
+            : "Archivada"
+          : left[sortKey];
+      const rightValue =
+        sortKey === "status"
+          ? right.status === "ACTIVE"
+            ? "Activa"
+            : "Archivada"
+          : right[sortKey];
+      return leftValue.localeCompare(rightValue, "es-CO", {
+        numeric: true,
+        sensitivity: "base",
+      }) * direction;
+    });
+  }, [sortDirection, sortKey, visibleGroups]);
+  const pageCount = Math.max(1, Math.ceil(sortedGroups.length / pageSize));
+  const pagedGroups = useMemo(
+    () => sortedGroups.slice((page - 1) * pageSize, page * pageSize),
+    [page, pageSize, sortedGroups],
+  );
   const serializedSchedules = JSON.stringify(
     schedules.flatMap((day) =>
       day.slots
@@ -265,6 +303,12 @@ export function PlaneaIAAvailabilityTable({
     if (detailsOpen && !dialog.open) dialog.showModal();
     if (!detailsOpen && dialog.open) dialog.close();
   }, [detailsOpen]);
+  useEffect(() => {
+    setPage(1);
+  }, [pageSize, query, sortDirection, sortKey]);
+  useEffect(() => {
+    setPage((current) => Math.min(current, pageCount));
+  }, [pageCount]);
 
   function setInitialDateRange(
     period: PeriodOption | undefined,
@@ -534,27 +578,89 @@ export function PlaneaIAAvailabilityTable({
             placeholder="Nombre, día, período u hora"
           />
         </label>
-        <span className="planeaia-table-count" role="status">
-          {visibleGroups.length} docente{visibleGroups.length === 1 ? "" : "s"}
-        </span>
+        <div className="planeaia-availability-table-controls">
+          <label>
+            Ordenar por
+            <select
+              value={sortKey}
+              onChange={(event) =>
+                setSortKey(event.target.value as AvailabilitySortKey)
+              }
+              aria-label="Ordenar disponibilidades por"
+            >
+              <option value="teacher">Docente</option>
+              <option value="period">Período</option>
+              <option value="status">Estado</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className="planeaia-table-icon-button"
+            onClick={() =>
+              setSortDirection((current) =>
+                current === "asc" ? "desc" : "asc",
+              )
+            }
+            aria-label={`Orden ${sortDirection === "asc" ? "ascendente" : "descendente"}`}
+            title={`Cambiar a orden ${sortDirection === "asc" ? "descendente" : "ascendente"}`}
+          >
+            {sortDirection === "asc" ? (
+              <ArrowUpIcon aria-hidden="true" />
+            ) : (
+              <ArrowDownIcon aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
       {visibleGroups.length ? (
-        <div className="planeaia-availability-table-wrap">
-          <table className="planeaia-availability-table">
-            <caption className="sr-only">
-              TableRatio de docentes con disponibilidad configurada
-            </caption>
-            <thead>
-              <tr>
-                <th>Docente</th>
-                <th>Período</th>
-                <th>Dedicación</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleGroups.map((group) => {
+        <>
+          <div className="planeaia-availability-table-wrap">
+            <table className="planeaia-availability-table">
+              <caption className="sr-only">
+                TableRatio de docentes con disponibilidad configurada
+              </caption>
+              <thead>
+                <tr>
+                  <th
+                    aria-sort={
+                      sortKey === "teacher"
+                        ? sortDirection === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
+                    Docente
+                  </th>
+                  <th>Correo</th>
+                  <th
+                    aria-sort={
+                      sortKey === "period"
+                        ? sortDirection === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
+                    Período
+                  </th>
+                  <th>Dedicación</th>
+                  <th
+                    aria-sort={
+                      sortKey === "status"
+                        ? sortDirection === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                  >
+                    Estado
+                  </th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pagedGroups.map((group) => {
                 const primaryRule =
                   group.rules.find((rule) => rule.status === "ACTIVE") ??
                   group.rules[0];
@@ -567,6 +673,9 @@ export function PlaneaIAAvailabilityTable({
                   >
                     <td data-label="Docente">
                       <strong>{group.teacher}</strong>
+                    </td>
+                    <td data-label="Correo">
+                      <a href={`mailto:${group.teacherEmail}`}>{group.teacherEmail}</a>
                     </td>
                     <td data-label="Período">{group.period}</td>
                     <td data-label="Dedicación">
@@ -622,20 +731,74 @@ export function PlaneaIAAvailabilityTable({
                       </div>
                     </td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div
+            className="planeaia-table-pagination"
+            aria-label="Paginación de disponibilidades"
+          >
+            <label>
+              Registros por página
+              <select
+                value={pageSize}
+                onChange={(event) => setPageSize(Number(event.target.value))}
+                aria-label="Registros por página"
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </label>
+            <span role="status">
+              {sortedGroups.length === 0
+                ? "0 docentes"
+                : `Mostrando ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, sortedGroups.length)} de ${sortedGroups.length} docentes`}
+            </span>
+            <div className="planeaia-table-pagination-actions">
+              <button
+                type="button"
+                className="planeaia-table-icon-button"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                aria-label="Página anterior"
+                title="Página anterior"
+              >
+                <ChevronLeftIcon aria-hidden="true" />
+              </button>
+              <span aria-live="polite">
+                Página {page} de {pageCount}
+              </span>
+              <button
+                type="button"
+                className="planeaia-table-icon-button"
+                disabled={page >= pageCount}
+                onClick={() =>
+                  setPage((current) => Math.min(pageCount, current + 1))
+                }
+                aria-label="Página siguiente"
+                title="Página siguiente"
+              >
+                <ChevronRightIcon aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </>
       ) : (
-        <div className="planeaia-readonly-empty" role="status">
+        <div
+          className="planeaia-readonly-empty planeaia-availability-empty"
+          role="status"
+        >
+          <CalendarDaysIcon aria-hidden="true" />
           <strong>
             No hay docentes con disponibilidad configurada para tu alcance.
           </strong>
           <p>Agrega una franja para que dirección pueda programar sesiones.</p>
           <button
             type="button"
-            className="button button-primary"
+            className="button button-primary planeaia-empty-action"
             onClick={openCreate}
           >
             <PlusIcon aria-hidden="true" /> Agregar disponibilidad

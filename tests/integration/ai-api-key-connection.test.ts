@@ -29,6 +29,9 @@ test("conecta claves API cifradas por usuario y revoca limpiando selecciones", {
   ]);
   const oldKeyring = process.env.RATIO_SECRET_KEYRING;
   const oldVersion = process.env.RATIO_SECRET_ACTIVE_VERSION;
+  const oldOllamaEnabled = process.env.OLLAMA_ENABLED;
+  const oldOllamaBaseUrl = process.env.OLLAMA_BASE_URL;
+  const oldOllamaModel = process.env.OLLAMA_MODEL;
   process.env.RATIO_SECRET_ACTIVE_VERSION = "integration";
   process.env.RATIO_SECRET_KEYRING = JSON.stringify({ integration: Buffer.alloc(32, 7).toString("base64") });
   const fixtureFetch: typeof fetch = async () => new Response(JSON.stringify({ data: [{ id: "model-fixture" }] }), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -40,8 +43,26 @@ test("conecta claves API cifradas por usuario y revoca limpiando selecciones", {
     for (const item of previous) await db.aiProviderDefinition.update({ where: { id: item.id }, data: { enabled: item.enabled, capabilities: item.capabilities as never } });
     if (oldKeyring === undefined) delete process.env.RATIO_SECRET_KEYRING; else process.env.RATIO_SECRET_KEYRING = oldKeyring;
     if (oldVersion === undefined) delete process.env.RATIO_SECRET_ACTIVE_VERSION; else process.env.RATIO_SECRET_ACTIVE_VERSION = oldVersion;
+    if (oldOllamaEnabled === undefined) delete process.env.OLLAMA_ENABLED; else process.env.OLLAMA_ENABLED = oldOllamaEnabled;
+    if (oldOllamaBaseUrl === undefined) delete process.env.OLLAMA_BASE_URL; else process.env.OLLAMA_BASE_URL = oldOllamaBaseUrl;
+    if (oldOllamaModel === undefined) delete process.env.OLLAMA_MODEL; else process.env.OLLAMA_MODEL = oldOllamaModel;
     await db.$disconnect();
   });
+
+  process.env.OLLAMA_ENABLED = "true";
+  process.env.OLLAMA_BASE_URL = "http://ollama.test:11434";
+  process.env.OLLAMA_MODEL = "qwen3:4b";
+  const localCompletion = await executePersonalAiRequest(db, {
+    userId: alice.id,
+    prompt: "prepara una sesión local",
+    fetcher: async (url, init) => {
+      assert.equal(String(url), "http://ollama.test:11434/api/chat");
+      const request = JSON.parse(String(init?.body)) as { model: string; stream: boolean };
+      assert.deepEqual(request, { model: "qwen3:4b", messages: [{ role: "user", content: "prepara una sesión local" }], stream: false, think: false, options: { temperature: 0.5, num_predict: 768 } });
+      return new Response(JSON.stringify({ message: { content: "respuesta Ollama" } }), { status: 200 });
+    },
+  });
+  assert.deepEqual(localCompletion, { response: "respuesta Ollama", kind: AiProviderKind.OLLAMA_LOCAL, usedFallback: true });
 
   const apiKeyA = "sk-secret-alice-never-return";
   const apiKeyB = "sk-secret-bob-never-return";
